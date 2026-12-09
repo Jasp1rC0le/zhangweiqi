@@ -99,7 +99,7 @@ html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.prima
   border-radius: 12px;
 }
 
-/* Primary actions across every page: Apple Blue solid pill/rounded fill */
+/* Primary actions across every page: crisp flat Apple Blue without colored glow */
 html:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary,.work-button.primary,.teaching-button.primary,.nickname-form>button,.ls-primary) {
   background: var(--apple-blue);
   background-image: none;
@@ -107,15 +107,15 @@ html:root body #app .workspace.workspace.workspace.workspace :is(.calendar-impor
   border-radius: 12px;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.22);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   text-shadow: none;
-  transition: background-color 140ms ease, transform 120ms cubic-bezier(.2,.8,.2,1), box-shadow 140ms ease;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(.2,.8,.2,1);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary,.work-button.primary,.teaching-button.primary,.nickname-form>button,.ls-primary):hover:not(:disabled) {
   background: var(--apple-blue-hover);
   border-color: transparent;
-  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.28);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace :is(button, a.student-check-in-entry):active:not(:disabled):not([aria-disabled=true]) {
@@ -149,22 +149,21 @@ html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .
   background-image: none;
   color: #ffffff;
   border: 0;
-  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+  box-shadow: none;
 }
 
-/* Teacher Roll-Call: Apple HIG header, crisp status pills, draft-dirty highlight & sticky save bar */
+/* Teacher Roll-Call: restrained Apple header, crisp status pills, quiet draft tint */
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header {
-  background: #fbfbfd;
+  background: #ffffff;
   background-image: none;
   border-bottom: 1px solid var(--apple-line);
   box-shadow: none;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-list > li.is-draft-dirty {
-  background: rgba(0, 113, 227, 0.045);
-  border-radius: 14px;
+  background: #f5f9ff;
+  border-radius: 12px;
   padding-inline: 12px;
-  box-shadow: inset 3px 0 0 var(--apple-blue);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .row-save-state.is-draft-badge {

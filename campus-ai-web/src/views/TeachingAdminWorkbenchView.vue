@@ -570,8 +570,7 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   transition: background-color 140ms ease;
 }
 .member-list li.is-draft-dirty {
-  background: rgba(0, 113, 227, 0.045);
-  box-shadow: inset 3px 0 0 #0071e3;
+  background: #f5f9ff;
 }
 .member-list li:last-child { border-bottom: 0; }
 .member-list li > div:first-child { display: grid; gap: 4px; }
@@ -625,11 +624,11 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   margin-top: 18px;
   padding: 14px 18px;
   border-radius: 16px;
-  border: 1px solid rgba(0, 113, 227, 0.22);
+  border: 1px solid rgba(0, 0, 0, 0.09);
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -681,7 +680,7 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   border-color: transparent !important;
   color: #ffffff !important;
   font-weight: 620;
-  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .apple-draft-save:hover:not(:disabled) {
   background: #0064c9 !important;

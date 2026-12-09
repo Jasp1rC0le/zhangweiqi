@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Apply flagship GitHub profile & repository polish for Jasp1rC0le using authenticated `gh` CLI.
-Run once after `gh auth login -w`:
+Apply restrained, editorial GitHub profile & repository metadata for Jasp1rC0le.
+Run with authenticated `gh` CLI:
   python3 scripts/apply-github-profile.py
 """
 import base64
@@ -14,14 +14,14 @@ OWNER = "Jasp1rC0le"
 MAIN_REPO = "zhangweiqi"
 
 PROFILE_PAYLOAD = {
-    "name": "张炜奇 (Jasper Cole)",
-    "bio": "Full-Stack Engineer & Product Builder · Creator of Campthink (campthink.cn) · Java / Vue 3 / AI Agents",
+    "name": "张炜奇",
+    "bio": "Building Campthink (campthink.cn). Java, Vue, AI systems.",
     "blog": "https://campthink.cn",
-    "location": "Tianjin, China",
+    "location": "Tianjin",
 }
 
 REPO_PAYLOAD = {
-    "description": "Campthink — AI campus assistant & four-portal teaching attendance platform (Spring Boot 4 · Vue 3 · Apple HIG · RAG · Academic Sync)",
+    "description": "Campthink: campus AI assistant, academic sync, and four-portal teaching attendance system (Spring Boot 4, Vue 3).",
     "homepage": "https://campthink.cn",
     "has_issues": True,
     "has_wiki": False,
@@ -30,58 +30,30 @@ REPO_PAYLOAD = {
 REPO_TOPICS = {
     "names": [
         "campthink",
-        "ai-assistant",
         "spring-boot",
         "vue3",
+        "java",
         "vite",
-        "java17",
+        "mysql",
+        "campus",
+        "attendance",
         "rag",
-        "campus-platform",
-        "attendance-system",
-        "apple-hig",
     ]
 }
 
-PROFILE_README = """<div align="center">
+PROFILE_README = """### 张炜奇
 
-# Hi, I'm 张炜奇 (Jasper Cole)
+独立开发和维护 **[Campthink](https://campthink.cn)**，一套服务高校真实教学场景的校园 AI 助手与教学考勤系统。
 
-**Full-Stack Engineer · AI Product Builder · Creator of [Campthink](https://campthink.cn)**
+平时主要写 Java（Spring Boot）、TypeScript / Vue 3 和 Python，关注软件的权限边界、数据可靠性与安静克制的界面设计。
 
-[![Website](https://img.shields.io/badge/Campthink-campthink.cn-0071E3?style=flat-square&logo=safari&logoColor=white)](https://campthink.cn)
-[![GitHub](https://img.shields.io/badge/GitHub-Jasp1rC0le-1D1D1F?style=flat-square&logo=github&logoColor=white)](https://github.com/Jasp1rC0le)
+#### 正在维护
 
-</div>
+- **[zhangweiqi (Campthink)](https://github.com/Jasp1rC0le/zhangweiqi)** — 面向天津中德应用技术大学的线上产品（[campthink.cn](https://campthink.cn)）。包含校园知识检索与多模型问答、学生端教务课表/考试/成绩同步，以及学生、教师、辅导员/书记、管理员四端分离的教学考勤与请假审批系统。
 
----
+#### 常用栈
 
-### About Me
-
-- Building **[Campthink](https://campthink.cn)** — a production campus AI assistant & four-portal teaching attendance platform (Student / Teacher / Leadership / Admin) serving real university courses.
-- Focused on **full-stack architecture**, **pragmatic AI agent workflows**, **security & permission boundaries**, and **clean Apple HIG interface craft**.
-- Shipping daily with automated verification (`3,950+` backend, frontend, and deployment contract tests) and zero-downtime release pipelines.
-
-### Featured Project
-
-| Project | Highlights | Stack |
-| --- | --- | --- |
-| **[Campthink (`zhangweiqi`)](https://github.com/Jasp1rC0le/zhangweiqi)** | Production AI campus assistant (RAG + streaming + voice), four-portal attendance & leave workflow, real-time exam/grade academic sync, and full Apple HIG redesign | `Java 17` · `Spring Boot 4` · `Vue 3` · `Vite` · `MySQL 8` · `Caddy` |
-
-### Tech Stack
-
-![Java](https://img.shields.io/badge/Java_17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot_4-6DB33F?style=flat-square&logo=springboot&logoColor=white)
-![Vue.js](https://img.shields.io/badge/Vue_3-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL_8-4479A1?style=flat-square&logo=mysql&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux_%2F_Caddy-1D1D1F?style=flat-square&logo=linux&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-
-### Engineering Principles
-
-- **Verify before claiming**: automated tests, static analysis, and real production checks over assumptions.
-- **Explicit over magical**: draft-and-save workflows, reversible actions, and clear permission boundaries.
-- **Calm, focused UI**: remove visual noise, keep typography and hierarchy crisp across desktop and mobile.
+`Java 17` / `Spring Boot 4` / `MyBatis` / `MySQL 8` / `Vue 3` / `Vite` / `Caddy` / `Linux`
 """
 
 
@@ -113,10 +85,10 @@ def main():
     print(f"2/4 Updating {OWNER}/{MAIN_REPO} description & homepage...")
     gh_api(f"/repos/{OWNER}/{MAIN_REPO}", method="PATCH", body=REPO_PAYLOAD)
 
-    print(f"3/4 Setting curated topics on {OWNER}/{MAIN_REPO}...")
+    print(f"3/4 Setting topics on {OWNER}/{MAIN_REPO}...")
     gh_api(f"/repos/{OWNER}/{MAIN_REPO}/topics", method="PUT", body=REPO_TOPICS)
 
-    print(f"4/4 Ensuring profile README repository {OWNER}/{OWNER}...")
+    print(f"4/4 Updating profile README repository {OWNER}/{OWNER}...")
     existing = gh_api(f"/repos/{OWNER}/{OWNER}", method="GET", allow_fail=True)
     if existing is None:
         gh_api(
@@ -124,21 +96,21 @@ def main():
             method="POST",
             body={
                 "name": OWNER,
-                "description": "Developer profile README for 张炜奇 (Jasper Cole)",
+                "description": "Profile README",
                 "private": False,
                 "auto_init": True,
             },
         )
     readme_meta = gh_api(f"/repos/{OWNER}/{OWNER}/contents/README.md", method="GET", allow_fail=True)
     put_body = {
-        "message": "docs: polish GitHub profile README",
+        "message": "docs: refine profile README to minimal editorial style",
         "content": base64.b64encode(PROFILE_README.encode("utf-8")).decode("ascii"),
     }
     if isinstance(readme_meta, dict) and readme_meta.get("sha"):
         put_body["sha"] = readme_meta["sha"]
     gh_api(f"/repos/{OWNER}/{OWNER}/contents/README.md", method="PUT", body=put_body)
 
-    print(f"DONE! Visit https://github.com/{OWNER} and https://github.com/{OWNER}/{MAIN_REPO}")
+    print(f"DONE: https://github.com/{OWNER}")
 
 
 if __name__ == "__main__":

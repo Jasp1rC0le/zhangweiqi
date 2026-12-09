@@ -211,7 +211,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
 }
 .apple-next-exam {
   padding: 20px 22px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+  background: #ffffff;
 }
 .apple-next-top {
   display: flex;
@@ -375,12 +375,10 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   text-align: center;
 }
 .apple-empty-icon {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 14px;
-  border-radius: 15px;
-  background: rgba(0, 113, 227, 0.1);
-  color: #0071e3;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 12px;
+  color: #86868b;
   display: inline-flex;
   align-items: center;
   justify-content: center;

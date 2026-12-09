@@ -411,12 +411,10 @@ function toggleCourse(key, hasDetails) {
   text-align: center;
 }
 .apple-empty-icon {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 14px;
-  border-radius: 15px;
-  background: rgba(52, 199, 89, 0.12);
-  color: #248a3d;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 12px;
+  color: #86868b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
