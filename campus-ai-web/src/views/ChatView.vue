@@ -86,8 +86,8 @@ import PersonalAttendanceAnswer from '@/components/PersonalAttendanceAnswer.vue'
 import { materialRouteText, privateMaterialReason, resolveMaterialIntake } from '@/utils/materialIntake'
 import {previousAttendanceClarification,resolveAttendanceContinuation} from '@/utils/attendanceActionIntent'
 import { resolveTeachingWorkflow,previousTeachingWorkflow,TEACHING_WORKFLOWS } from '@/utils/teachingWorkflows'
-const ChatActionPanel=defineAsyncComponent({loader:()=>import('@/components/ChatActionPanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'操作面板未加载，请刷新页面重试；没有提交修改。')}})
-const MaterialIntakePanel=defineAsyncComponent({loader:()=>import('@/components/MaterialIntakePanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'资料整理面板暂时无法加载。没有提交资料或发给模型，请刷新重试。')}})
+const ChatActionPanel=defineAsyncComponent({loader:()=>import('@/components/ChatActionPanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'操作面板加载失败，请刷新重试。')}})
+const MaterialIntakePanel=defineAsyncComponent({loader:()=>import('@/components/MaterialIntakePanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'资料整理面板加载失败，请刷新重试。')}})
 const ChatWorkflowCard=defineAsyncComponent({loader:()=>import('@/components/ChatWorkflowCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'业务入口未加载，没有发给模型或执行修改。请刷新后重试。')}})
 const ChatTeachingCommandCard=defineAsyncComponent({loader:()=>import('@/components/ChatTeachingCommandCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'操作没加载出来，刷新后可以再问一次。')}})
 const OwnAcademicCard=defineAsyncComponent({loader:()=>import('@/components/OwnAcademicCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'本人学业工具未加载，没有将问题或资料发送模型。请刷新重试。')}})
@@ -295,7 +295,7 @@ function editAndRetry(message) {
   draft.value = question
   scheduleRetry.value = message.localSchedule && message.scheduleQuery?.resolved
     ? { ...message.scheduleQuery, question } : null
-  answerNotice.value = '问题已放回输入框。可以修改，再点击发送；不会自动重复扣费。'
+  answerNotice.value = '问题已放回输入框，改好后再点发送。'
   nextTick(() => { resizeComposer(); composerInput.value?.focus({ preventScroll: true }) })
 }
 const workspaceContent = ref()
@@ -2398,15 +2398,15 @@ onBeforeUnmount(() => {
         <div ref="workspaceScene" class="workspace-scene" :aria-busy="switchingWorkspace" :inert="switchingWorkspace">
         <div v-if="loadingMessages" class="loading-state" role="status">
           <span></span>
-          <p>正在读取这段对话</p>
+          <p>正在加载对话…</p>
         </div>
 
         <section v-else-if="historyError" class="history-recovery" aria-labelledby="history-recovery-title">
-          <h2 id="history-recovery-title">这段对话还没打开</h2>
+          <h2 id="history-recovery-title">暂时打不开这段对话</h2>
           <p role="alert">{{ historyError }}</p>
-          <p>未读取成功不代表没有历史。输入框中的草稿仍在，重新读取后再发送</p>
-          <button class="work-button primary" type="button" @click="selectConversation(activeConversationId)">重新读取对话</button>
-          <button class="work-button" type="button" @click="startNewConversation">另开新对话</button>
+          <p>输入框里的内容还在，点重新加载再试一次就行。</p>
+          <button class="work-button primary" type="button" @click="selectConversation(activeConversationId)">重新加载</button>
+          <button class="work-button" type="button" @click="startNewConversation">新开对话</button>
         </section>
         <section v-else-if="messages.length === 0" :key="selectedModelKey" class="welcome welcome--expressive">
           <AttendanceIdentityHint v-show="!compactChat" :owner="scheduleScope" @access="attendanceViews=$event" />
@@ -2431,13 +2431,13 @@ onBeforeUnmount(() => {
               }}</span>
               <span v-if="!message.pending && answerDisclosure(message)" class="content-origin-label">{{ answerDisclosure(message) }}</span>
               <p v-if="message.interrupted" class="answer-interrupted" role="status">
-                {{ message.stopped ? '已停止接收，以下内容可能不完整；可稍后查看历史记录核对' : '回答中途断开，以下内容不完整；请查看历史记录后重试' }}
+                {{ message.stopped ? '已停止生成' : '连接中断，回答可能不完整，请重试' }}
               </p>
               <p v-if="message.role === 'user'">{{ message.content }}</p>
               <div v-else class="answer-bubble" :class="{ 'is-streaming': message.streaming, 'is-sources-only': message.sourcesOnly }">
               <div v-if="message.pending" class="thinking-bubble" role="status">
                 <span class="typing-indicator" aria-hidden="true"><b></b><b></b><b></b></span>
-                <span>正在准备回答…</span>
+                <span>思考中…</span>
               </div>
               <template v-else-if="message.localSchedule && message.scheduleQuery?.scope===scheduleScope && message.scheduleResult">
                 <ScheduleAnswerCard :result="message.scheduleResult" :active="!sending && !switchingWorkspace && !loadingMessages && !activeChatAction && isChatRoute" @select-course="chooseScheduleCourse(message, $event)" />

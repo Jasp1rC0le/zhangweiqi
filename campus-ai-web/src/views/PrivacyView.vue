@@ -6,7 +6,7 @@ import { PRIVACY_POLICY_VERSION, PRIVACY_CONTACT, serviceProviders } from '@/uti
 const operator=String(import.meta.env.VITE_PUBLIC_OPERATOR||'河北从简科技有限公司').trim()
 </script>
 <template>
- <main class="privacy-page"><header><a href="/" aria-label="Campthink 首页"><CampMark/> Campthink.</a><span>透明 · 安全 · 自主</span></header><article>
+ <main class="privacy-page"><header><a href="/" aria-label="Campthink 首页"><CampMark/> Campthink</a><span>隐私与使用说明</span></header><article>
  <h1>隐私与使用规则</h1><p class="lead">版本 {{PRIVACY_POLICY_VERSION}} · 2026年10月27日生效<br><small>功能与数据处理更新于 2026年11月27日</small></p>
  <aside class="policy-status"><strong>{{operator}}</strong><p>运营与隐私联系：<a :href="`mailto:${PRIVACY_CONTACT}`">{{PRIVACY_CONTACT}}</a></p></aside>
  <nav class="policy-nav" aria-label="隐私说明目录"><a href="#attendance">签到与请假</a><a href="#providers">第三方服务</a><a href="#retention">保存与删除</a><a href="#rights">行使权利</a><a href="#service-terms">使用规则</a></nav>

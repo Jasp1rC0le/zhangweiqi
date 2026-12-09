@@ -133,9 +133,9 @@ function trackFilm() {
 watch([filmActive, reducedMotion], trackFilm)
 const entryMode = ref('standard')
 const heroExamples = [
-  { key: 'standard', label: '校园助手', icon: 'sources', question: '今天有课吗？', output: '今天没有课程安排，好好休息一下吧。' },
-  { key: 'timetable', label: '课表', icon: 'timetable', question: '下一节课在哪里？', output: '14:00，大学英语，D-204。出发前再看一眼课表就好。' },
-  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤怎么样？', output: '这学期暂时没有旷课记录。每节课的状态，可以点开考勤明细查看。' },
+  { key: 'standard', label: '校园助手', icon: 'sources', question: '今天有课吗？', output: '今天没课，全天都可以自由安排。' },
+  { key: 'timetable', label: '课表', icon: 'timetable', question: '下一节课在哪里？', output: '14:00 大学英语，D-204 教室。' },
+  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤怎么样？', output: '这学期暂无旷课记录，点开考勤页可查每节课明细。' },
 ]
 const heroExample = computed(() => heroExamples.find((item) => item.key === entryMode.value) || heroExamples[0])
 const heroDemo = ref()
@@ -183,9 +183,9 @@ watch([authMode, loginVisible], ([mode, visible]) => {
 const contactForm = reactive({ name: '', contact: '', subject: '', message: '' })
 
 const capabilities = [
-  { number: '01', title: '校园助手', route: '/chat', description: '直接问，先看结论，再看需要的明细。' },
-  { number: '02', title: '我的课表', route: '/timetable', description: '同步已选课程，时间、教室和任课教师放在一起。' },
-  { number: '03', title: '教学考勤', route: '/zhongde-attendance', description: '学生查记录，教师点名，请假按课次和天数分流。' },
+  { number: '01', title: '校园助手', route: '/chat', description: '查校内信息、问课表和考勤，直接给答案。' },
+  { number: '02', title: '我的课表', route: '/timetable', description: '同步教务课表，时间、教室和任课教师一目了然。' },
+  { number: '03', title: '教学考勤', route: '/zhongde-attendance', description: '教师课堂点名与课中更正，学生查考勤、考试与成绩。' },
 ]
 
 function resolveErrorMessage(error, fallback) {
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
       <div class="film-nav-links">
         <a href="#experience" @click.prevent="goToPage(1)">校园助手</a>
         <a href="#campus-life" @click.prevent="goToPage(2)">教学考勤</a>
-        <button type="button" @click="openContact">意见反馈</button>
+        <button type="button" @click="openContact">问题反馈</button>
       </div>
       <button class="film-nav-login" type="button" @click="openLogin('login',$event)">登录 / 注册 <ArrowRight aria-hidden="true"/></button>
     </nav>
@@ -513,13 +513,13 @@ onBeforeUnmount(() => {
           <CampusCinemaScene :active="filmActive" :progress="filmProgress" :reduced="reducedMotion" :compact="mobileAuth"/>
         </div>
         <div class="film-hero-copy">
-          <h1 id="hero-title">你的校园<br/>在这里展开</h1>
+          <h1 id="hero-title">课表与考勤<br/>打开就用</h1>
           <p>问校园，查课表，记考勤</p>
           <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
         </div>
         <div class="film-hero-foot">
-          <span>校园助手与教学考勤</span>
-          <button type="button" class="explore-cue" @click="goToPage(1)"><span>向下探索</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
+          <span>校园问答 · 课表 · 教学考勤</span>
+          <button type="button" class="explore-cue" @click="goToPage(1)"><span>看看功能</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
         </div>
       </div>
     </section>
@@ -528,12 +528,12 @@ onBeforeUnmount(() => {
     <section id="experience" class="film-assistant" aria-labelledby="experience-title">
       <div class="film-section-heading">
         <span class="film-section-symbol"><WorkspaceIcon mode="standard"/></span>
-        <h2 id="experience-title">校园里的事<br/>问一句就好</h2>
-        <p>今天去哪间教室，考勤有没有异常。<br/>先给你清楚的答案，再把事情接着办好。</p>
+        <h2 id="experience-title">查课问考勤<br/>直接发消息</h2>
+        <p>下节课在哪间教室、这学期缺没缺勤，问一句就能看到结果。</p>
         <button class="film-text-link" type="button" @click="openLogin('login',$event,'/chat')">打开校园助手 <ArrowRight aria-hidden="true"/></button>
       </div>
       <div class="film-assistant-display">
-        <div class="film-display-caption"><CampMark/><strong>你的校园助手</strong></div>
+        <div class="film-display-caption"><CampMark/><strong>Campthink 校园助手</strong></div>
           <div ref="heroDemo" class="hero-demo" :class="{ 'demo-playing': demoPlaying }">
             <div class="hero-demo-choice">
               <div class="hero-demo-toolbar">
@@ -568,18 +568,18 @@ onBeforeUnmount(() => {
     <span id="chapter-campus-life" class="story-anchor" aria-hidden="true"></span>
     <section id="campus-life" class="film-attendance" aria-labelledby="life-title">
       <div class="film-attendance-heading">
-        <div><span class="film-section-symbol"><NavigationIcon name="attendance"/></span><h2 id="life-title">每一堂课<br/>都有清楚的记录</h2></div>
-        <p>点名、请假、统计，连在一起。<br/>每个人打开后，都能找到自己的事。</p>
+        <div><span class="film-section-symbol"><NavigationIcon name="attendance"/></span><h2 id="life-title">课堂点名与请假<br/>各端实时同步</h2></div>
+        <p>教师点名、学生请假、辅导员审批，不用再来回传表格。</p>
       </div>
       <div class="film-role-nav" role="group" aria-label="查看各角色功能示意">
         <button v-for="role in filmRoles" :key="role.key" type="button" :aria-pressed="demoRole===role.key" @click="demoRole=role.key">{{ role.label }}</button>
       </div>
       <div class="film-attendance-stage" :class="{ 'shows-video': attendanceDemoOpen }" :data-role="demoRole">
         <div class="film-role-copy">
-          <template v-if="demoRole==='teacher'"><h3>打开就点名<br/>点一次就记好</h3><p>名单按班级分类，未到课与请假一眼分清。已获批的请假自动同步，不用反复登记。</p></template>
-          <template v-else-if="demoRole==='student'"><h3>自己的考勤<br/>自己看得明白</h3><p>按学期查看考勤，按课程或日期请假，提交后可查审批进度。</p></template>
-          <template v-else-if="demoRole==='counselor'"><h3>该你审批的<br/>都在这里</h3><p>审批所带班级的课程请假和 3 天以内的请假。获批课次自动更新考勤。</p></template>
-          <template v-else><h3>从学院概况<br/>看到具体一堂课</h3><p>查看授权范围内的考勤，或直接问 AI。超过 3 天的请假由书记审批。</p></template>
+          <template v-if="demoRole==='teacher'"><h3>课堂点名<br/>顺手又好改</h3><p>按班查看名单，已批请假自动标出。核对后一键保存，上课期间漏点、迟到随时可改。</p></template>
+          <template v-else-if="demoRole==='student'"><h3>考勤、考试与成绩<br/>一处查清</h3><p>按学期查出勤明细、考试时间和成绩，支持按课次或日期在线请假并跟进审批进度。</p></template>
+          <template v-else-if="demoRole==='counselor'"><h3>班级请假<br/>集中审批</h3><p>处理所带班级的单课和 3 天内请假，通过后自动同步到任课教师点名册。</p></template>
+          <template v-else><h3>全院出勤<br/>按班看明细</h3><p>查看授权范围内的出勤统计、导出点名册，超 3 天请假由书记审批。</p></template>
           <div class="film-role-actions">
             <button class="film-text-link" type="button" @click="openLogin('login',$event,'/zhongde-attendance')">进入考勤 <ArrowRight aria-hidden="true"/></button>
             <button
@@ -617,10 +617,10 @@ onBeforeUnmount(() => {
             <div class="film-sample-row"><span><b>同学 A</b><small>本班学生</small></span><span class="film-sample-status is-present">✓ 按时</span></div>
             <div class="film-sample-row is-approved"><span><b>同学 B</b><small>辅导员已批准</small></span><span class="film-sample-status">病假</span></div>
             <div class="film-sample-row"><span><b>同学 C</b><small>待点名</small></span><span class="film-sample-status is-pending">尚未登记</span></div>
-            <p class="film-register-note"><i></i>每次选择，直接保存</p>
+            <p class="film-register-note"><i></i>核对后保存，上课期间随时可改</p>
           </template>
           <template v-else-if="demoRole==='student'">
-            <div class="film-student-result"><span>本学期</span><strong>考勤清清楚楚</strong><small>按时、迟到、缺勤、请假，逐课查看。</small></div>
+            <div class="film-student-result"><span>本学期</span><strong>出勤状态正常</strong><small>按时、迟到、旷课、请假，逐课可查。</small></div>
             <div class="film-sample-row"><b>程序设计</b><span class="film-sample-status is-present">✓ 按时</span></div>
             <div class="film-sample-row"><b>大学英语</b><span class="film-sample-status is-present">✓ 按时</span></div>
             <div class="film-sample-row is-approved"><b>大学体育</b><span class="film-sample-status">请假已获批</span></div>
@@ -628,7 +628,7 @@ onBeforeUnmount(() => {
           <template v-else-if="demoRole==='counselor'">
             <h4>请假申请 <small>所属班级</small></h4>
             <div class="film-sample-row"><span><b>同学 B</b><small>程序设计 · 第 1—4 节</small></span><span class="film-sample-status is-pending">病假</span></div>
-            <div class="film-approval-result"><span>✓</span><strong>已批准</strong><p>学生已收到结果<br/>任课教师点名页已同步</p></div>
+            <div class="film-approval-result"><span>✓</span><strong>已批准</strong><p>结果已通知学生<br/>任课教师名单已同步</p></div>
           </template>
           <template v-else>
             <h4>出勤与异常 <small>当前学期</small></h4>
@@ -639,22 +639,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="film-workflow" aria-label="请假流程">
-        <div><span>01</span><h3>学生提交</h3><p>按课程或日期请假</p></div><ArrowRight aria-hidden="true"/>
-        <div><span>02</span><h3>按范围审批</h3><p>单次课程或 3 天以内由辅导员审批，超过 3 天由书记审批</p></div><ArrowRight aria-hidden="true"/>
-        <div><span>03</span><h3>各端同步</h3><p>学生收结果，教师看状态</p></div>
+        <div><span>01</span><h3>学生提交</h3><p>按单节课或日期请假</p></div><ArrowRight aria-hidden="true"/>
+        <div><span>02</span><h3>分级审批</h3><p>单课或 3 天内辅导员批，超 3 天书记批</p></div><ArrowRight aria-hidden="true"/>
+        <div><span>03</span><h3>自动同步</h3><p>审批通过后，教师名单实时更新</p></div>
       </div>
     </section>
 
     <span id="chapter-closing" class="story-anchor" aria-hidden="true"></span>
     <section id="closing" class="film-closing" aria-labelledby="closing-title">
       <CampMark class="film-closing-mark" aria-hidden="true"/>
-      <h2 id="closing-title">少一点繁琐<br/>多一点从容</h2>
-      <p>把校园里的日常，交给一个顺手的入口。</p>
+      <h2 id="closing-title">打开就用<br/>少折腾表格</h2>
+      <p>课表、考试、成绩与课堂考勤，在浏览器里一站处理。</p>
       <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
     </section>
     <footer class="film-footer">
       <a class="film-brand" href="/"><CampMark/><span>Campthink</span></a>
-      <div><RouterLink to="/privacy">隐私说明</RouterLink><button type="button" @click="openContact">提交意见</button><a href="mailto:contact@campthinkhub.cn">联系邮箱</a></div>
+      <div><RouterLink to="/privacy">隐私说明</RouterLink><button type="button" @click="openContact">问题反馈</button><a href="mailto:contact@campthinkhub.cn">联系邮箱</a></div>
       <small>© 2026 Campthink / Campus AI</small>
     </footer>
     <LegalNotice />
@@ -683,7 +683,7 @@ onBeforeUnmount(() => {
             <div class="auth-art" aria-hidden="true">
               <span class="art-brand"><CampMark /> Campthink</span>
               <span class="auth-mini-orb"></span>
-              <p>好奇心，<br />{{ authMode === 'login' ? '欢迎回来' : '欢迎加入' }}<small>A little clarity. Every day.</small></p>
+              <p>Campthink<br />{{ authMode === 'login' ? '欢迎回来' : '开始使用' }}<small>A little clarity. Every day.</small></p>
             </div>
             <div class="auth-body">
               <div class="auth-tabs" :class="{ 'is-register': authMode === 'register' }" role="tablist" aria-label="账户操作" @keydown="navigateAuthTabs">

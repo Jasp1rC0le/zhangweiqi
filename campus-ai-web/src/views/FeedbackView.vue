@@ -55,7 +55,7 @@ async function submit() {
     requestId.value = crypto.randomUUID()
     drafts.save()
     checkpoint.accept()
-    status.value = '意见已送达管理员，谢谢你的反馈'
+    status.value = '反馈已收到，谢谢'
   } catch (e) {
     if (!disposed) {
       conflict.value=e.response?.status===409
@@ -90,7 +90,7 @@ async function submit() {
         </div>
         <p v-if="status" class="work-status" role="status">{{ status }}</p>
         <p v-if="error" class="work-error" role="alert">{{ error }}</p>
-        <p v-if="conflict" class="work-status">原反馈已经收到，当前修改没有覆盖它。确需补充时，可<button type="button" class="work-button" @click="startSupplement">把修改作为新反馈</button></p>
+        <p v-if="conflict" class="work-status">之前的反馈已收到，如需补充可<button type="button" class="work-button" @click="startSupplement">作为新反馈提交</button></p>
       </fieldset>
     </form>
   </div>

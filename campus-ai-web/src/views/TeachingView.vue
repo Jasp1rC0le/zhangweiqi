@@ -612,11 +612,11 @@ const receiptLabel = computed(() => {
     return result.needsSync ? '名单已变更 · 请重新核对' : '名单已核对 · 请重新确认人数'
   }
   if (pageFillChanged.value) return '名单已更新 · 撤销已失效'
-  if (changedDraftCount.value > 0) return `已暂存 ${changedDraftCount.value} 项修改，核对后点击保存`
+  if (changedDraftCount.value > 0) return `已暂存 ${changedDraftCount.value} 项修改，点右侧保存生效`
   const receipt = instantState.lastReceipt
   if (receipt && receipt.at >= (manualSaveAt.value || 0)) return `${receipt.label} · ${receipt.verifiedRead ? '已确认' : '已保存'}`
   if (savedTime.value) return `已保存 · ${savedTime.value}`
-  return state.detail?.lesson.finalized ? '本次点名已保存' : '点选状态后点击“保存修改”生效'
+  return state.detail?.lesson.finalized ? '直接点选状态即可修改，保存后生效' : '点选状态后，点右侧“保存修改”生效'
 })
 const markBlocked=computed(()=>baseBusy.value||correctionBusy.value||state.writeBlocked||instantState.blocked||instantState.reconciling||bulkResult.value?.needsSync)
 const bulkDisabled = computed(() => busy.value || markBlocked.value || dirty.value || correctionDirty.value || !deskFilterCounts.value.UNKNOWN)
@@ -689,6 +689,10 @@ const markSelected=(entry,status)=>(marks[entry.studentId]||entry.status)===stat
 function markStudent(id,status,absencePeriods){
   const entry=state.detail?.entries?.find(item=>item.studentId===id)
   if(!entry||markBlocked.value||!canSelectAttendanceStatus(state.detail,status))return
+  if (hasDraftChange(entry) && (marks[id] || entry.status) === status && (status !== 'ABSENT' || (draftPeriods[id] ?? null) === (absencePeriods ?? null))) {
+    revertStudentDraft(entry)
+    return
+  }
   pageFillUndo.value=pageFillChanged.value?null:detachManualPageMark(pageFillUndo.value,id)
   marks[id] = status
   if (status === 'ABSENT') {
@@ -722,12 +726,12 @@ async function saveDraftMarks(){
     const periods = status === 'ABSENT' && Object.hasOwn(draftPeriods, entry.studentId) ? draftPeriods[entry.studentId] : undefined
     return periods != null ? { studentId: entry.studentId, status, absencePeriods: periods } : { studentId: entry.studentId, status }
   })
-  const hasCorrection = entries.some(entry => entry.status !== 'UNKNOWN')
+  const hasCorrection = entries.some(entry => entry.status !== 'UNKNOWN') || Boolean(state.detail.lesson.finalized)
   const finish = remainingUnknown.value === 0 && !state.detail.lesson.finalized
   const payload = {
     revision: state.detail.lesson.revision,
     marks: marksPayload,
-    reason: hasCorrection ? '教师点选记录或更正考勤状态' : '',
+    reason: hasCorrection ? '上课期间教师更正' : '',
     finish,
   }
   bulkResult.value = null
@@ -736,7 +740,14 @@ async function saveDraftMarks(){
     for (const key of Object.keys(draftPeriods)) delete draftPeriods[key]
     manualSaveAt.value = Date.now()
     attentionRefresh.value++
-    savedNotice.value = finish ? `已保存 ${marksPayload.length} 项修改并完成点名` : `已保存 ${marksPayload.length} 项考勤修改`
+    if (activeDeskFilter.value === 'UNKNOWN' && deskFilterCounts.value.UNKNOWN === 0) {
+      activeDeskFilter.value = 'ALL'
+    }
+    savedNotice.value = finish
+      ? `已保存 ${marksPayload.length} 项记录，本课已点完（课中随时可改）`
+      : hasCorrection
+        ? `已保存 ${marksPayload.length} 项更正，上课期间随时可改`
+        : `已保存 ${marksPayload.length} 项考勤记录`
   }
 }
 watch([() => state.detail?.lesson.id, () => state.detail?.lesson.finalized], ([id, finalized], [previousId, previous]) => {
@@ -910,6 +921,9 @@ async function applyBulkReceipt(request, attempt, data, { background = false } =
     attempt: settled, revision, savedAt: background ? bulkResult.value?.savedAt : attempt.saved ? null : Date.now(),
     needsSync, undoAttempt }
   await syncBulkRoster(request, { background })
+  if (!undone && !background && activeDeskFilter.value === 'UNKNOWN' && deskFilterCounts.value.UNKNOWN === 0) {
+    activeDeskFilter.value = 'ALL'
+  }
   if (restoreFocus) {
     await nextTick()
     if (request.current() && document.activeElement === document.body) receiptRegion.value?.focus({ preventScroll: true })
@@ -1841,12 +1855,15 @@ onBeforeUnmount(() => {
                     : ''
               }}
             </p>
+            <p v-if="teacher && canMark && !state.detail.canRecordAbsence && !state.detail.lesson.cancelled" class="roll-call-hint">
+              开课前 5 分钟可先记按时、迟到与请假；正式开课后可记旷课与早退，上课期间随时可改。
+            </p>
             <p v-if="teacher && !canMark && !state.detail.lesson.cancelled" class="roll-call-hint teacher-roll-call-notice">
               <span>
-                <span role="status">{{ finalRosterPending ? '已下课，考勤待核对。'
-                  : rollCallEnded ? '已下课，记录已锁定。'
-                  : withinRollCallWindow ? '正在核对点名状态…' : '尚未到点名时间。' }}</span>
-                <small v-if="rollCallEnded && !finalRosterPending">学生可在本节课申诉请假，由本班辅导员审批。其他考勤纠错请联系管理员。</small>
+                <span role="status">{{ finalRosterPending ? '已下课，正在同步最终名单。'
+                  : rollCallEnded ? '已下课，本节考勤已锁定。'
+                  : withinRollCallWindow ? '正在刷新点名状态…' : '还没到点名时间（课前 5 分钟开放）。' }}</span>
+                <small v-if="rollCallEnded && !finalRosterPending">学生可在课后提交请假申诉（辅导员审批），其他情况如需修改请联系管理员。</small>
               </span>
               <button
                 type="button"
@@ -1854,7 +1871,7 @@ onBeforeUnmount(() => {
                 :disabled="busy"
                 @click="reload"
               >
-                重新读取
+                刷新
               </button>
             </p>
             <div v-if="teacher" :id="rollCallRosterAnchor" ref="rosterToolbar" class="roll-call-toolbar" tabindex="-1">
@@ -1909,6 +1926,9 @@ onBeforeUnmount(() => {
               <button v-if="rosterQuery && rosterMatches.length" type="button" class="teaching-button" @click="showAllRosterMatches">
                 查看全部 {{ rosterMatches.length }} 人
               </button>
+              <button v-else-if="deskFilter === 'UNKNOWN' && classRoster.length && canMark" type="button" class="teaching-button" @click="activeDeskFilter = 'ALL'">
+                查看全部名单（可随时更正）
+              </button>
             </div>
             <ol ref="rosterList" class="roll-call-list">
               <li v-for="entry in visibleRoster" :key="entry.studentId" :data-student-id="entry.studentId" :data-status="marks[entry.studentId] || entry.status" :class="{'is-approved-leave':entry.leaveApproved,'is-draft-dirty':hasDraftChange(entry),'is-recording':instantState.choices[entry.studentId],'is-unconfirmed':instantState.blocked&&instantState.choices[entry.studentId]}">
@@ -1921,7 +1941,7 @@ onBeforeUnmount(() => {
                   <small v-if="entry.offlineLeaveState" class="offline-leave-source">{{ OFFLINE_LEAVE_LABELS[entry.offlineLeaveState] }}</small>
                   <small v-if="entry.deviceReviewPending && !instantState.choices[entry.studentId]" class="row-save-state">待设备核验</small>
                 </div>
-                <div v-if="teacher && canMark && !entry.leaveApproved && !state.detail.lesson.cancelled" class="quick-marks" role="group"
+                <div v-if="teacher && canMark && !entry.leaveApproved && entry.offlineLeaveState !== 'CONFIRMED' && !state.detail.lesson.cancelled" class="quick-marks" role="group"
                   :aria-label="`${entry.name}的考勤状态`" aria-description="迟到、早退各记 1 课时，旷课按本次课时记录">
                   <button v-for="choice in instantOptions" :key="choice.value" type="button" class="quick-mark" :data-status="choice.value" :aria-pressed="markSelected(entry,choice.value)" :aria-label="`${entry.name}：${choice.label}`" :title="choice.value==='EXCUSED'?'登记本课次线下请假':choice.value==='ABSENT'&&state.detail.plannedPeriods?`全缺 · ${state.detail.plannedPeriods} 课时`:undefined" :disabled="markBlocked || !canSelectAttendanceStatus(state.detail,choice.value)" @click="markStudent(entry.studentId,choice.value)">
                     <svg v-if="markSelected(entry,choice.value)" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{{ choice.label }}
@@ -1936,24 +1956,24 @@ onBeforeUnmount(() => {
                     @click="openOfflineReview(entry,'ABSENT')">改为旷课</button>
                 </div>
                 <span v-else class="attendance-state" :class="entry.status.toLowerCase()">
-                  {{ entry.leaveApproved ? '请假已获批' : rowMarkLabel(entry) }}<template v-if="teacher && !instantState.choices[entry.studentId] && entry.currentCheckIn"> · 本人签到</template>
+                  {{ entry.leaveApproved ? '请假已获批' : entry.offlineLeaveState === 'CONFIRMED' ? '线下请假已核实' : rowMarkLabel(entry) }}<template v-if="teacher && !instantState.choices[entry.studentId] && entry.currentCheckIn"> · 本人签到</template>
                 </span>
               </li>
             </ol>
             <nav v-if="teacher && deskPages > 1" class="roll-call-page-controls roster-paging" aria-label="名单翻页">
-              <button type="button" class="teaching-button" :disabled="busy || dirty || correctionDirty || currentDeskPage === 0" @click="changeDeskPage(currentDeskPage - 1)">上一页</button>
+              <button type="button" class="teaching-button" :disabled="busy || correctionDirty || currentDeskPage === 0" @click="changeDeskPage(currentDeskPage - 1)">上一页</button>
               <span aria-live="polite" aria-atomic="true">第 {{ currentDeskPage + 1 }} / {{ deskPages }} 页</span>
-              <button type="button" class="teaching-button" :disabled="busy || dirty || correctionDirty || currentDeskPage + 1 >= deskPages" @click="changeDeskPage(currentDeskPage + 1)">下一页</button>
+              <button type="button" class="teaching-button" :disabled="busy || correctionDirty || currentDeskPage + 1 >= deskPages" @click="changeDeskPage(currentDeskPage + 1)">下一页</button>
             </nav>
             <section
-              v-if="teacher && ((canMark && activeDeskFilter !== 'EXCUSED') || instantState.pending || instantState.error || state.writeBlocked || bulkResult)"
+              v-if="teacher && (canMark || instantState.pending || instantState.error || state.writeBlocked || bulkResult)"
               ref="rollCallActions"
               class="roll-call-actions"
               aria-label="点名进度"
             >
               <div class="roll-call-confirmation">
                 <div :id="`${bulkDialogId}-receipt`" ref="receiptRegion" class="instant-progress" role="status" aria-atomic="true" :data-receipt="receiptState" tabindex="-1">
-                  <strong>{{ state.detail.lesson.finalized ? '本课点名已完成' : `${bulkResult?.needsSync ? '本课上次核对' : '本课已记录'} ${confirmedRecorded} / ${rosterTotal} 人` }}</strong>
+                  <strong>{{ state.detail.lesson.finalized ? (canMark ? '本课已点完 · 课中随时可改' : '本课点名已完成') : `${bulkResult?.needsSync ? '上次同步' : '本课已记'} ${confirmedRecorded} / ${rosterTotal} 人` }}</strong>
                   <span v-if="receiptState !== 'error' || !(instantState.error || state.error)" class="roll-call-receipt" :title="receiptState === 'saved' && savedTime ? savedTime : undefined">
                     <svg v-if="receiptState === 'saved'" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="m3 8 3 3 7-7" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -1962,7 +1982,7 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <button v-if="instantState.blocked" type="button" class="teaching-button primary" :disabled="instantState.busy" @click="reconcileMarks">{{ instantState.busy ? '正在核对…' : '核对并重试' }}</button>
-                <button v-else-if="state.writeBlocked" type="button" class="teaching-button" :disabled="busy" @click="readRosterPage(state.rosterPage?.page ?? 0, state.rosterPage?.search ?? '')">重新核对点名</button>
+                <button v-else-if="state.writeBlocked" type="button" class="teaching-button" :disabled="busy" @click="readRosterPage(state.rosterPage?.page ?? 0, state.rosterPage?.search ?? '')">刷新最新名单</button>
                 <button v-else-if="bulkResult?.needsSync" ref="bulkRetryButton" type="button" class="teaching-button" :disabled="busy"
                   :aria-describedby="`${bulkDialogId}-receipt`" @click="retryBulkRoster">
                   {{ bulkStage === 'reading' ? '正在核对…' : bulkResult.attempt
