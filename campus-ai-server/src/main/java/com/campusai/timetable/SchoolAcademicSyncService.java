@@ -24,8 +24,7 @@ public class SchoolAcademicSyncService {
     private static final class Job { final String id;final long started=System.currentTimeMillis();volatile String state="RUNNING",phase="LOGIN",message="";volatile int completed,total;Job(String id){this.id=id;} }
     private final Map<Long,Job> jobs=new ConcurrentHashMap<>();
     private final Set<Long> active=ConcurrentHashMap.newKeySet();
-    private final Map<Long,Long> lastAttempt=new ConcurrentHashMap<>();
-    private final Semaphore capacity=new Semaphore(2);
+    private final Semaphore capacity=new Semaphore(8);
     public SchoolAcademicSyncService(SchoolAcademicClient client,CourseScheduleService schedules,UserMapper users,SchoolAcademicAttendanceBridge attendance,long school){this(client,schedules,users,attendance,null,school);}
     @Autowired public SchoolAcademicSyncService(SchoolAcademicClient client,CourseScheduleService schedules,UserMapper users,SchoolAcademicAttendanceBridge attendance,SchoolAcademicSyncReceipts receipts,@Value("${app.timetable.bell-school-id:1}")long school){this.client=client;this.schedules=schedules;this.users=users;this.attendance=attendance;this.receipts=receipts;this.school=school;}
     public record Profile(String name,String studentNumber,String college,String className){}
@@ -41,16 +40,10 @@ public class SchoolAcademicSyncService {
     private long reserve(long owner) {
         if (!active.add(owner)) throw new ResponseStatusException(HttpStatus.CONFLICT, "正在连接教务，请稍候");
         long now = System.currentTimeMillis();
-        lastAttempt.entrySet().removeIf(entry -> now - entry.getValue() > 60000);
-        if (lastAttempt.size() > 2000 || now - lastAttempt.getOrDefault(owner, 0L) < 10000) {
-            active.remove(owner);
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "请稍等10秒再连接教务");
-        }
         if (!capacity.tryAcquire()) {
             active.remove(owner);
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "教务连接繁忙，请稍后重试");
         }
-        lastAttempt.put(owner, now);
         return now;
     }
 

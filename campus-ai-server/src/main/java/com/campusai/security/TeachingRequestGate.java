@@ -75,13 +75,13 @@ public class TeachingRequestGate implements HandlerInterceptor {
     private final ConcurrentHashMap<Long,Bucket> users=new ConcurrentHashMap<>();
     private final AtomicLong nextSweep=new AtomicLong();
     @Autowired public TeachingRequestGate(@Value("${app.teaching.requests.enabled:true}") boolean enabled,
-            @Value("${app.teaching.requests.max-in-flight:16}") int concurrent,
+            @Value("${app.teaching.requests.max-in-flight:64}") int concurrent,
             @Value("${server.tomcat.threads.max:200}") int servletThreads,
             @Value("${app.teaching.requests.max-tracked-users:20000}") int maxUsers,
-            @Value("${app.teaching.requests.read-burst:30}") int readBurst,
-            @Value("${app.teaching.requests.write-burst:10}") int writeBurst,
-            @Value("${app.teaching.requests.reads-per-minute:120}") int reads,
-            @Value("${app.teaching.requests.writes-per-minute:30}") int writes) {
+            @Value("${app.teaching.requests.read-burst:240}") int readBurst,
+            @Value("${app.teaching.requests.write-burst:60}") int writeBurst,
+            @Value("${app.teaching.requests.reads-per-minute:600}") int reads,
+            @Value("${app.teaching.requests.writes-per-minute:180}") int writes) {
         this(enabled,concurrent,servletThreads,maxUsers,readBurst,writeBurst,reads,writes,System::nanoTime);
     }
     public TeachingRequestGate(boolean enabled,int concurrent,int maxUsers,int readBurst,int writeBurst,int reads,int writes,LongSupplier time) {
@@ -232,7 +232,7 @@ public class TeachingRequestGate implements HandlerInterceptor {
                 }
             }
             boolean mutation = !read && !reviewLookup && !(post && READ_POSTS.contains(path));
-            if(!bucket.take(mutation,now))reject(response,429,"操作过于频繁，请稍后重试；填写内容不会自动覆盖",2);
+            if(!bucket.take(mutation,now))reject(response,429,"请求过于频繁，请稍后重试",2);
             var lease = new Lease(requestSlots, submissions, new AtomicBoolean());
             // Container completion also runs when authentication prevents a final MVC dispatch.
             var async = WebAsyncUtils.getAsyncManager(request);

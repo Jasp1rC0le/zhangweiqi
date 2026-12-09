@@ -12,7 +12,7 @@ import java.io.IOException;
 @Service
 public class ScheduleExportService {
     private final ScheduleExportSource source;private final ScheduleFileWriter writer;private final ObjectMapper json;private final Clock clock;
-    private final Semaphore encoders=new Semaphore(2);private final LinkedHashMap<String,Prepared> files=new LinkedHashMap<>();
+    private final Semaphore encoders=new Semaphore(8);private final LinkedHashMap<String,Prepared> files=new LinkedHashMap<>();
     private record Prepared(long owner,ScheduleExportSource.Filter filter,String sourceHash,byte[] bytes,String sha,String mime,String filename,Instant expires){}
     public record Preview(String token,ScheduleExportSource.Filter filter,String scope,int count,String sha256,int bytes,String mime,String filename,Instant expiresAt,List<ScheduleExportSource.Row> sample,List<String> warnings){}
     public record Download(String token){}
@@ -22,7 +22,7 @@ public class ScheduleExportService {
     public Preview prepare(long user,ScheduleExportSource.Filter filter)throws IOException{
         if(!encoders.tryAcquire())throw ScheduleExportSource.error(503,"正在生成其他课表文件，请稍后重试；未重复排队");
         try{var snapshot=source.read(user,filter);if(snapshot.entries().isEmpty())throw ScheduleExportSource.error(400,"当前来源与筛选范围没有可导出的课程，请检查日期、时段或班级");String hash=ScheduleFileWriter.hash(json.writeValueAsBytes(snapshot));var file=writer.write(snapshot,clock.instant());if(file.bytes().length>4*1024*1024)throw ScheduleExportSource.error(400,"文件超过4MB，请缩小范围；未截断导出");String sha=ScheduleFileWriter.hash(file.bytes()),token=UUID.randomUUID().toString(),name="课程安排-"+snapshot.filter().from()+"-"+snapshot.filter().to()+"."+file.extension();Instant expires=clock.instant().plusSeconds(300);
-            synchronized(files){files.entrySet().removeIf(e->!e.getValue().expires.isAfter(clock.instant()));while(files.values().stream().filter(p->p.owner==user).count()>=2){String oldest=files.entrySet().stream().filter(e->e.getValue().owner==user).findFirst().orElseThrow().getKey();files.remove(oldest);}int used=files.values().stream().mapToInt(p->p.bytes.length).sum();if(files.size()>=24||used+file.bytes().length>16*1024*1024)throw ScheduleExportSource.error(429,"课表文件准备较多，请稍后重试");files.put(token,new Prepared(user,snapshot.filter(),hash,file.bytes(),sha,file.mime(),name,expires));}
+            synchronized(files){files.entrySet().removeIf(e->!e.getValue().expires.isAfter(clock.instant()));while(files.values().stream().filter(p->p.owner==user).count()>=2){String oldest=files.entrySet().stream().filter(e->e.getValue().owner==user).findFirst().orElseThrow().getKey();files.remove(oldest);}while(!files.isEmpty()&&(files.size()>=128||files.values().stream().mapToInt(p->p.bytes.length).sum()+file.bytes().length>64*1024*1024)){files.remove(files.keySet().iterator().next());}files.put(token,new Prepared(user,snapshot.filter(),hash,file.bytes(),sha,file.mime(),name,expires));}
             return new Preview(token,snapshot.filter(),snapshot.scopeLabel(),snapshot.entries().size(),sha,file.bytes().length,file.mime(),name,expires,snapshot.entries().subList(0,Math.min(3,snapshot.entries().size())),snapshot.warnings());
         }finally{encoders.release();}
     }

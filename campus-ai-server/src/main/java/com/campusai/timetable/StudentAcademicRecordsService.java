@@ -35,8 +35,7 @@ public class StudentAcademicRecordsService {
     private final UserMapper users;
     private final long school;
     private final Set<Long> active = ConcurrentHashMap.newKeySet();
-    private final Map<Long, Long> lastAttempt = new ConcurrentHashMap<>();
-    private final Semaphore capacity = new Semaphore(4);
+    private final Semaphore capacity = new Semaphore(8);
 
     @Autowired
     public StudentAcademicRecordsService(
@@ -441,17 +440,10 @@ public class StudentAcademicRecordsService {
         if (!active.add(owner)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "正在同步教务，请稍候");
         }
-        long now = System.currentTimeMillis();
-        lastAttempt.entrySet().removeIf(e -> now - e.getValue() > 60000);
-        if (lastAttempt.size() > 2000 || now - lastAttempt.getOrDefault(owner, 0L) < 10000) {
-            active.remove(owner);
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "请稍等10秒再同步教务");
-        }
         if (!capacity.tryAcquire()) {
             active.remove(owner);
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "教务连接繁忙，请稍后重试");
         }
-        lastAttempt.put(owner, now);
     }
 
     private void release(long owner) {

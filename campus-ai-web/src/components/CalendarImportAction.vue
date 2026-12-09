@@ -60,7 +60,13 @@ async function begin() {
       if (device.embedded) { browserHandoff.value = true; help.value = true; return }
       if (warming) await warming
       else if (!await warm()) return
-      if (!disposed && started === scope.value && state.ready) model.notice('课表已准备，请点“导入日历”打开系统面板')
+      if (!disposed && started === scope.value && state.ready) {
+        if (device.platform === 'desktop') {
+          const prepared = model.readyFile()
+          if (prepared) { downloadFile(prepared); return }
+        }
+        model.notice('课表已准备，请点“导入日历”打开系统面板')
+      }
       return
     }
     if (canShare(file)) {
@@ -102,9 +108,8 @@ async function copySubscription() {
   try { await navigator.clipboard.writeText(url); if (!disposed && started === scope.value) model.notice('私人订阅地址已复制，请勿转发') }
   catch { if (!disposed && started === scope.value) { copyValue.value = url; model.notice('请长按复制下方私人地址') } }
 }
-watch(scope, value => {
+watch(scope, () => {
   releaseUrls(); copyValue.value = ''; siteValue.value = ''; browserHandoff.value = false; help.value = false; launchSequence++; launching.value = false; warming = null; model.reset()
-  if (value) void warm()
 }, { immediate: true, flush: 'sync' })
 onBeforeUnmount(() => { disposed = true; launchSequence++; copyValue.value = ''; releaseUrls(); model.dispose() })
 defineExpose({ begin, busy: computed(() => state.busy || launching.value) })
