@@ -1,5 +1,14 @@
 // A tiny independent bootstrap guard. Never render exception text, URLs or tokens.
 (() => {
+  try {
+    const stored = window.localStorage?.getItem?.('campthink-theme')
+    const mode = stored === 'light' || stored === 'dark' ? stored : 'system'
+    const dark = mode === 'dark' || (mode === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)')?.matches))
+    const resolved = dark ? 'dark' : 'light'
+    document.documentElement?.setAttribute?.('data-theme-mode', mode)
+    document.documentElement?.setAttribute?.('data-theme', resolved)
+    document.documentElement?.classList?.toggle?.('dark', dark)
+  } catch { /* Fallback to CSS prefers-color-scheme when storage is blocked. */ }
   if (/^\/(?:class-check-in|night-roll-call|teaching|zhongde-attendance(?:\/night-roll-call)?)\/?$/.test(window.location?.pathname)) {
     document.documentElement.setAttribute('data-attendance-startup', '')
   }

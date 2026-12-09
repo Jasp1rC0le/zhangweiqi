@@ -20,6 +20,7 @@ export const controlMotionGroups = [
   { selector: '.er-slots' },
   { selector: '.er-buildings', scope: '.empty-rooms-wrap', content: '.er-building-list, .er-state' },
   { selector: '.film-role-nav' },
+  { selector: '.theme-mode-switch' },
   { selector: '.admin-sidebar nav[aria-label="后台模块"]', scope: '.admin-page', content: ':scope > main' },
   { selector: '.role-navigation', scope: '.admin-workbench', content: '.workbench-stage' },
   { selector: '.record-kind', scope: '.workbench-stage', content: '.audit-records, .empty-records' },

@@ -17,6 +17,7 @@ import { useScopedConfirmation } from '@/utils/useScopedConfirmation'
 import { createAccountLifecycle } from '@/utils/accountLifecycle'
 import { createLatestRequest } from '@/utils/latestRequest'
 import { checkInSessionReturn } from '@/utils/checkInLink'
+import { themeMode, setThemeMode } from '@/utils/themeMode'
 
 const router = useRouter()
 const route=useRoute(),accountRoot=ref(),credentialsPanel=ref(),accountIdentityPanel=ref(),studentIdentityPanel=ref(),usernamePanel=ref()
@@ -314,8 +315,16 @@ onMounted(() => {
       </section>
 
       <section class="account-settings" aria-labelledby="campus-settings-title">
-        <h2 id="campus-settings-title">校园身份与提醒</h2>
+        <h2 id="campus-settings-title">校园身份与偏好</h2>
         <div class="account-group">
+          <div class="account-card account-theme-row">
+            <span class="setting-label">外观模式</span>
+            <div class="theme-mode-switch" role="group" aria-label="外观模式">
+              <button type="button" :aria-pressed="themeMode === 'system'" @click="setThemeMode('system')">跟随系统</button>
+              <button type="button" :aria-pressed="themeMode === 'light'" @click="setThemeMode('light')">浅色</button>
+              <button type="button" :aria-pressed="themeMode === 'dark'" @click="setThemeMode('dark')">深色</button>
+            </div>
+          </div>
           <details id="student-identity" class="account-card account-setting">
             <summary><span class="setting-label">学籍关联</span><span class="setting-value" :class="{ 'setting-confirmed': studentIdentityPanel?.bound }">{{ studentIdentityPanel?.bound ? '已关联' : '去关联' }}</span><span class="setting-chevron" aria-hidden="true"></span></summary>
             <div class="setting-body"><TeachingSelectionPanel ref="studentIdentityPanel" :disabled="Boolean(busy||deleteBusy||revokeBusy||exportBusy||confirming||accountIdentityPanel?.busy||credentialsPanel?.busy)" /></div>

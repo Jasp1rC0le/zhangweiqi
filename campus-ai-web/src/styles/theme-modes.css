@@ -1,0 +1,1017 @@
+/* Campthink Native Light & Pure OLED Black Dark Theme System
+   Loaded last in main.js. Provides handcrafted Apple iOS 18 / macOS Sequoia
+   light (#F5F5F7 / #FFFFFF) and pure OLED dark (#000000 / #141416 / #1C1C1E)
+   surfaces across every authenticated workspace, overlay, and public page. */
+
+/* ==========================================================================
+   1. Crisp Apple Light Mode Refinements (neutralize legacy pinkish/warm tints)
+   ========================================================================== */
+html:not([data-theme='dark']) {
+  color-scheme: light;
+}
+
+@media (max-width: 760px) {
+  html:not([data-theme='dark']) body:has(.workspace.chat-focused),
+  html:not([data-theme='dark']):has(.workspace.chat-focused) {
+    background: #f5f5f7;
+    color-scheme: light;
+  }
+  html:not([data-theme='dark']) body .workspace.chat-focused .chat-header {
+    background: #f5f5f7;
+    border-bottom-color: rgba(0, 0, 0, 0.07);
+  }
+  html:not([data-theme='dark']) body .workspace.chat-focused .chat-header :is(.chat-menu-button, .chat-new-button) {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    color: #1d1d1f;
+  }
+  html:not([data-theme='dark']) body .workspace.chat-focused .composer:not(.composer--voice) {
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.045);
+  }
+  html:not([data-theme='dark']) body .workspace.chat-focused .message-row.user .message-content > p {
+    background: #e9f2ff;
+    color: #1d1d1f;
+  }
+  html:not([data-theme='dark']) body .workspace.persistent-workspace > .mobile-primary-nav {
+    background: #f5f5f7;
+  }
+  html:not([data-theme='dark']) body .workspace .mobile-primary-selection::before {
+    background: rgba(0, 0, 0, 0.075);
+  }
+  html:not([data-theme='dark']) body .workspace .mobile-primary-nav > button[aria-current='page'] {
+    color: #1d1d1f;
+  }
+}
+
+html:not([data-theme='dark']) body #app .workspace.chat-focused .chat-example .example-pick {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 18px rgba(0, 0, 0, 0.04);
+  color: #1d1d1f;
+}
+
+html:not([data-theme='dark']) body #app .workspace.chat-focused .chat-example .example-mark {
+  background: #f2f2f7;
+  border-color: rgba(0, 0, 0, 0.05);
+  color: #0071e3;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   2. Pure OLED Black Dark Mode (html[data-theme='dark'])
+   ========================================================================== */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --apple-canvas: #000000;
+  --apple-card: #121214;
+  --apple-elevated: #18181b;
+  --apple-recess: #1c1c1e;
+  --apple-thumb: #2c2c2e;
+  --apple-ink: #f5f5f7;
+  --apple-secondary: #98989d;
+  --apple-tertiary: #6e6e73;
+  --apple-line: rgba(255, 255, 255, 0.1);
+  --apple-line-strong: rgba(255, 255, 255, 0.16);
+  --apple-blue: #0a84ff;
+  --apple-blue-hover: #409cff;
+  --apple-blue-soft: rgba(10, 132, 255, 0.18);
+  --apple-green: #30d158;
+  --apple-orange: #ff9f0a;
+  --apple-red: #ff453a;
+  --apple-indigo: #5e5ce6;
+  --apple-segment-track: #1c1c1e;
+
+  --ink-strong: #f5f5f7;
+  --ink: #e5e5ea;
+  --ink-soft: #98989d;
+  --surface: #121214;
+  --surface-soft: #000000;
+  --line: rgba(255, 255, 255, 0.1);
+  --blue: #0a84ff;
+
+  /* Element Plus dark tokens */
+  --el-color-primary: #0a84ff;
+  --el-color-primary-light-3: #409cff;
+  --el-color-primary-light-9: rgba(10, 132, 255, 0.18);
+  --el-bg-color: #141416;
+  --el-bg-color-page: #000000;
+  --el-bg-color-overlay: #1c1c1e;
+  --el-fill-color: #1c1c1e;
+  --el-fill-color-light: #242426;
+  --el-fill-color-lighter: #18181a;
+  --el-fill-color-blank: #141416;
+  --el-text-color-primary: #f5f5f7;
+  --el-text-color-regular: #d1d1d6;
+  --el-text-color-secondary: #98989d;
+  --el-text-color-placeholder: #6e6e73;
+  --el-border-color: rgba(255, 255, 255, 0.14);
+  --el-border-color-light: rgba(255, 255, 255, 0.1);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.08);
+  --el-mask-color: rgba(0, 0, 0, 0.72);
+  --el-box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  --el-box-shadow-light: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  --shadow-button: none;
+  --shadow-button-hover: none;
+  --shadow-button-pressed: none;
+  --shadow-field: none;
+  --shadow-surface: none;
+  --shadow-raised: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --shadow-floating: 0 14px 40px rgba(0, 0, 0, 0.72);
+  --shadow-dialog: 0 20px 64px rgba(0, 0, 0, 0.82);
+  --page-key-light: transparent;
+  --page-contact: transparent;
+  --page-cast: transparent;
+}
+
+html[data-theme='dark'],
+html[data-theme='dark'] body,
+html[data-theme='dark'] #app,
+html[data-theme='dark'] body .app-shell {
+  background: #000000;
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+
+/* Authenticated Workspace Core Tokens & Shells */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace {
+  --page-paper: #000000;
+  --page-face: #121214;
+  --page-raised: #161618;
+  --page-card: #121214;
+  --page-ink: #f5f5f7;
+  --page-muted: #98989d;
+  --page-line: rgba(255, 255, 255, 0.1);
+  --page-control-line: rgba(255, 255, 255, 0.14);
+  --page-recess: #1c1c1e;
+  --page-accent: #0a84ff;
+  --page-deep: #409cff;
+  --page-soft: rgba(10, 132, 255, 0.18);
+  --page-on-accent: #ffffff;
+  --assistant-bg: #000000;
+  --assistant-panel: #141416;
+  --assistant-surface: #121214;
+  --assistant-ink: #f5f5f7;
+  --assistant-muted: #98989d;
+  --assistant-accent: #0a84ff;
+  --assistant-accent-hover: #409cff;
+  --assistant-soft: rgba(10, 132, 255, 0.18);
+  --assistant-line: rgba(255, 255, 255, 0.1);
+  --assistant-hover: rgba(255, 255, 255, 0.07);
+  --assistant-success: #30d158;
+  --assistant-success-soft: rgba(48, 209, 88, 0.16);
+  --assistant-warning: #ff9f0a;
+  --assistant-warning-soft: rgba(255, 159, 10, 0.18);
+  --assistant-danger: #ff453a;
+  --assistant-danger-soft: rgba(255, 69, 58, 0.16);
+  background: #000000;
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.chat-main, .workspace-pane, .workspace-toolbar, .workspace-content) {
+  background: #000000;
+  color: #f5f5f7;
+  box-shadow: none;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Desktop Sidebar & Mobile Drawer */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar {
+  background: #09090b;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .compose-button {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .compose-button:hover:not(:disabled) {
+  background: #222226;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.sidebar, .primary-navigation) :is(.nav-item.active, .history-item.active) {
+  background: #1c1c1e;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.sidebar, .primary-navigation) :is(.nav-item:not(.active):hover, .sidebar-action:hover, .conversation-item:hover, .profile:hover) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .primary-navigation .nav-item[data-destination='chat'] > svg {
+  color: #64d2ff;
+  background: rgba(10, 132, 255, 0.18);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .primary-navigation .nav-item[data-destination='timetable'] > svg {
+  color: #ff9f0a;
+  background: rgba(255, 159, 10, 0.18);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .primary-navigation .nav-item[data-destination='teaching'] > svg {
+  color: #bf5af2;
+  background: rgba(191, 90, 242, 0.18);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-search {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-search input {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-search kbd {
+  background: #242426;
+  color: #98989d;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .profile-menu {
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .profile-menu :is(.profile-entry, .logout-entry):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .avatar {
+  background: rgba(10, 132, 255, 0.22);
+  color: #64b5ff;
+}
+
+/* ==========================================================================
+   3. Chat Page — Pure OLED Black (matches native iOS Dark Mode reference)
+   ========================================================================== */
+html[data-theme='dark']:has(.workspace.chat-focused),
+html[data-theme='dark'] body:has(.workspace.chat-focused) {
+  background: #000000;
+  color-scheme: dark;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused :is(.chat-header, .composer-wrap, .message-scroller, .workspace-scene) {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-header :is(.chat-menu-button, .chat-new-button),
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .workspace-toolbar .workspace-menu-button {
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-header :is(.chat-menu-button, .chat-new-button):hover,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .workspace-toolbar .workspace-menu-button:hover {
+  background: #242426;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .welcome h1,
+html[data-theme='dark']:root body #app .workspace.chat-focused .welcome h2 {
+  color: #ffffff;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-pick {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-pick::before {
+  display: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-pick:hover:not(:disabled) {
+  background: #1b1b1e;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-mark {
+  background: #1f1f23;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #0a84ff;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-label {
+  color: #8e8e93;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-example .example-question {
+  color: #f5f5f7;
+}
+
+/* Composer Capsule */
+html[data-theme='dark']:root body #app .workspace.chat-focused .composer,
+html[data-theme='dark']:root body #app .workspace.chat-focused .composer:not(.composer--voice) {
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .composer:focus-within {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .composer textarea {
+  color: #f5f5f7;
+  caret-color: #0a84ff;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .composer textarea::placeholder {
+  color: #8e8e93;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-tools-menu > summary {
+  background: transparent;
+  color: #e5e5ea;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-tools-menu > summary:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-tools-panel {
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .chat-tools-panel button:not(.composer-upload) {
+  background: #1f1f22;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .send-button {
+  background: #ffffff;
+  color: #000000;
+  border: 0;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .send-button:disabled {
+  background: #242426;
+  color: #6e6e73;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .jump-latest {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+/* Chat Messages */
+html[data-theme='dark']:root body #app .workspace.chat-focused .message-row.user .message-content > p {
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .message-row.assistant .message-content {
+  color: #f2f2f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.chat-focused .message-row.assistant :is(pre, code) {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+/* Mobile Bottom Tab Bar — Pure Black + #1C1C1E Active Pill + White Active Icon */
+@media (max-width: 760px) {
+  html[data-theme='dark']:root body #app .workspace.persistent-workspace > .mobile-primary-nav {
+    background: #000000;
+  }
+  html[data-theme='dark']:root body #app .workspace .mobile-primary-selection::before {
+    background: #1c1c1e;
+  }
+  html[data-theme='dark']:root body #app .workspace.persistent-workspace > .mobile-primary-nav > button {
+    color: #8e8e93;
+  }
+  html[data-theme='dark']:root body #app .workspace.persistent-workspace > .mobile-primary-nav > button[aria-current='page'] {
+    color: #ffffff;
+  }
+}
+
+/* ==========================================================================
+   4. Timetable & Empty Classrooms — Pure OLED Dark
+   ========================================================================== */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable {
+  --schedule-surface: #0e0e10;
+  --schedule-rule: rgba(255, 255, 255, 0.08);
+  --schedule-muted: #8e8e93;
+  --schedule-selected: #0a84ff;
+  --schedule-on-selected: #ffffff;
+  background: #0e0e10;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days {
+  background: #0e0e10;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button b {
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-cell[data-weekday='6'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-cell[data-weekday='7'] {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-cell[data-period='5'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-cell[data-period='9'] {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Apple Calendar Dark Course Tones */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button) {
+  --course-bg: #10243d;
+  --course-ink: #8ec5ff;
+  background: var(--course-bg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable [data-tone='1'] {
+  --course-bg: #0f291e;
+  --course-ink: #7ce5ae;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable [data-tone='2'] {
+  --course-bg: #2e220e;
+  --course-ink: #fcd07a;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable [data-tone='3'] {
+  --course-bg: #311622;
+  --course-ink: #ff9bb8;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable [data-tone='4'] {
+  --course-bg: #221936;
+  --course-ink: #c9b2ff;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-view-bar {
+  background: #000000;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-date-picker summary,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-graph-week .calendar-week-controls,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-own-actions :is(button, a) {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .timetable-mode-switch {
+  background: #1c1c1e;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .timetable-mode-switch button {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .timetable-mode-switch button[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #ffffff;
+}
+
+/* Empty Classrooms Panel */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-card, .er-occupied) {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-date-switch, .er-slots) {
+  background: #1c1c1e;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-pill, .er-slot) {
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-slot span {
+  color: #8e8e93;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-slot[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #409cff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-slot[aria-pressed='true'] span {
+  color: #64b5ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-btn:not(.er-btn-primary), .er-chip, .er-room-pill, .er-date-input) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-chip[aria-pressed='true'] {
+  background: #f5f5f7;
+  border-color: #f5f5f7;
+  color: #000000;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-group-head h3, .er-summary-left strong, .er-occupied-list strong) {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap :is(.er-group-head span, .er-summary-left span, .er-note, .er-state, .er-occupied summary, .er-occupied-list span, .er-room-pill small) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-source-tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-source-tag[data-live='true'] {
+  background: rgba(48, 209, 88, 0.18);
+  color: #30d158;
+}
+
+/* ==========================================================================
+   5. Student Attendance, Exams, Grades & Leave Hub — Pure OLED Dark
+   ========================================================================== */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace {
+  --apple-bg: #000000;
+  --apple-card: #121214;
+  --apple-ink: #f5f5f7;
+  --apple-secondary: #98989d;
+  --apple-tertiary: #6e6e73;
+  --apple-line: rgba(255, 255, 255, 0.09);
+  --apple-blue: #0a84ff;
+  --apple-blue-hover: #409cff;
+  --apple-green: #30d158;
+  --apple-orange: #ff9f0a;
+  --apple-red: #ff453a;
+  background: #000000;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .apple-sync-trigger {
+  background: #161618;
+  border-color: rgba(10, 132, 255, 0.35);
+  color: #409cff;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .student-check-in-entry {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .student-check-in-entry:hover:not([aria-disabled='true']) {
+  background: #18181b;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .student-check-in-entry .entry-icon {
+  background: rgba(10, 132, 255, 0.18);
+  color: #409cff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .student-check-in-entry.night-entry .entry-icon {
+  background: rgba(94, 92, 230, 0.22);
+  color: #8f8dff;
+}
+
+/* Segmented controls & sliding indicators in Dark Mode */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .personal-register .register-tabs, .theme-mode-switch) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] {
+  --selection-surface: #2c2c2e;
+  --selection-ink: #ffffff;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] > .motion-selection-indicator {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .er-slots[data-depth-group] {
+  --selection-surface: #2c2c2e;
+  --selection-ink: #409cff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .er-slots[data-depth-group] > .motion-selection-indicator {
+  border-color: rgba(10, 132, 255, 0.4);
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-term-pills, .er-buildings)[data-depth-group] {
+  --selection-surface: #f5f5f7;
+  --selection-ink: #000000;
+}
+
+/* Exams & Grades Apple Cards */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-card, .apple-inset-list, .apple-extra-disclosure, .attendance-register.personal-register) {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-section-bar h2, .apple-next-exam h3, .apple-exam-main strong, .apple-empty-card h2, .apple-state-card h3, .apple-companion-gpa strong, .apple-companion-stats dd, .apple-companion-course-name span, .apple-companion-courses strong, .apple-grade-metrics dd, .apple-course-info strong, .apple-course-score, .apple-semester-head h3, .apple-detail-chip b, .apple-warning-bar strong, .apple-extra-disclosure summary, .apple-extra-row strong, .apple-ring-label b, .apple-dist-legend b, .apple-grade-dist-legend b, .apple-dist-head span, .apple-trend-head span) {
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-sync-meta, .apple-kicker, .apple-next-meta, .apple-group-label, .apple-exam-main p, .apple-finished-disclosure summary, .apple-empty-card p, .apple-muted, .apple-companion-head, .apple-companion-gpa span, .apple-companion-sub, .apple-companion-stats dt, .apple-companion-course-name small, .apple-grade-metrics dt, .apple-semester-head span, .apple-course-info small, .apple-detail-chip em, .apple-extra-row small, .apple-extra-meta, .apple-ring-label span, .apple-dist-head small, .apple-dist-legend li, .apple-grade-dist-meta, .apple-grade-dist-legend li, .apple-trend-head small) {
+  color: #98989d;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-exam-row, .apple-grade-item, .apple-extra-row, .apple-dist-block, .apple-companion-courses, .apple-grade-dist, .apple-gpa-trend) {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-grade-metrics > div + div::before {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-companion-stats > div, .apple-detail-chip, .apple-tag) {
+  background: #1c1c1e;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-term-pills button {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-term-pills button[aria-selected='true'] {
+  background: #f5f5f7;
+  border-color: #f5f5f7;
+  color: #000000;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-ring-track {
+  stroke: #242426;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-dist-bar, .apple-grade-dist-bar) {
+  background: #242426;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-trend-grid {
+  stroke: rgba(255, 255, 255, 0.09);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-trend-dot {
+  fill: #121214;
+  stroke: #0a84ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-trend-val {
+  fill: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-trend-term {
+  fill: #8e8e93;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-course-score[data-tone='high'], .apple-companion-courses strong[data-tone='high']) {
+  color: #30d158;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-course-score[data-tone='fail'], .apple-companion-courses strong[data-tone='fail']) {
+  color: #ff453a;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-warning-bar span {
+  color: #30d158;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-warning-bar[data-has-warning='true'] span {
+  color: #ff453a;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .personal-register .personal-records button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .personal-register .register-pagination button {
+  background: #1c1c1e;
+  color: #f5f5f7;
+}
+
+/* Teacher Roll-Call & Admin / Leadership Dark Surfaces */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .account-card, .timetable-card, .night-card, .checkin-card, .roll-call, .teaching-selection-empty, .teacher-course-picker, .teacher-day-reminders, .teaching-requests, .student-leave-assistant, .attendance-register) {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header {
+  background: #121214;
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header h2 {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header p {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-list > li.is-draft-dirty {
+  background: rgba(10, 132, 255, 0.14);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark:hover:not(:disabled):not([aria-pressed='true']) {
+  background: #2c2c2e;
+  color: #ffffff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-actions {
+  background: rgba(18, 18, 20, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.teaching-button:not(.primary), .work-button:not(.primary)) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.teaching-button:not(.primary), .work-button:not(.primary)):hover:not(:disabled) {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ==========================================================================
+   6. Account, Admin, Feedback, Check-In & Form Controls — Pure OLED Dark
+   ========================================================================== */
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-intro h1,
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile :is(.setting-label, .account-identity-name, .account-group strong) {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile :is(.account-settings > h2, .setting-value, .account-group small, .account-group p) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-group,
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-identity-card {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-group .account-card {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(input, textarea, select, .select-trigger, .date-field) {
+  background-color: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.admin-workbench, .teaching-analytics, .admin-page) {
+  --night-bg: #000000;
+  --night-panel: #121214;
+  --night-raised: #1c1c1e;
+  --night-field: #1c1c1e;
+  --night-ink: #f5f5f7;
+  --night-muted: #98989d;
+  --night-line: rgba(255, 255, 255, 0.1);
+  --night-accent: #0a84ff;
+  --an-bg: #121214;
+  --an-ink: #f5f5f7;
+  --an-muted: #98989d;
+  --an-line: rgba(255, 255, 255, 0.1);
+  --an-accent: #0a84ff;
+  --an-display: #121214;
+  --an-display-ink: #f5f5f7;
+  --an-display-muted: #98989d;
+  --an-color-scheme: dark;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   7. Dialogs, Popovers, Dropdowns & Pickers — Pure OLED Dark
+   ========================================================================== */
+html[data-theme='dark'] body :is(.el-dialog, .course-detail-dialog.el-dialog, .el-message-box, .chat-contact-dialog, .cinema-picker) {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+
+html[data-theme='dark'] body .course-detail-dialog .course-detail-heading h2,
+html[data-theme='dark'] body .course-detail-dialog .course-detail-location p,
+html[data-theme='dark'] body .course-detail-dialog .course-leave-choice {
+  color: #f5f5f7;
+}
+html[data-theme='dark'] body .course-detail-dialog .course-detail-close {
+  background: #242426;
+  color: #f5f5f7;
+}
+html[data-theme='dark'] body .course-detail-dialog .course-detail-location {
+  background: #1c1c1e;
+}
+html[data-theme='dark'] body .course-detail-dialog .course-detail-actions > button:not(.course-detail-primary) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+
+html[data-theme='dark'] body :is(.el-dropdown__popper.el-popper, .el-popper.is-light, .el-select-dropdown) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+html[data-theme='dark'] body .el-dropdown-menu {
+  background: transparent;
+}
+html[data-theme='dark'] body .el-dropdown-menu__item {
+  color: #f5f5f7;
+}
+html[data-theme='dark'] body .el-dropdown-menu__item:not(.is-disabled):hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+html[data-theme='dark'] body .el-dropdown-menu__item--divided {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   8. Landing Page OLED Deepening in Dark Mode (preserves Light Mode 100%)
+   ========================================================================== */
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic {
+  background: #000000;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic :is(.film-hero, .film-closing, .film-footer) {
+  background: #000000;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav {
+  background: rgba(0, 0, 0, 0.78);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant {
+  background: #000000;
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading > p {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant-display {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-display-caption {
+  color: #f5f5f7;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes {
+  background: #1c1c1e;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes[data-depth-group] {
+  --selection-surface: #2c2c2e;
+  --selection-ink: #ffffff;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes button {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes button[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #ffffff;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-question {
+  background: #1c1c1e;
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-answer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-result {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line {
+  border-top-color: rgba(255, 255, 255, 0.09);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button:hover {
+  background: #1a1a1d;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line .film-entry-copy strong {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line .film-entry-copy small {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-register {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-register :is(.film-register-header, .film-sample-row) {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-overview {
+  background: #1c1c1e;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-overview strong {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-overview strong.is-ok {
+  color: #30d158;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-bar {
+  background: #242426;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status {
+  background: #1c1c1e;
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status.is-present,
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status.is-score {
+  background: rgba(48, 209, 88, 0.18);
+  color: #30d158;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status.is-pending {
+  background: rgba(255, 159, 10, 0.18);
+  color: #ff9f0a;
+}
+
+/* ==========================================================================
+   9. Shared Appearance Mode Segmented Switch (Account + Profile Popover)
+   ========================================================================== */
+.theme-mode-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e9e9ee;
+}
+.theme-mode-switch button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #3a3a3c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.theme-mode-switch button[aria-pressed='true'] {
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 640;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.profile-theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+html[data-theme='dark'] .profile-theme-row {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.profile-theme-row > span {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--apple-secondary, #6e6e73);
+}
+.profile-theme-row .theme-mode-switch button {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.account-theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 54px;
+  padding: 10px 0;
+}

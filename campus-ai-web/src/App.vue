@@ -56,7 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('campus:navigate', enterWorkspa
 
 <style>
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --ink-strong: #1d1d1f;
   --ink: #424245;
   --ink-soft: #6e6e73;

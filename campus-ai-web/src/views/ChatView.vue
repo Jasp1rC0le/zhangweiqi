@@ -78,6 +78,7 @@ import { askAttendance } from '@/api/attendanceAnswer'
 import { nightRollCallHousingGuide, nightRollCallUrl } from '@/utils/nightRollCallLink'
 import { teachingClock, teachingDate } from '@/utils/teaching'
 import { safeExternalUrl } from '@/utils/answerSource'
+import { themeMode, setThemeMode } from '@/utils/themeMode'
 import StudentLeaveAssistant from '@/components/StudentLeaveAssistant.vue'
 import AttendanceReviewActions from '@/components/AttendanceReviewActions.vue'
 import AttendanceIdentityHint from '@/components/AttendanceIdentityHint.vue'
@@ -2325,6 +2326,14 @@ onBeforeUnmount(() => {
                 <strong>{{ displayName }}</strong>
                 <span v-if="authStore.user?.username" class="profile-username" :title="authStore.user.username">@{{ authStore.user.username }}</span>
                 <small>{{ isAdmin ? '学校管理员' : '校园用户' }}</small>
+              </div>
+            </div>
+            <div class="profile-theme-row">
+              <span>外观</span>
+              <div class="theme-mode-switch" role="group" aria-label="快捷切换外观">
+                <button type="button" :aria-pressed="themeMode === 'system'" @click="setThemeMode('system')">自动</button>
+                <button type="button" :aria-pressed="themeMode === 'light'" @click="setThemeMode('light')">浅色</button>
+                <button type="button" :aria-pressed="themeMode === 'dark'" @click="setThemeMode('dark')">深色</button>
               </div>
             </div>
             <button type="button" class="profile-entry" :aria-current="route.name === 'account' ? 'page' : undefined" @click="navigateAccount('/account')">

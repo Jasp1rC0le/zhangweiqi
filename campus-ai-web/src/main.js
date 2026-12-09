@@ -18,6 +18,7 @@ import App from './App.vue'
 import router from './router'
 import { installControlMotion } from './utils/controlMotion'
 import { installTactileFeedback } from './utils/tactileFeedback'
+import { installThemeMode } from './utils/themeMode'
 import SelectField from './components/SelectField.vue'
 import DateField from './components/DateField.vue'
 import TimeField from './components/TimeField.vue'
@@ -38,12 +39,14 @@ for (const component of [ElButton, ElForm, ElFormItem, ElIcon, ElInput, ElOption
 }
 for (const [name, component] of Object.entries({ SelectField, DateField, TimeField, DateTimeField })) app.component(name, component)
 
+const disposeThemeMode = installThemeMode()
+
 function mount() {
   app.mount('#app')
   window.dispatchEvent(new Event('campthink:mounted'))
   const disposeControlMotion = installControlMotion(document)
   const disposeTactileFeedback = installTactileFeedback(document)
-  if (import.meta.hot) import.meta.hot.dispose(() => { disposeControlMotion(); disposeTactileFeedback() })
+  if (import.meta.hot) import.meta.hot.dispose(() => { disposeControlMotion(); disposeTactileFeedback(); disposeThemeMode() })
 }
 
 // Keep the opening frame while the first route resolves. Route failures mount the recovery view.
@@ -65,3 +68,4 @@ import './styles/page-palettes.css'
 import './styles/tactile-feedback.css'
 import './styles/squircle.css'
 import './styles/campthink-system.css'
+import './styles/theme-modes.css'
