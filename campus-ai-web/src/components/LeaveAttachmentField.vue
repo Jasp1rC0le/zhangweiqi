@@ -64,7 +64,9 @@ function remove(index) {
 legend { padding: 0; color: var(--assistant-ink, #29343d); font-size: 15px; font-weight: 650; }
 legend span { margin-inline-start: 6px; color: var(--assistant-danger, #a12f40); font-size: 13px; font-weight: 500; }
 p { margin: 6px 0 10px; line-height: 1.55; color: var(--assistant-muted, #506477); font-size: 14px; }
-.attach-control { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border: 1px solid var(--assistant-line, #c8dcd1); border-radius: 10px; background: var(--assistant-panel, #eef5f1); color: #205648; font-weight: 600; cursor: pointer; }
+.attach-control { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border: 1px solid var(--assistant-line, rgba(0, 0, 0, 0.1)); border-radius: 10px; background: var(--assistant-panel, #f2f2f7); color: var(--assistant-ink, #1d1d1f); font-weight: 600; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+.attach-control:hover:not([data-disabled="true"]) { background: var(--assistant-hover, #e8e8ed); }
+.attach-control svg { color: var(--assistant-accent, #3075c3); }
 .attach-control input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
 .attach-control:focus-within, button:focus-visible { outline: 2px solid var(--assistant-accent, #2563ad); outline-offset: 3px; }
 .attach-control[data-disabled="true"] { opacity: .55; cursor: default; }

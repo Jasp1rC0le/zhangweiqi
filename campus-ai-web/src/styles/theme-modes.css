@@ -875,18 +875,47 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 /* ==========================================================================
    5. Student Attendance, Exams, Grades & Leave Hub — Pure OLED Dark
    ========================================================================== */
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.teaching-page, .teaching-page.student-workspace) {
   --apple-bg: #000000;
   --apple-card: #121214;
   --apple-ink: #f5f5f7;
   --apple-secondary: #98989d;
   --apple-tertiary: #6e6e73;
   --apple-line: rgba(255, 255, 255, 0.09);
-  --apple-blue: #0a84ff;
-  --apple-blue-hover: #409cff;
+  --apple-blue: #3075c3;
+  --apple-blue-hover: #6ab0ff;
   --apple-green: #30d158;
   --apple-orange: #ff9f0a;
   --apple-red: #ff453a;
+  --page-paper: #000000;
+  --page-face: #121214;
+  --page-raised: #1c1c1e;
+  --page-card: #121214;
+  --page-recess: #1c1c1e;
+  --page-ink: #f5f5f7;
+  --page-muted: #98989d;
+  --page-line: rgba(255, 255, 255, 0.1);
+  --page-control-line: rgba(255, 255, 255, 0.14);
+  --page-accent: #3075c3;
+  --page-deep: #6ab0ff;
+  --page-soft: rgba(48, 117, 195, 0.22);
+  --page-on-accent: #ffffff;
+  --assistant-bg: #000000;
+  --assistant-panel: #1c1c1e;
+  --assistant-surface: #121214;
+  --assistant-ink: #f5f5f7;
+  --assistant-muted: #98989d;
+  --assistant-line: rgba(255, 255, 255, 0.1);
+  --assistant-accent: #5a9ae6;
+  --assistant-accent-hover: #7bb2f0;
+  --assistant-soft: rgba(48, 117, 195, 0.22);
+  --assistant-hover: rgba(255, 255, 255, 0.08);
+  --assistant-success: #30d158;
+  --assistant-success-soft: rgba(48, 209, 88, 0.16);
+  --assistant-warning: #ff9f0a;
+  --assistant-warning-soft: rgba(255, 159, 10, 0.16);
+  --assistant-danger: #ff6961;
+  --assistant-danger-soft: rgba(255, 69, 58, 0.16);
   background: #000000;
   color: #f5f5f7;
 }
@@ -917,34 +946,36 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 }
 
 /* Segmented controls & sliding indicators in Dark Mode */
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .personal-register .register-tabs, .theme-mode-switch) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .personal-register .register-tabs, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .theme-mode-switch) {
   background: #1c1c1e;
-  border-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .er-date-switch, .theme-mode-switch)[data-depth-group] {
   --selection-surface: #2c2c2e;
   --selection-ink: #ffffff;
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] > .motion-selection-indicator {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .er-date-switch, .theme-mode-switch)[data-depth-group] > .motion-selection-indicator {
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .theme-mode-switch) button,
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button {
   background: transparent;
   background-image: none;
   border: 0;
   box-shadow: none;
-  color: #98989d;
+  color: #a1a1a6;
 }
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .theme-mode-switch) button:hover:not([aria-pressed='true']):not(:disabled),
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button:hover:not([aria-pressed='true']):not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
   color: #f5f5f7;
 }
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button[aria-pressed='true'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .leave-mode, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .request-filters, .teacher-periods, .analytics-tabs, .ls-segment, .theme-mode-switch) button[aria-pressed='true'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .ls-segment label:has(input:checked),
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button[aria-pressed='true'] {
   background: #2c2c2e;
   color: #ffffff;
@@ -2024,4 +2055,306 @@ html[data-theme='dark'] .admin-workbench :is(.date-field, .time-field) {
   --control-face: #1c1c1e;
   --control-ink: #f5f5f7;
   --control-line: rgba(255, 255, 255, 0.14);
+}
+
+/* ==========================================================================
+   11. Site-Wide Button Contrast, Leave, Check-In, Night Roll-Call, Feedback & Admin Parity
+   ========================================================================== */
+
+/* Light-mode segmented controls: raise inactive label contrast above WCAG AA 4.5:1 */
+html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace :is(.timetable-mode-switch, .calendar-view-switch, .leave-mode, .apple-segmented-control, .apple-leave-switch, .er-date-switch, .roll-call-filters, .register-tabs, .ls-segment) > button:not([aria-pressed='true']) {
+  color: #48484a;
+}
+
+/* Light-mode Operations Admin & Website Statistics: purge legacy warm beige/brown tokens */
+html:not([data-theme='dark']) .admin-page {
+  --assistant-accent: #3075c3;
+  --assistant-accent-hover: #2763a8;
+  --assistant-muted: #48484a;
+  --assistant-hover: #e9e9ee;
+  --assistant-line: rgba(0, 0, 0, 0.09);
+}
+html:not([data-theme='dark']) .admin-page .statistics-period {
+  background: #e9e9ee !important;
+}
+html:not([data-theme='dark']) .admin-page .statistics-period button {
+  color: #48484a !important;
+}
+html:not([data-theme='dark']) .admin-page .statistics-period button[aria-pressed='true'] {
+  background: #ffffff !important;
+  color: #1d1d1f !important;
+}
+
+/* Dark-mode Student Leave, Lesson Leave, Attachment Control & Requests */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-leave.leave-workspace {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .leave-attachment-field .attach-control {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .leave-attachment-field .attach-control:hover:not([data-disabled='true']) {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .leave-attachment-field .attach-control svg {
+  color: #6ab0ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.student-leave .leave-submit button:not(.primary), .student-lesson-leave .leave-pick-heading button, .student-lesson-leave .leave-search > button, .student-lesson-leave .leave-empty button, .requests-heading > button, .request-review > div button:not(.request-approve), .staff-shortcuts :is(a, button), .teaching-page .roll-call > header .teaching-button, .timetable-more, .timetable-return) {
+  background: #1c1c1e;
+  background-image: none;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.student-leave .leave-submit button:not(.primary), .student-lesson-leave .leave-pick-heading button, .student-lesson-leave .leave-search > button, .requests-heading > button, .request-review > div button:not(.request-approve), .staff-shortcuts :is(a, button), .teaching-page .roll-call > header .teaching-button, .timetable-more, .timetable-return):hover:not(:disabled) {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.student-leave .primary, .teaching-button.primary, .work-button.primary, .request-approve, .correction-primary, .register-content .primary, .absence-apply, .ls-primary, .er-btn-primary, .check-in-primary, .night-shell button.primary) {
+  background: #3075c3 !important;
+  background-image: none !important;
+  border-color: #3075c3 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.student-leave .primary, .teaching-button.primary, .work-button.primary, .request-approve, .correction-primary, .register-content .primary, .absence-apply, .ls-primary, .er-btn-primary, .check-in-primary, .night-shell button.primary):hover:not(:disabled) {
+  background: #3a82d4 !important;
+  border-color: #3a82d4 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-leave .leave-error,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .leave-attachment-field legend span,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .leave-attachment-field .attach-error {
+  color: #ff6961;
+}
+
+/* Dark-mode text-only accent links & action buttons (WCAG AA >= 7:1 on #000/#121214) */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-text-action, .er-calibrate-link, .register-toolbar .register-threshold-link, .ls-path button) {
+  color: #6ab0ff;
+}
+
+/* Dark-mode Error & Retry buttons across Student, Teacher, Leadership & Admin */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.teaching-error button, .register-error button, .ls-error button, .er-error button, .absence-error button, .correction-error button) {
+  background: #251415;
+  border: 1px solid rgba(255, 105, 97, 0.42);
+  color: #ff6961;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.teaching-error button, .register-error button, .ls-error button, .er-error button, .absence-error button, .correction-error button):hover:not(:disabled) {
+  background: #341a1c;
+  color: #ff8a82;
+}
+
+/* Dark-mode Attendance Register tabs & semantic status pills */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .register-tabs > button[aria-pressed='true'] {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .register-status[data-status='ON_TIME'] {
+  background: rgba(48, 209, 88, 0.16);
+  color: #4cd964;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .register-status[data-status='ABSENT'] {
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff6961;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .register-status[data-status='EXCUSED'] {
+  background: rgba(191, 140, 255, 0.18);
+  color: #d0a8ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .register-status:is([data-status='LATE'], [data-status='EARLY_LEAVE'], [data-status='UNKNOWN']) {
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffb340;
+}
+
+/* Dark-mode Leadership / Counselor Analytics (.leader-stats) — works inside both .workspace and .admin-console-shell */
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats {
+  --ls-ink: #f5f5f7;
+  --ls-muted: #98989d;
+  --ls-line: rgba(255, 255, 255, 0.1);
+  --ls-face: #121214;
+  --ls-recess: #1c1c1e;
+  --ls-accent: #3075c3;
+  --ls-absent: #ff6961;
+  --ls-absent-soft: rgba(255, 69, 58, 0.16);
+  --ls-amber-soft: rgba(255, 159, 10, 0.16);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats .ls-segment {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.08);
+  --selection-surface: #2c2c2e;
+  --selection-ink: #ffffff;
+}
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats .ls-segment :is(button, label) {
+  color: #a1a1a6;
+}
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats .ls-segment :is(button[aria-pressed='true'], label:has(input:checked)) {
+  background: #2c2c2e;
+  color: #ffffff;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats .ls-error button {
+  background: #251415;
+  border: 1px solid rgba(255, 105, 97, 0.42);
+  color: #ff6961;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app :is(.workspace.workspace.workspace.workspace, .admin-console-shell) .leader-stats :is(.ls-date-actions button:not(.ls-primary), .ls-search button:not(.ls-primary), .ls-pages button) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+
+/* Dark-mode Class Check-In (/class-check-in) */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .check-in-page,
+html[data-theme='dark']:root body #app .check-in-page {
+  --check-accent: #3075c3;
+  --check-wash: rgba(48, 117, 195, 0.16);
+  --check-line: rgba(255, 255, 255, 0.12);
+  --check-muted: #98989d;
+  background: #000000;
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .check-in-page :is(.check-in-secondary, .check-in-connection button) {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark']:root body #app .check-in-page :is(.check-in-secondary, .check-in-connection button):hover:not(:disabled) {
+  background: #2c2c2e !important;
+}
+html[data-theme='dark']:root body #app .check-in-page .check-in-error {
+  background: #251415;
+  border: 1px solid rgba(255, 69, 58, 0.34);
+  color: #ff6961;
+}
+html[data-theme='dark']:root body #app .check-in-page .teacher-retry-note {
+  background: #241d12;
+  color: #ffb340;
+}
+html[data-theme='dark']:root body #app .check-in-page .device-review-receipt {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+
+/* Dark-mode Night Roll-Call (/night-roll-call) */
+html[data-theme='dark']:root body #app .night-shell {
+  --night-tint: rgba(90, 154, 230, 0.16);
+  --night-deep: #3075c3;
+  --night-accent: #6ab0ff;
+  --night-line: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .night-shell :is(.student-panel, .student-panel[data-state='SIGNED']) {
+  background: #121214 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html[data-theme='dark']:root body #app .night-shell :is(.student-time, .counts div, .sheet-close, .confirmation-scope, .night-roster thead th) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .night-shell button:not(.primary) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .night-shell .staff-layout .class-row[aria-pressed='true'],
+html[data-theme='dark']:root body #app .night-shell .staff-layout .filters .secondary[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #ffffff;
+}
+
+/* Dark-mode Feedback (/feedback) */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page .feedback-head h1,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page .feedback-fields label {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page :is(.feedback-head p, .feedback-fields small, .feedback-options summary) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page .feedback-work {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page .feedback-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .feedback-page .feedback-fields a {
+  color: #6ab0ff;
+}
+
+/* Dark-mode Teaching Admin Workbench (/zhongde-admin) primary & error buttons */
+html[data-theme='dark'] .admin-workbench .empty-state > button,
+html[data-theme='dark'] .admin-workbench .catalog-query > button:not(.select-trigger) {
+  background: #3075c3 !important;
+  border-color: #3075c3 !important;
+  color: #ffffff !important;
+}
+html[data-theme='dark'] .admin-workbench .catalog-error button {
+  background: #251415 !important;
+  border: 1px solid rgba(255, 105, 97, 0.42) !important;
+  color: #ff6961 !important;
+}
+
+/* Dark-mode Operations Admin (/admin) & WebsiteStatistics button contrast */
+html[data-theme='dark'] .admin-page {
+  --assistant-accent: #6ab0ff;
+  --assistant-accent-hover: #8ac4ff;
+  --assistant-ink: #f5f5f7;
+  --assistant-muted: #98989d;
+  --assistant-hover: #1c1c1e;
+  --assistant-surface: #121214;
+  --assistant-line: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark'] .admin-page .admin-load-error {
+  background: #251415 !important;
+  border-color: rgba(255, 69, 58, 0.34) !important;
+  color: #ff6961 !important;
+}
+html[data-theme='dark'] .admin-page .admin-load-error button {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 105, 97, 0.42) !important;
+  color: #ff6961 !important;
+}
+html[data-theme='dark'] .admin-page :is(.overview-toolbar button, .overview-section-heading button, .website-statistics .statistics-controls > button, .website-statistics .statistics-signals button) {
+  color: #6ab0ff !important;
+}
+html[data-theme='dark'] .admin-page .statistics-period {
+  background: #1c1c1e !important;
+  --selection-surface: #2c2c2e;
+  --selection-ink: #ffffff;
+}
+html[data-theme='dark'] .admin-page .statistics-period[data-depth-group] > .motion-selection-indicator {
+  background-color: #2c2c2e !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark'] .admin-page .statistics-period button {
+  color: #a1a1a6 !important;
+}
+html[data-theme='dark'] .admin-page .statistics-period button[aria-pressed='true'] {
+  background: #2c2c2e !important;
+  color: #ffffff !important;
+}
+html[data-theme='dark'] .admin-page .statistics-period[data-depth-group]:has(> .motion-selection-indicator[data-ready='true']) > button[aria-pressed='true'] {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+html[data-theme='dark'] .admin-page .statistics-error button {
+  background: #251415 !important;
+  border: 1px solid rgba(255, 105, 97, 0.42) !important;
+  color: #ff6961 !important;
 }

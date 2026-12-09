@@ -433,6 +433,7 @@ html:root body #app .workspace.workspace.workspace.workspace .er-buildings[data-
 }
 
 html:root body #app .workspace.workspace.workspace.workspace :is(.apple-term-pills, .er-buildings)[data-depth-group] > .motion-selection-indicator {
+  background-image: none;
   border-color: transparent;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
