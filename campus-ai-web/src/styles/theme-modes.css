@@ -209,9 +209,24 @@ html[data-theme='dark'],
 html[data-theme='dark'] body,
 html[data-theme='dark'] #app,
 html[data-theme='dark'] body .app-shell {
-  background: #000000;
+  background: #000000 !important;
+  background-color: #000000 !important;
   color: #f5f5f7;
   color-scheme: dark;
+}
+
+/* Prevent horizontal page overflow on mobile academic/grades panels */
+html,
+body {
+  overflow-x: clip;
+}
+#app .workspace .teaching-workspace,
+#app .workspace .teaching-workspace > *,
+#app .workspace .apple-student-hub,
+#app .workspace .apple-student-hub > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Authenticated Workspace Core Tokens & Shells */

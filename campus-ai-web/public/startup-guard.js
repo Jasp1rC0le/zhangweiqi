@@ -5,9 +5,17 @@
     const mode = stored === 'light' || stored === 'dark' ? stored : 'system'
     const dark = mode === 'dark' || (mode === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)')?.matches))
     const resolved = dark ? 'dark' : 'light'
+    const bg = dark ? '#000000' : '#f5f5f7'
     document.documentElement?.setAttribute?.('data-theme-mode', mode)
     document.documentElement?.setAttribute?.('data-theme', resolved)
     document.documentElement?.classList?.toggle?.('dark', dark)
+    if (document.documentElement?.style) document.documentElement.style.backgroundColor = bg
+    const metas = Array.from(document.querySelectorAll?.('meta[name="theme-color"]') || [])
+    if (metas.length) {
+      for (let i = 1; i < metas.length; i++) metas[i].remove?.()
+      metas[0].removeAttribute('media')
+      metas[0].setAttribute('content', bg)
+    }
   } catch { /* Fallback to CSS prefers-color-scheme when storage is blocked. */ }
   if (/^\/(?:class-check-in|night-roll-call|teaching|zhongde-attendance(?:\/night-roll-call)?)\/?$/.test(window.location?.pathname)) {
     document.documentElement.setAttribute('data-attendance-startup', '')

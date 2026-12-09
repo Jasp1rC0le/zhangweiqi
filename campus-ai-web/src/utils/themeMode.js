@@ -37,10 +37,13 @@ function updateThemeColorMeta(doc, resolved) {
   const color = THEME_COLORS[resolved] || THEME_COLORS.light
   const existing = [...doc.querySelectorAll('meta[name="theme-color"]')]
   if (existing.length) {
-    for (const meta of existing) {
-      meta.removeAttribute('media')
-      meta.setAttribute('content', color)
+    // Keep a single authoritative meta[name="theme-color"] (iOS Safari ignores updates when duplicate media metas remain)
+    const primary = existing[0]
+    for (let i = 1; i < existing.length; i++) {
+      existing[i].remove?.()
     }
+    primary.removeAttribute('media')
+    primary.setAttribute('content', color)
     return
   }
   if (typeof doc.createElement === 'function') {
@@ -58,6 +61,7 @@ export function applyThemeToDocument(mode, {
   const normalized = normalizeThemeMode(mode)
   const prefersDark = Boolean(win?.matchMedia?.('(prefers-color-scheme: dark)')?.matches)
   const resolved = resolveTheme(normalized, prefersDark)
+  const surfaceColor = THEME_COLORS[resolved] || THEME_COLORS.light
   themeMode.value = normalized
   resolvedTheme.value = resolved
   const root = doc?.documentElement
@@ -65,6 +69,10 @@ export function applyThemeToDocument(mode, {
     root.setAttribute('data-theme-mode', normalized)
     root.setAttribute('data-theme', resolved)
     root.classList?.toggle('dark', resolved === 'dark')
+    if (root.style) root.style.backgroundColor = surfaceColor
+  }
+  if (doc?.body?.style) {
+    doc.body.style.backgroundColor = surfaceColor
   }
   updateThemeColorMeta(doc, resolved)
   return resolved

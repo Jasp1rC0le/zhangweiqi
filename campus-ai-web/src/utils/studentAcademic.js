@@ -201,7 +201,7 @@ export function resolveGradeScopes(gradeSnapshot, { currentSemesterName = '', to
     },
     ...others.map((item, idx) => ({
       id: item.sem.id,
-      label: idx === 0 ? `上学期 · ${shortSemesterLabel(item.sem.semesterName)}` : item.sem.semesterName,
+      label: idx === 0 ? `上学期 · ${shortSemesterLabel(item.sem.semesterName)}` : shortSemesterLabel(item.sem.semesterName),
       fullName: item.sem.semesterName,
       isCurrent: false,
       isPrevious: idx === 0,
@@ -254,6 +254,45 @@ export function resolveGradeScopes(gradeSnapshot, { currentSemesterName = '', to
   }
 }
 
+function positiveNumericText(raw) {
+  const num = parseNumericScore(raw)
+  return num !== null && num > 0 ? String(raw).trim() : ''
+}
+
+function formatCreditNumber(value) {
+  if (!Number.isFinite(value) || value <= 0) return ''
+  const rounded = Math.round(value * 100) / 100
+  return Number.isInteger(rounded) ? `${rounded}.0` : String(rounded)
+}
+
+function computeSemesterMetrics(sem) {
+  const courses = Array.isArray(sem?.courses) ? sem.courses : []
+  let gpSum = 0
+  let gpCreditSum = 0
+  let earnedCreditSum = 0
+  let totalCreditSum = 0
+  for (const course of courses) {
+    const credit = parseNumericScore(course?.credits)
+    const courseGp = parseNumericScore(course?.gp)
+    if (credit !== null && credit > 0) {
+      totalCreditSum += credit
+      if (course?.passed !== false) earnedCreditSum += credit
+      if (courseGp !== null && courseGp >= 0) {
+        gpSum += courseGp * credit
+        gpCreditSum += credit
+      }
+    }
+  }
+  const officialGp = positiveNumericText(sem?.semesterGp)
+  const computedGp = gpCreditSum > 0 && gpSum > 0 ? (gpSum / gpCreditSum).toFixed(2) : ''
+  const officialCredits = positiveNumericText(sem?.semesterCredits)
+  const computedCredits = formatCreditNumber(earnedCreditSum > 0 ? earnedCreditSum : totalCreditSum)
+  return {
+    semesterGp: officialGp || computedGp || (String(sem?.semesterGp || '').trim() === '0.0' && courses.length === 0 ? '' : String(sem?.semesterGp || '').trim()),
+    semesterCredits: officialCredits || computedCredits || '',
+  }
+}
+
 export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
   const semesters = Array.isArray(gradeSnapshot?.semesters) ? gradeSnapshot.semesters : []
   if (selectedSemesterId === CURRENT_SEMESTER_PLACEHOLDER_ID) {
@@ -268,16 +307,26 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
       unpublished: true,
     }
   }
-  const activeSemesters =
+  const activeSemesters = (
     selectedSemesterId && selectedSemesterId !== 'ALL'
       ? semesters.filter((sem) => sem.id === selectedSemesterId)
       : semesters
+  ).map((sem) => {
+    const resolved = computeSemesterMetrics(sem)
+    return {
+      ...sem,
+      semesterGp: resolved.semesterGp,
+      semesterCredits: resolved.semesterCredits,
+    }
+  })
   const courses = activeSemesters.flatMap((sem) => Array.isArray(sem.courses) ? sem.courses : [])
 
   let weightedScoreSum = 0
   let weightedCreditSum = 0
   let weightedGpSum = 0
   let weightedGpCreditSum = 0
+  let earnedCreditSum = 0
+  let totalCreditSum = 0
   let simpleScoreSum = 0
   let simpleScoreCount = 0
   let failedCourses = 0
@@ -286,9 +335,13 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
     if (course.passed === false) failedCourses++
     const credit = parseNumericScore(course.credits)
     const courseGp = parseNumericScore(course.gp)
-    if (credit !== null && credit > 0 && courseGp !== null && courseGp >= 0) {
-      weightedGpSum += courseGp * credit
-      weightedGpCreditSum += credit
+    if (credit !== null && credit > 0) {
+      totalCreditSum += credit
+      if (course.passed !== false) earnedCreditSum += credit
+      if (courseGp !== null && courseGp >= 0) {
+        weightedGpSum += courseGp * credit
+        weightedGpCreditSum += credit
+      }
     }
     const numeric = parseNumericScore(course.scoreText)
     if (numeric !== null) {
@@ -310,8 +363,12 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
 
   const single = activeSemesters.length === 1 && selectedSemesterId !== 'ALL' ? activeSemesters[0] : null
   const fallbackGp = weightedGpCreditSum > 0 ? (weightedGpSum / weightedGpCreditSum).toFixed(2) : '—'
-  const gp = (single ? single.semesterGp : gradeSnapshot?.totalGp) || fallbackGp
-  const credits = (single ? single.semesterCredits : gradeSnapshot?.totalCredits) || '—'
+  const rawGp = single ? single.semesterGp : gradeSnapshot?.totalGp
+  const gp = positiveNumericText(rawGp) || fallbackGp
+
+  const fallbackCredits = formatCreditNumber(earnedCreditSum > 0 ? earnedCreditSum : totalCreditSum) || '—'
+  const rawCredits = single ? single.semesterCredits : gradeSnapshot?.totalCredits
+  const credits = positiveNumericText(rawCredits) || fallbackCredits
 
   return {
     gp,
@@ -410,14 +467,15 @@ export function computeSemesterGpaTrend(semesters) {
   const list = Array.isArray(semesters) ? semesters : []
   const valid = []
   for (const sem of list) {
-    const gp = parseNumericScore(sem?.semesterGp)
-    if (gp !== null && gp >= 0) {
+    const resolved = computeSemesterMetrics(sem)
+    const gp = parseNumericScore(resolved.semesterGp)
+    if (gp !== null && gp > 0) {
       valid.push({
         id: sem.id || sem.semesterName,
         name: sem.semesterName || '',
         label: shortSemesterLabel(sem.semesterName),
         gp,
-        gpText: String(sem.semesterGp).trim(),
+        gpText: resolved.semesterGp,
       })
     }
   }

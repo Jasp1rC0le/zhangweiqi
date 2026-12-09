@@ -365,11 +365,23 @@ function toggleCourse(key, hasDetails) {
 <style scoped>
 .apple-grades-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.apple-grades-wrap > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .apple-extras-block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  min-width: 0;
 }
 .apple-warning-bar {
   display: flex;
@@ -422,14 +434,18 @@ function toggleCourse(key, hasDetails) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 .apple-scope-hint {
-  margin: -6px 4px 0;
+  margin: -6px 2px 0;
   font-size: 12.5px;
   line-height: 1.5;
   color: #6e6e73;
+  overflow-wrap: anywhere;
 }
 .apple-empty-actions {
   margin-top: 14px;
@@ -456,6 +472,9 @@ function toggleCourse(key, hasDetails) {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   padding-bottom: 2px;
   scrollbar-width: none;
@@ -464,8 +483,9 @@ function toggleCourse(key, hasDetails) {
   display: none;
 }
 .apple-term-pills button {
+  flex: none;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid rgba(0, 0, 0, 0.07);
   background: #ffffff;
@@ -689,26 +709,34 @@ function toggleCourse(key, hasDetails) {
 }
 .apple-semesters-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
 }
 .apple-semester-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
 }
 .apple-semester-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 4px 6px 0;
+  gap: 10px;
+  padding: 4px 4px 0;
+  min-width: 0;
 }
 .apple-semester-head h3 {
   margin: 0;
+  min-width: 0;
   font-size: 14px;
   font-weight: 650;
   color: #3a3a3c;
+  overflow-wrap: anywhere;
 }
 .apple-semester-head span {
+  flex: none;
   font-size: 12px;
   color: #86868b;
   font-variant-numeric: tabular-nums;
@@ -717,30 +745,36 @@ function toggleCourse(key, hasDetails) {
 .apple-inset-list {
   list-style: none;
   margin: 0;
-  padding: 0 18px;
+  padding: 0 12px;
   background: #ffffff;
   border-radius: 18px;
   border: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.035);
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .apple-grade-item {
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  min-width: 0;
 }
 .apple-grade-item:last-child {
   border-bottom: 0;
 }
 .apple-grade-row {
-  width: calc(100% + 16px);
-  margin-inline: -8px;
+  width: 100%;
+  margin: 0;
   min-height: 60px;
-  padding: 12px 8px;
+  padding: 12px 6px;
+  box-sizing: border-box;
   border: 0;
   border-radius: 10px;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
   font: inherit;
   color: inherit;
