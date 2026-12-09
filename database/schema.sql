@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
     token_count INT NULL COMMENT 'Token估算数',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_chunk_document_index (document_id, chunk_index),
-    FULLTEXT KEY ft_chunk_content (content),
+    FULLTEXT KEY ft_chunk_content (content) WITH PARSER ngram,
     CONSTRAINT fk_chunk_document FOREIGN KEY (document_id)
         REFERENCES knowledge_documents (id) ON DELETE CASCADE
 ) COMMENT='校园知识片段表';

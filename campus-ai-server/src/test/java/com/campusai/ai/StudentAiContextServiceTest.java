@@ -75,4 +75,26 @@ class StudentAiContextServiceTest {
         assertTrue(allCtx.contains("金工实习"));
         assertTrue(allCtx.contains("160"));
     }
+
+    @Test
+    void distinguishesPersonalLivePriorityFromPublicPolicyQuestionsAndHandlesFollowUps() {
+        var svc = new StudentAiContextService(null, null, null, null);
+        // Personal & empty-room queries bypass static public short-circuits
+        assertTrue(svc.handlesDirectlyWithLiveContext("今天下午D座有空教室吗？"));
+        assertTrue(svc.handlesDirectlyWithLiveContext("我的期末考试和考场安排是什么？"));
+        assertTrue(svc.handlesDirectlyWithLiveContext("查成绩和这学期绩点"));
+        assertTrue(svc.handlesDirectlyWithLiveContext("我请假批了吗？顺便看看我的考勤"));
+        assertTrue(svc.handlesDirectlyWithLiveContext("帮我规划一下今天的学习和自习"));
+        // Pure public policy questions still go through public policy sources
+        assertFalse(svc.handlesDirectlyWithLiveContext("本科生一门课旷课超过三分之一会怎样？"));
+        assertFalse(svc.handlesDirectlyWithLiveContext("学校规定上课请假要办什么手续？"));
+
+        // Follow-up question inherits prior user intent
+        var prevUser = new com.campusai.message.entity.AiMessage();
+        prevUser.setRole("user");
+        prevUser.setContent("今天D座有空教室吗？");
+        assertTrue(svc.handlesDirectlyWithLiveContext("那明天下午呢？", List.of(prevUser)));
+        assertEquals("F2楼", StudentAiContextService.parseTargetBuilding("F2楼有没有空教室"));
+        assertEquals("实训楼", StudentAiContextService.parseTargetBuilding("实训楼有空教室吗"));
+    }
 }

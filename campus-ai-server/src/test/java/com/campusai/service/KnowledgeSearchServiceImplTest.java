@@ -374,6 +374,34 @@ class KnowledgeSearchServiceImplTest {
         assertTrue(terms.getValue().contains("餐厅"));
     }
 
+    @Test
+    void enrichesTopResultsWithNeighborChunksAndExpandsExtendedColloquialSynonyms() {
+        KnowledgeChunkMapper mapper = mock(KnowledgeChunkMapper.class);
+        KnowledgeSearchServiceImpl service = new KnowledgeSearchServiceImpl(mapper);
+
+        KnowledgeSearchResult hit = publicResult(50, "校园作息时间表", "第1-2节 08:30-10:05；第3-4节 10:25-12:00。", "教务处", 5.0);
+        hit.setChunkIndex(1);
+
+        var prev = new com.campusai.knowledge.entity.KnowledgeChunk();
+        prev.setDocumentId(50L);
+        prev.setChunkIndex(0);
+        prev.setContent("天津中德应用技术大学全日制本科与高职教学统一作息安排如下，请提前10分钟到教室。");
+        var next = new com.campusai.knowledge.entity.KnowledgeChunk();
+        next.setDocumentId(50L);
+        next.setChunkIndex(2);
+        next.setContent("【校园作息时间表】\n第5-6节 14:00-15:35；第7-8节 15:50-17:25；第9-10节 18:30-20:05。");
+
+        when(mapper.searchPublished(eq(1L), org.mockito.ArgumentMatchers.anyString(), eq(24)))
+                .thenReturn(List.of(hit));
+        when(mapper.findNeighborChunks(50L, 0, 2)).thenReturn(List.of(prev, next));
+
+        List<KnowledgeSearchResult> results = service.search(1L, "上下课时间怎么安排");
+        assertEquals(1, results.size());
+        assertTrue(results.get(0).getContent().contains("08:30-10:05"));
+        assertTrue(results.get(0).getContent().contains("14:00-15:35"));
+        assertTrue(results.get(0).getContent().contains("提前10分钟"));
+    }
+
     private KnowledgeSearchResult result(
             Long chunkId,
             Long documentId,

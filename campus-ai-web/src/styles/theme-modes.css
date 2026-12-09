@@ -3,11 +3,47 @@
    light (#F5F5F7 / #FFFFFF) and pure OLED dark (#000000 / #141416 / #1C1C1E)
    surfaces across every authenticated workspace, overlay, and public page. */
 
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
 /* ==========================================================================
    1. Crisp Apple Light Mode Refinements (neutralize legacy pinkish/warm tints)
    ========================================================================== */
 html:not([data-theme='dark']) {
   color-scheme: light;
+}
+
+/* Desktop + Mobile Light Chat: eliminate legacy plum/pink tints */
+html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace.chat-focused {
+  --page-paper: #f5f5f7;
+  --page-line: rgba(0, 0, 0, 0.07);
+  --page-control-line: rgba(0, 0, 0, 0.14);
+  --page-self-message: #eef0f4;
+  --page-self-ink: #1d1d1f;
+  --page-accent: #3075c3;
+  --page-deep: #2763a8;
+  --page-soft: rgba(48, 117, 195, 0.1);
+}
+
+html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace.chat-focused .message-row.user .message-content > p {
+  background: #eff1f5;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.045);
+  box-shadow: none;
+}
+
+html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace.chat-focused .composer:not(.composer--voice) {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace.chat-focused .composer:not(.composer--voice):focus-within {
+  border-color: rgba(48, 117, 195, 0.42);
+  box-shadow: 0 4px 18px rgba(48, 117, 195, 0.08), 0 0 0 3px rgba(48, 117, 195, 0.08);
 }
 
 @media (max-width: 760px) {
@@ -118,14 +154,55 @@ html[data-theme='dark'] {
   --shadow-button: none;
   --shadow-button-hover: none;
   --shadow-button-pressed: none;
+  --shadow-button-dark: none;
+  --shadow-button-dark-hover: none;
   --shadow-field: none;
+  --shadow-field-dark: none;
   --shadow-surface: none;
-  --shadow-raised: 0 8px 28px rgba(0, 0, 0, 0.55);
-  --shadow-floating: 0 14px 40px rgba(0, 0, 0, 0.72);
-  --shadow-dialog: 0 20px 64px rgba(0, 0, 0, 0.82);
+  --shadow-card: none;
+  --shadow-ornament: none;
+  --shadow-inset-dark: none;
+  --shadow-raised: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --shadow-floating: 0 16px 44px rgba(0, 0, 0, 0.72);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.84);
+  --warm-shadow: none;
+  --warm-floating: 0 16px 44px rgba(0, 0, 0, 0.72);
+  --motion-raised: none;
+  --motion-pressed: none;
+  --surface-sheen-paper: none;
+  --surface-sheen-field: none;
+  --surface-sheen-control: none;
+  --surface-sheen-glass: none;
+  --control-sheen: none;
+  --control-shadow: none;
+  --control-face: #161618;
+  --control-glass: rgba(20, 20, 22, 0.96);
+  --control-line: rgba(255, 255, 255, 0.12);
+  --control-ink: #f5f5f7;
+  --control-muted: #98989d;
+  --control-accent: #5a9ae6;
+  --control-selected: rgba(48, 117, 195, 0.22);
+  --control-on-selected: #ffffff;
+  --attendance-card: #121214;
+  --attendance-shadow: none;
+  --attendance-button: none;
   --page-key-light: transparent;
+  --page-action-highlight: transparent;
+  --page-stage-glint: transparent;
+  --page-stage-rim: rgba(255, 255, 255, 0.08);
   --page-contact: transparent;
   --page-cast: transparent;
+  --page-shadow-surface: none;
+  --page-shadow-control: none;
+  --page-shadow-action: none;
+  --page-success: #30d158;
+  --page-success-soft: rgba(48, 209, 88, 0.16);
+  --page-warning: #ff9f0a;
+  --page-warning-soft: rgba(255, 159, 10, 0.16);
+  --page-danger: #ff453a;
+  --page-danger-soft: rgba(255, 69, 58, 0.16);
+  --page-plum: #bf8cff;
+  --page-plum-soft: rgba(191, 140, 255, 0.16);
 }
 
 html[data-theme='dark'],
@@ -138,6 +215,59 @@ html[data-theme='dark'] body .app-shell {
 }
 
 /* Authenticated Workspace Core Tokens & Shells */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace,
+html[data-theme='dark']:root body #app :is(.landing, .auth-fullscreen),
+html[data-theme='dark']:root body :is(.cinema-picker, .el-overlay, .el-message-box, .el-popper) {
+  --warm-shadow: none;
+  --warm-floating: 0 16px 44px rgba(0, 0, 0, 0.72);
+  --warm-face: #121214;
+  --warm-line: rgba(255, 255, 255, 0.1);
+  --warm-ink: #f5f5f7;
+  --warm-muted: #98989d;
+  --motion-raised: none;
+  --motion-pressed: none;
+  --shadow-surface: none;
+  --shadow-raised: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --shadow-floating: 0 16px 44px rgba(0, 0, 0, 0.72);
+  --shadow-button: none;
+  --shadow-button-hover: none;
+  --shadow-button-pressed: none;
+  --shadow-button-dark: none;
+  --shadow-button-dark-hover: none;
+  --shadow-field: none;
+  --shadow-field-dark: none;
+  --shadow-ornament: none;
+  --shadow-inset-dark: none;
+  --surface-sheen-paper: none;
+  --surface-sheen-field: none;
+  --surface-sheen-control: none;
+  --surface-sheen-glass: none;
+  --control-sheen: none;
+  --control-shadow: none;
+  --control-face: #161618;
+  --control-glass: rgba(20, 20, 22, 0.96);
+  --control-line: rgba(255, 255, 255, 0.12);
+  --control-ink: #f5f5f7;
+  --control-muted: #98989d;
+  --control-accent: #5a9ae6;
+  --control-selected: rgba(48, 117, 195, 0.22);
+  --control-on-selected: #ffffff;
+  --attendance-card: #121214;
+  --attendance-shadow: none;
+  --attendance-button: none;
+  --page-shadow-surface: none;
+  --page-shadow-control: none;
+  --page-shadow-action: none;
+  --page-success: #30d158;
+  --page-success-soft: rgba(48, 209, 88, 0.16);
+  --page-warning: #ff9f0a;
+  --page-warning-soft: rgba(255, 159, 10, 0.16);
+  --page-danger: #ff453a;
+  --page-danger-soft: rgba(255, 69, 58, 0.16);
+  --page-plum: #bf8cff;
+  --page-plum-soft: rgba(191, 140, 255, 0.16);
+}
+
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace {
   --page-paper: #000000;
   --page-face: #121214;
@@ -532,46 +662,119 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   border-top-color: rgba(255, 255, 255, 0.16);
 }
 
-/* Apple Calendar Dark Course Tones */
+/* Apple Calendar Dark Course Tones & Editorial Daily Timeline */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-sheet-header {
+  background: #0e0e10;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-sheet-date {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-sheet-count {
+  background: rgba(90, 154, 230, 0.16);
+  color: #7bb4f5;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-sheet-count.is-empty {
+  background: rgba(255, 255, 255, 0.06);
+  color: #8e8e93;
+}
+
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button) {
-  --course-bg: #0f1f33;
+  --course-bg: #102033;
   --course-ink: #a6cefa;
   --course-border: rgba(90, 154, 230, 0.22);
-  --course-divider: rgba(166, 206, 250, 0.16);
-  --course-pill-bg: rgba(255, 255, 255, 0.09);
+  --course-dot: #5a9ae6;
+  --course-dot-ring: rgba(90, 154, 230, 0.22);
+  --course-pill-bg: rgba(90, 154, 230, 0.16);
+  --course-pill-ink: #92c2fa;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-extras button) {
   background: var(--course-bg);
   border: 1px solid var(--course-border);
   box-shadow: none;
 }
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-course {
+  background: #141417;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-course:hover:not(:disabled) {
+  background: #1b1b20;
+  border-color: rgba(255, 255, 255, 0.13);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-axis::before {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-time strong,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-details strong {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-details > span {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-course svg {
+  color: #636366;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-daily-course:hover:not(:disabled) svg {
+  color: #d1d1d6;
+}
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button)[data-tone='1'] {
-  --course-bg: #0e2419;
+  --course-bg: #0f2419;
   --course-ink: #8ee4b5;
   --course-border: rgba(74, 214, 135, 0.22);
-  --course-divider: rgba(142, 228, 181, 0.16);
+  --course-dot: #30d158;
+  --course-dot-ring: rgba(48, 209, 88, 0.2);
+  --course-pill-bg: rgba(48, 209, 88, 0.15);
+  --course-pill-ink: #7ae2a3;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button)[data-tone='2'] {
-  --course-bg: #281e0e;
+  --course-bg: #261d0d;
   --course-ink: #f8cf80;
   --course-border: rgba(248, 207, 128, 0.22);
-  --course-divider: rgba(248, 207, 128, 0.16);
+  --course-dot: #ff9f0a;
+  --course-dot-ring: rgba(255, 159, 10, 0.22);
+  --course-pill-bg: rgba(255, 159, 10, 0.16);
+  --course-pill-ink: #f8cf80;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button)[data-tone='3'] {
-  --course-bg: #2b141d;
+  --course-bg: #29131c;
   --course-ink: #f8a6be;
   --course-border: rgba(248, 166, 190, 0.22);
-  --course-divider: rgba(248, 166, 190, 0.16);
+  --course-dot: #ff6482;
+  --course-dot-ring: rgba(255, 100, 130, 0.22);
+  --course-pill-bg: rgba(255, 100, 130, 0.16);
+  --course-pill-ink: #f8a6be;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable :is(.visual-course, .visual-daily-course, .visual-extras button)[data-tone='4'] {
-  --course-bg: #1e172e;
+  --course-bg: #1c162b;
   --course-ink: #cdb8fa;
   --course-border: rgba(205, 184, 250, 0.22);
-  --course-divider: rgba(205, 184, 250, 0.16);
+  --course-dot: #a68cff;
+  --course-dot-ring: rgba(166, 140, 255, 0.22);
+  --course-pill-bg: rgba(166, 140, 255, 0.16);
+  --course-pill-ink: #cdb8fa;
 }
 
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-period-controls {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-date-picker summary {
+  background: transparent;
+  border: 0;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-graph-week .calendar-week-controls {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+  box-shadow: none;
+}
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .timetable-more,
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .timetable-return,
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-date-picker summary,
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-graph-week .calendar-week-controls,
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-own-actions :is(button, a),
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .unified-calendar :is(.calendar-error button, .calendar-pagination button, .calendar-class-search button, .calendar-date-jump button) {
   background: #141416;
@@ -1259,4 +1462,347 @@ html[data-theme='dark'] .profile-theme-row {
   flex-wrap: wrap;
   min-height: 54px;
   padding: 10px 0;
+}
+
+/* ==========================================================================
+   10. Exhaustive OLED Dark Specular/Highlight Purge & Component Parity
+   ========================================================================== */
+/* Strip every legacy top-white specular inset highlight on avatars, buttons, indicators */
+html[data-theme='dark']:root body #app :is(.avatar, .profile-avatar, .user-avatar, .identity-avatar) {
+  background: rgba(48, 117, 195, 0.22) !important;
+  background-image: none !important;
+  color: #6ab0ff !important;
+  border: 1px solid rgba(90, 154, 230, 0.22) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.compose-button, .work-button, .work-btn, .teaching-button, .calendar-import-primary, .nickname-form > button, .ls-primary):is(*, :hover, :active, :focus-visible) {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace [data-depth-group] > .motion-selection-indicator {
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .conversation-row.active,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .conversation-row.active > .conversation-item {
+  background: #1c1c1e;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Refined dark composer focus glow (subtle calm blue hairline instead of harsh bright ring) */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace.chat-focused .composer:focus-within {
+  border-color: rgba(90, 154, 230, 0.48);
+  box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.16);
+}
+
+/* Chat Welcome Quick Chips, Refresh Button, Header Theme Toggle, Streaming Cursor & Sources Card */
+.theme-quick-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #3a3a3c;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.theme-quick-toggle:hover {
+  background: #f2f2f7;
+  color: #1d1d1f;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .theme-quick-toggle {
+  background: #141416;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .theme-quick-toggle:hover {
+  background: #1f1f22;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.answer-markdown.is-live-streaming .stream-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: #3075c3;
+  animation: campthink-stream-blink 1.05s ease-in-out infinite;
+}
+html[data-theme='dark'] .answer-markdown.is-live-streaming .stream-cursor {
+  background: #5a9ae6;
+}
+@keyframes campthink-stream-blink {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-markdown.is-live-streaming .stream-cursor { animation: none; opacity: 0.7; }
+}
+.answer-markdown h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 18px 0 10px; }
+.answer-markdown h2 { font-size: 17.5px; font-weight: 660; letter-spacing: -0.015em; margin: 16px 0 8px; }
+.answer-markdown h3 { font-size: 15.5px; font-weight: 640; margin: 14px 0 6px; }
+.copy-answer.is-copied { color: #248a3d !important; }
+html[data-theme='dark'] .copy-answer.is-copied { color: #30d158 !important; }
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-pick {
+  background: #141416;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-pick:hover:not(:disabled) {
+  background: #1a1a1f;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-mark {
+  background: rgba(90, 154, 230, 0.16);
+  color: #6ab0ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-label,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-next {
+  color: #8e8e93;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-next:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-quick-chip {
+  background: #141416;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .chat-example .example-quick-chip:hover:not(:disabled) {
+  background: #1c1c20;
+  border-color: rgba(90, 154, 230, 0.4);
+  color: #7bb4f5;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-sources {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-sources.has-featured {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-sources summary {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence {
+  background: rgba(90, 154, 230, 0.16);
+  color: #7bb4f5 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence[data-evidence='OFFICIAL_ARTICLE'] {
+  background: rgba(48, 209, 88, 0.16);
+  color: #4cd964 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence[data-evidence='OFFICIAL_INDEX_LINK'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence[data-evidence='OFFICIAL_ATTACHMENT_INDEX'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence[data-evidence='SEARCH_SUMMARY'] {
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffb340 !important;
+}
+
+/* Dark dialogs, poppers, date/time pickers teleported to body */
+html[data-theme='dark']:root body :is(.delete-dialog, .logout-dialog, .pro-suite, .chat-contact-dialog, .cinema-picker) {
+  background: #141416 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  color: #f5f5f7 !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82) !important;
+}
+
+html[data-theme='dark']:root body :is(.delete-dialog, .logout-dialog, .chat-contact-dialog) :is(h2, h3, strong) {
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body :is(.delete-dialog, .logout-dialog, .chat-contact-dialog) :is(p, small, label) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body :is(.delete-dialog, .logout-dialog, .chat-contact-dialog) :is(input, textarea, select) {
+  background: #1c1c1e !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark']:root body :is(.delete-dialog, .logout-dialog) button:not(.danger):not(.primary) {
+  background: #242426;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body .el-select__popper.el-popper,
+html[data-theme='dark']:root body .el-popper.is-light {
+  background: #18181b !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-theme='dark']:root body .cinema-picker .control-search {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.control-face, .time-field, .el-select__wrapper) {
+  background: #161618 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+
+/* Dark Chat inner cards: voice, schedule answer, attendance evidence, interrupted banner, markdown tables, forms, sources */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .hold-button {
+  background: #1c1c1e;
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.schedule-answer-heading, .personal-attendance-answer, .campus-service-result, .contribution-form) {
+  background: #141416 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .schedule-answer-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .service-result-meta {
+  background: #1c1c1e;
+  color: #d1d1d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .attendance-evidence :is(small, p, .evidence-subtitle) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .attendance-evidence .reply-metrics li {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-interrupted {
+  background: rgba(255, 159, 10, 0.12);
+  border: 1px solid rgba(255, 159, 10, 0.26);
+  color: #ffd080;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .message-content table {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .message-content th {
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .message-content td {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #e5e5ea;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .message-content pre {
+  background: #121214;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .message-content :not(pre) > code {
+  background: #1c1c1e;
+  color: #e5e5ea;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.contribution-form, .feedback-detail) :is(input, textarea):focus {
+  background: #1c1c1e !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-load-error button {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-explanation {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-caution {
+  color: #ffb340 !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .source-evidence {
+  color: #4cd964 !important;
+}
+
+/* Dark Teaching / Night Roll Call / Cockpit residual light surfaces */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.cockpit-registration, .academic-connect, .teaching-requests, .student-panel, .source-course, .studio-overview, .workbench-status, .course-source-banner) {
+  background: #121214 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.leadership-class-list li, .analytics-metrics article, .academic-overview, .role-navigation, .teacher-periods, .lesson-back) {
+  background: #121214;
+  background-image: none;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+
+/* Dark Element-Plus Toasts, MessageBoxes & Dropdowns (zero stark light pills on OLED dark) */
+html[data-theme='dark'] .el-message {
+  background-color: #1c1c1e !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56) !important;
+}
+html[data-theme='dark'] .el-message .el-message__content {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .el-message.el-message--error {
+  background-color: #251415 !important;
+  border-color: rgba(255, 69, 58, 0.34) !important;
+}
+html[data-theme='dark'] .el-message.el-message--error .el-message__content,
+html[data-theme='dark'] .el-message.el-message--error .el-message__icon {
+  color: #ff6961 !important;
+}
+html[data-theme='dark'] .el-message.el-message--warning {
+  background-color: #241d12 !important;
+  border-color: rgba(255, 159, 10, 0.34) !important;
+}
+html[data-theme='dark'] .el-message.el-message--warning .el-message__content,
+html[data-theme='dark'] .el-message.el-message--warning .el-message__icon {
+  color: #ffb340 !important;
+}
+html[data-theme='dark'] .el-message.el-message--success {
+  background-color: #122317 !important;
+  border-color: rgba(48, 209, 88, 0.34) !important;
+}
+html[data-theme='dark'] .el-message.el-message--success .el-message__content,
+html[data-theme='dark'] .el-message.el-message--success .el-message__icon {
+  color: #4cd964 !important;
+}
+html[data-theme='dark'] .el-message-box {
+  background-color: #18181b !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-theme='dark'] .el-message-box__title,
+html[data-theme='dark'] .el-message-box__message {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .el-dropdown__popper.el-popper,
+html[data-theme='dark'] .el-dropdown-menu {
+  background: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme='dark'] .el-dropdown-menu__item {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .el-dropdown-menu__item:hover,
+html[data-theme='dark'] .el-dropdown-menu__item:focus {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
 }

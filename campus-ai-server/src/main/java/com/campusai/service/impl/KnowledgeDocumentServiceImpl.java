@@ -36,8 +36,9 @@ import static com.campusai.knowledge.KnowledgeFreshness.SOURCE_WITHDRAWN;
 public class KnowledgeDocumentServiceImpl
         implements KnowledgeDocumentService {
 
-    private static final int CHUNK_SIZE = 800;
+    private static final int CHUNK_SIZE = 600;
     private static final int CHUNK_OVERLAP = 100;
+    private static final int MIN_CHUNK_BREAK = 260;
 
     private final KnowledgeDocumentMapper documentMapper;
     private final KnowledgeChunkMapper chunkMapper;
@@ -327,6 +328,7 @@ public class KnowledgeDocumentServiceImpl
         int chunkCount =
                 splitAndSaveChunks(
                         document.getId(),
+                        document.getTitle(),
                         normalizedContent
                 );
 
@@ -462,46 +464,94 @@ public class KnowledgeDocumentServiceImpl
 
     private int splitAndSaveChunks(
             Long documentId,
+            String documentTitle,
             String content) {
 
-        int[] codePoints =
-                content.codePoints().toArray();
-
-        int start = 0;
+        List<String> slices = sliceSemantically(content, documentTitle);
         int chunkIndex = 0;
-
-        while (start < codePoints.length) {
-
-            int end = Math.min(
-                    start + CHUNK_SIZE,
-                    codePoints.length
-            );
-
-            String chunkContent =
-                    new String(
-                            codePoints,
-                            start,
-                            end - start
-                    ).trim();
-
-            if (!chunkContent.isEmpty()) {
-                saveChunk(
-                        documentId,
-                        chunkIndex,
-                        chunkContent
-                );
-
+        for (String slice : slices) {
+            if (!slice.isEmpty()) {
+                saveChunk(documentId, chunkIndex, slice);
                 chunkIndex++;
             }
+        }
+        return chunkIndex;
+    }
 
-            if (end >= codePoints.length) {
-                break;
-            }
-
-            start = end - CHUNK_OVERLAP;
+    static List<String> sliceSemantically(String content, String documentTitle) {
+        if (content == null || content.isBlank()) {
+            return List.of();
+        }
+        String text = content.trim();
+        String titleAnchor = (documentTitle == null || documentTitle.isBlank())
+                ? "" : "【" + documentTitle.trim() + "】";
+        if (text.length() <= CHUNK_SIZE) {
+            return List.of(text);
         }
 
-        return chunkIndex;
+        List<String> chunks = new java.util.ArrayList<>();
+        int start = 0;
+        int len = text.length();
+        while (start < len) {
+            int maxEnd = Math.min(start + CHUNK_SIZE, len);
+            int end = maxEnd;
+            if (maxEnd < len) {
+                end = findSemanticBreak(text, start, maxEnd);
+            }
+            String piece = text.substring(start, end).trim();
+            if (!piece.isEmpty()) {
+                // Inject document title context on continuation chunks if not already present
+                if (!chunks.isEmpty() && !titleAnchor.isEmpty()
+                        && !piece.contains(documentTitle.trim())) {
+                    piece = titleAnchor + "\n" + piece;
+                }
+                chunks.add(piece);
+            }
+            if (end >= len) {
+                break;
+            }
+            int nextStart = Math.max(start + 1, end - CHUNK_OVERLAP);
+            // Snap overlap start forward to a clean line/sentence boundary when nearby
+            int snapped = snapOverlapStart(text, nextStart, end);
+            start = snapped < end ? snapped : nextStart;
+        }
+        return chunks;
+    }
+
+    private static int findSemanticBreak(String text, int start, int maxEnd) {
+        int floor = Math.min(maxEnd, start + MIN_CHUNK_BREAK);
+        // 1. Prefer paragraph break (\n\n)
+        int para = text.lastIndexOf("\n\n", maxEnd);
+        if (para >= floor) return para + 2;
+        // 2. Prefer line break (\n) — catches Markdown headings, clause starts (第一条 / 一、 / 1.)
+        int line = text.lastIndexOf('\n', maxEnd);
+        if (line >= floor) return line + 1;
+        // 3. Prefer sentence boundary (。！？；.!?)
+        for (int i = maxEnd - 1; i >= floor; i--) {
+            char ch = text.charAt(i);
+            if (ch == '。' || ch == '！' || ch == '？' || ch == '；' || ch == ';' || ch == '!' || ch == '?') {
+                return i + 1;
+            }
+        }
+        // 4. Prefer clause comma
+        for (int i = maxEnd - 1; i >= floor; i--) {
+            char ch = text.charAt(i);
+            if (ch == '，' || ch == ',') {
+                return i + 1;
+            }
+        }
+        return maxEnd;
+    }
+
+    private static int snapOverlapStart(String text, int rawStart, int end) {
+        int lookAheadLimit = Math.min(end - 1, rawStart + 40);
+        for (int i = rawStart; i < lookAheadLimit; i++) {
+            char ch = text.charAt(i);
+            if (ch == '\n' || ch == '。' || ch == '！' || ch == '？' || ch == '；') {
+                return i + 1;
+            }
+        }
+        return rawStart;
     }
 
     private void saveChunk(

@@ -31,6 +31,7 @@
 
         select chunk.id as chunk_id,
                document.id as document_id,
+               chunk.chunk_index,
                document.title,
                document.category,
                document.source_department,
@@ -86,6 +87,7 @@
 
         select chunk.id as chunk_id,
                document.id as document_id,
+               chunk.chunk_index,
                document.title,
                document.category,
                document.source_department,
@@ -139,6 +141,21 @@
 
         limit #{limit}
 
+    </select>
+
+    <select id="findNeighborChunks"
+            resultType="com.campusai.knowledge.entity.KnowledgeChunk">
+        select id,
+               document_id,
+               chunk_index,
+               content,
+               char_count,
+               token_count
+        from knowledge_chunks
+        where document_id = #{documentId}
+          and chunk_index &gt;= #{minIndex}
+          and chunk_index &lt;= #{maxIndex}
+        order by chunk_index asc
     </select>
 
 </mapper>

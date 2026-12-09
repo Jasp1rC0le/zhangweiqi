@@ -24,4 +24,10 @@ public interface KnowledgeChunkMapper {
             @Param("terms") List<String> terms,
             @Param("limit") Integer limit
     );
+
+    List<KnowledgeChunk> findNeighborChunks(
+            @Param("documentId") Long documentId,
+            @Param("minIndex") Integer minIndex,
+            @Param("maxIndex") Integer maxIndex
+    );
 }

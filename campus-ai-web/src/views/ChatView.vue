@@ -78,7 +78,7 @@ import { askAttendance } from '@/api/attendanceAnswer'
 import { nightRollCallHousingGuide, nightRollCallUrl } from '@/utils/nightRollCallLink'
 import { teachingClock, teachingDate } from '@/utils/teaching'
 import { safeExternalUrl } from '@/utils/answerSource'
-import { themeMode, setThemeMode } from '@/utils/themeMode'
+import { themeMode, resolvedTheme, setThemeMode } from '@/utils/themeMode'
 import StudentLeaveAssistant from '@/components/StudentLeaveAssistant.vue'
 import AttendanceReviewActions from '@/components/AttendanceReviewActions.vue'
 import AttendanceIdentityHint from '@/components/AttendanceIdentityHint.vue'
@@ -898,6 +898,12 @@ function showKnowledgeGap(message) {
   return /学校|校内|本校|校园|食堂|宿舍|图书馆|教务|学工|中德/.test(question)
 }
 
+const copiedMessageId = ref(null)
+let copiedResetTimer = null
+function toggleQuickTheme() {
+  setThemeMode(resolvedTheme.value === 'dark' ? 'light' : 'dark')
+}
+
 async function copyAnswer(message) {
   let formatting = answerFormatting.value
   const hasSources = Boolean(message.sources?.length || message.webSources?.length)
@@ -915,6 +921,11 @@ async function copyAnswer(message) {
       if (hasSources && !formatting) formatting = await loadAnswerFormatting()
       await clipboard.writeText(text())
     }
+    copiedMessageId.value = message.id
+    clearTimeout(copiedResetTimer)
+    copiedResetTimer = setTimeout(() => {
+      if (copiedMessageId.value === message.id) copiedMessageId.value = null
+    }, 1800)
     ElMessage.success(hasSources && !formatting ? '已复制回答文字' : '回答已复制')
   } catch {
     ElMessage.error('复制失败，请手动选择内容')
@@ -2398,6 +2409,20 @@ onBeforeUnmount(() => {
           <div><strong>Campthink</strong><span>{{ selectedModelKey === 'standard' ? '校园助手' : '历史对话' }}</span></div>
         </div>
         <div class="workspace-header-actions">
+          <button
+            class="theme-quick-toggle"
+            type="button"
+            :aria-label="resolvedTheme === 'dark' ? '切换为浅色外观' : '切换为深色外观'"
+            :title="resolvedTheme === 'dark' ? '切换浅色' : '切换深色'"
+            @click="toggleQuickTheme"
+          >
+            <svg v-if="resolvedTheme === 'dark'" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+            </svg>
+            <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+          </button>
           <button v-if="mobileLayout || chatSidebarCollapsed" class="chat-new-button" type="button" aria-label="开始新对话" :disabled="sending || loadingMessages || switchingWorkspace" @click="startNewConversation"><el-icon><EditPen /></el-icon><span>新对话</span></button>
         </div>
       </header>
@@ -2518,8 +2543,9 @@ onBeforeUnmount(() => {
               <div v-else-if="message.localAttendance && message.streaming" class="answer-markdown attendance-answer-text"
                 v-stream-ink="message.content" v-text="message.content"></div>
               <div v-else-if="message.localAttendance" class="answer-markdown attendance-answer-text">{{ message.content }}</div>
-              <div v-else-if="message.streaming" class="answer-markdown">
+              <div v-else-if="message.streaming" class="answer-markdown is-live-streaming">
                 <ChatAnswerText v-stream-ink="message.content" :content="message.content" />
+                <span class="stream-cursor" aria-hidden="true"></span>
               </div>
               <SourceOnlyAnswer v-else-if="message.sourcesOnly === true" :message="message">
                 <ChatAnswerText class="answer-markdown" :content="message.content" :message="message" />
@@ -2593,8 +2619,8 @@ onBeforeUnmount(() => {
               </Transition>
 
               <div v-if="message.role === 'assistant' && !message.streaming && !message.localAction" class="answer-actions" role="group" aria-label="回答操作">
-                <button v-if="!message.interrupted && !message.localSchedule" class="copy-answer" type="button" aria-label="复制回答" @click="copyAnswer(message)">
-                  <el-icon aria-hidden="true"><DocumentCopy /></el-icon><span>复制</span>
+                <button v-if="!message.interrupted && !message.localSchedule" class="copy-answer" :class="{ 'is-copied': copiedMessageId === message.id }" type="button" aria-label="复制回答" @click="copyAnswer(message)">
+                  <el-icon aria-hidden="true"><DocumentCopy /></el-icon><span>{{ copiedMessageId === message.id ? '已复制' : '复制' }}</span>
                 </button>
                 <button class="retry-answer" type="button" :disabled="sending || loadingMessages || switchingWorkspace" title="编辑问题并重试" @click="editAndRetry(message)">
                   <el-icon aria-hidden="true"><EditPen /></el-icon><span>修改问题</span>

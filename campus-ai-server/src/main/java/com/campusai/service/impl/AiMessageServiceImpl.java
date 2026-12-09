@@ -197,6 +197,7 @@ public class AiMessageServiceImpl
             回答有办理期限、数值资格或申请结果的问题时，把证据支持的版本、对象和起算条件放在结论里。仅有历史校规且后续版本未核实，首句用“按已核的某年版”，避免让读者把历史条款当成当前有效期限。正式告知或当期安排缺失，直接给负责单位的确认入口。
             区分学校的单门课程考核资格、学期累计旷课的纪律处理和 Campthink 站内考勤提醒。不能把站内提醒当作学校的正式处理，也不能从通用校规推断本人是否已被处分或取消考核资格。
             办事指南只说明流程。问到本次申请、账单、借阅、发布记录等个人状态或办理结果而没有该笔记录时，明确说无法确认，再给本人能查的入口。不能用办理步骤替代结果，也不能声称已查到。
+            如果本轮系统上下文已提供「系统为当前登录用户实时读取的本人教务/校园数据」（包含课表、空教室、考试、成绩、学籍拓展信息、分科考勤、请假与晚点名、个人项目、本校在招岗位或食堂），这些即为当前登录本人已授权的绝对真实数据源：直接结合这些数据与校内资料综合分析、给出定制化答复，不要再用“无法查看个人记录”推诿。
             用户请你代登录外部网站、查看个人账号权限时，先说“我不能替你登录，也看不到你账号的权限”。用第一人称说明助手自身能力。除非本轮原文明确写了第三方的代办政策，不要代学校、图书馆或平台表态。个人登录应在官方页面由本人完成，无需向聊天助手提供密码或验证码。
 
             真实性高于回答完整度。没有依据时必须明确说“不知道”或
@@ -486,29 +487,31 @@ public class AiMessageServiceImpl
         var provided = readyReply != null || officialResearch == null || requestsNoWeb(question)
                 || (modelProfile != AiModelProfile.STANDARD && modelProfile != AiModelProfile.THINKING)
                 ? null : ProvidedOfficialNotice.parse(question).orElse(null);
+        boolean livePersonalPriority = provided == null && readyReply == null && studentAiContext != null
+                && studentAiContext.handlesDirectlyWithLiveContext(question, history);
         boolean personalNotice = provided != null && requestsPersonalReferenceResult(provided.focus());
         var providedLookup = provided == null || personalNotice ? WebSearchOutcome.notRun()
                 : officialResearch.readProvidedNotices(provided);
-        String graduateFollowUp = provided == null && readyReply == null && user.getSchoolId() != null
+        String graduateFollowUp = provided == null && readyReply == null && !livePersonalPriority && user.getSchoolId() != null
                 && (modelProfile == AiModelProfile.STANDARD || modelProfile == AiModelProfile.THINKING)
                 && !containsPersonalIdentifier(question)
                 ? GraduateExamSources.followUpQuestion(question, history, KnowledgeFreshness.now().toLocalDate()).orElse(null)
                 : null;
         String evidenceQuestion = graduateFollowUp == null ? question : graduateFollowUp;
         if (provided != null) readyReply = providedNoticeReply(provided, providedLookup, personalNotice);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = libraryCatalogAnswer(user.getSchoolId(), question, history, modelProfile);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = employmentDirectoryAnswer(user.getSchoolId(), question, history, modelProfile);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = libraryLoanAnswer(user.getSchoolId(), question, history, modelProfile);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = libraryOpeningAnswer(user.getSchoolId(), question, history, null, List.of(), modelProfile);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = nationalHolidayAnswer(user.getSchoolId(), question, history, modelProfile);
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = academicCalendarAnswer(user.getSchoolId(), question, history, modelProfile);
-        if (provided == null && readyReply == null && officialResearch != null
+        if (provided == null && readyReply == null && !livePersonalPriority && officialResearch != null
                 && (modelProfile == AiModelProfile.STANDARD || modelProfile == AiModelProfile.THINKING)
                 && PreviousSourceQuestion.parse(question).isEmpty()) {
             readyReply = FitnessNoticeSources.answer(question, history, KnowledgeFreshness.now().toLocalDate(),
@@ -517,7 +520,7 @@ public class AiMessageServiceImpl
                     query -> knowledgeSearchService.search(user.getSchoolId(), query));
         }
         boolean freshCetLookup = explicitlyNeedsWeb(question) || requestsFreshSearch(question);
-        if (provided == null && readyReply == null && graduateFollowUp == null
+        if (provided == null && readyReply == null && !livePersonalPriority && graduateFollowUp == null
                 && (modelProfile == AiModelProfile.STANDARD || modelProfile == AiModelProfile.THINKING)
                 && !PublicKnowledgeCoverage.requiresLocalOnly(question) && !containsPersonalIdentifier(question)) {
             var cetHistory = history.stream().filter(message -> "user".equals(message.getRole()))
@@ -536,7 +539,7 @@ public class AiMessageServiceImpl
                         .map(answer -> CampusSourcesReply.sourcesOnlyReply(answer.text(), List.of(), answer.sources())).orElse(null);
             }
         }
-        if (provided == null && readyReply == null
+        if (provided == null && readyReply == null && !livePersonalPriority
                 && (modelProfile == AiModelProfile.STANDARD || modelProfile == AiModelProfile.THINKING)
                 && (requestsNoWeb(question) || !explicitlyNeedsWeb(question) && !requestsFreshSearch(question))) {
             readyReply = writtenCetAdmissionAnswer(user.getSchoolId(), question);
@@ -560,13 +563,13 @@ public class AiMessageServiceImpl
                         query -> knowledgeSearchService.search(user.getSchoolId(), query)).orElse(null);
             }
         }
-        if (provided == null && readyReply == null
+        if (provided == null && readyReply == null && !livePersonalPriority
                 && (modelProfile == AiModelProfile.STANDARD || modelProfile == AiModelProfile.THINKING)
                 && (requestsNoWeb(question) || !explicitlyNeedsWeb(question) && !requestsFreshSearch(question))) {
             readyReply = AttendancePolicySources.answer(question, history,
                     () -> officialResearch != null && officialResearch.usesZhongdeAcademicNotices(user.getSchoolId()));
         }
-        if (provided == null && readyReply == null)
+        if (provided == null && readyReply == null && !livePersonalPriority)
             readyReply = courseExamProcedureAnswer(user.getSchoolId(), question, modelProfile);
         var pinned = provided == null && readyReply == null && graduateFollowUp == null
                 ? previousSourceEvidence(user.getSchoolId(), question, history) : null;
@@ -575,7 +578,7 @@ public class AiMessageServiceImpl
                     : previousSourceHandoff(question, pinned);
             if (readyReply == null && pinned == null) readyReply = previousDateLookup(user.getSchoolId(), question, history);
         }
-        if (provided == null && pinned == null && readyReply == null && graduateFollowUp == null)
+        if (provided == null && pinned == null && readyReply == null && !livePersonalPriority && graduateFollowUp == null)
             readyReply = courseApplicationAnswer(user.getSchoolId(), question, history, modelProfile);
         var cetReference = provided == null && pinned == null && readyReply == null
                 && graduateFollowUp == null
@@ -608,7 +611,7 @@ public class AiMessageServiceImpl
         String webStatus = reportsLookup ? WebLookupAnswer.status(webLookup) : "";
         var userMessage = createUserMessage(conversationId, question);
         String liveStudentContext = studentAiContext == null || provided != null ? ""
-                : studentAiContext.buildContext(userId, user.getSchoolId(), evidenceQuestion, ZonedDateTime.now(CAMPUS_ZONE));
+                : studentAiContext.buildContext(userId, user.getSchoolId(), evidenceQuestion, history, ZonedDateTime.now(CAMPUS_ZONE));
         CampusSourcesReply sourcesReply = readyReply;
         if (provided == null && sourcesReply == null && pinned == null && liveStudentContext.isEmpty()) sourcesReply = admissionReply(question, evidence, web);
         AiModelResult result = sourcesReply != null
@@ -1648,6 +1651,21 @@ public class AiMessageServiceImpl
             }
         }
         return List.copyOf(sources.values());
+    }
+
+    @SuppressWarnings("unused")
+    private List<AiChatMessage> createModelMessages(
+            List<AiMessage> history,
+            List<KnowledgeSearchResult> searchResults,
+            WebSearchOutcome webLookup,
+            AiModelProfile modelProfile,
+            String personalization,
+            String followUpContext,
+            boolean reportsLookup,
+            PreviousSourceQuestion previousSource,
+            ProvidedOfficialNotice provided) {
+        return createModelMessages(history, searchResults, webLookup, modelProfile, personalization,
+                "", followUpContext, reportsLookup, previousSource, provided);
     }
 
     private List<AiChatMessage> createModelMessages(

@@ -10,6 +10,7 @@ public class KnowledgeSearchResult {
 
     private Long chunkId;
     private Long documentId;
+    private Integer chunkIndex;
 
     private String title;
     private String category;

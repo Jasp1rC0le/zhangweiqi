@@ -82,6 +82,17 @@ export function setThemeMode(mode, {
   } catch {
     /* Theme still applies in memory when storage is unavailable. */
   }
+  const root = doc?.documentElement
+  if (root && typeof win?.requestAnimationFrame === 'function') {
+    root.setAttribute('data-theme-switching', 'true')
+    const result = applyThemeToDocument(normalized, { doc, win })
+    win.requestAnimationFrame(() => {
+      win.requestAnimationFrame(() => {
+        root.removeAttribute('data-theme-switching')
+      })
+    })
+    return result
+  }
   return applyThemeToDocument(normalized, { doc, win })
 }
 

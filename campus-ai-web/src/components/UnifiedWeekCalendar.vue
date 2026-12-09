@@ -978,19 +978,32 @@ summary {
 .calendar-graph-filters label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:var(--assistant-muted)}
 .calendar-graph-filters select{min-height:40px;max-width:230px;font-size:13.5px}
 .calendar-graph-week{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px}
-.calendar-period-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.calendar-period-controls{
+  display:inline-flex;align-items:center;flex-wrap:nowrap;gap:0;min-width:0;
+  border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.075);
+  box-shadow:0 1px 2px rgba(0,0,0,.025);
+}
 .calendar-toolbar-trailing{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .calendar-view-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:max-content;max-width:100%;gap:2px;padding:3px;height:40px;box-sizing:border-box;border-radius:11px;background:rgba(0,0,0,.055)}
 .calendar-view-switch button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;height:34px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#6e6e73;font-size:13.5px;font-weight:560;line-height:1;white-space:nowrap;touch-action:manipulation;cursor:pointer;transition:background-color 140ms ease,color 140ms ease,transform 120ms ease}
 .calendar-view-switch button[aria-pressed='true']{background:#fff;color:#1d1d1f;font-weight:640;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .calendar-view-switch button:active:not(:disabled){transform:scale(.97)}
-.calendar-graph-week .calendar-week-controls{display:inline-flex;align-items:center;flex:none;gap:2px;height:40px;box-sizing:border-box;padding:3px;margin-left:0;border-radius:11px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.025)}
-.calendar-graph-week .calendar-week-controls button{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:32px;height:32px;padding:0 9px;font-size:13px;border:0;border-radius:8px;background:transparent;color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 120ms ease,transform 120ms ease}
+.calendar-graph-week .calendar-week-controls{
+  display:inline-flex;align-items:center;flex:none;gap:2px;height:38px;box-sizing:border-box;
+  padding:2px 4px;margin-left:0;border-radius:0 11px 11px 0;background:transparent;
+  border:0;border-left:1px solid rgba(0,0,0,.07);box-shadow:none;
+}
+.calendar-graph-week .calendar-week-controls button{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;height:32px;padding:0 9px;font-size:13px;border:0;border-radius:8px;background:transparent;color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 120ms ease,transform 120ms ease}
 .calendar-graph-week .calendar-week-controls .calendar-period-shortcut{padding-inline:10px;font-weight:600}
 .calendar-graph-week .calendar-week-controls button:hover:not(:disabled){background:rgba(0,0,0,.05)}
 .calendar-graph-week .calendar-week-controls svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .calendar-date-picker{min-width:0;position:relative}
-.calendar-date-picker summary{position:relative;display:inline-flex;align-items:center;gap:7px;min-width:44px;min-height:40px;height:40px;padding:0 12px;list-style:none;font-size:13.5px;font-weight:620;line-height:1;font-variant-numeric:tabular-nums;box-sizing:border-box;white-space:nowrap;border-radius:11px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.025);color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease}
+.calendar-date-picker summary{
+  position:relative;display:inline-flex;align-items:center;gap:7px;min-width:44px;min-height:38px;height:38px;
+  padding:0 12px;list-style:none;font-size:13.5px;font-weight:620;line-height:1;font-variant-numeric:tabular-nums;
+  box-sizing:border-box;white-space:nowrap;border-radius:11px 0 0 11px;background:transparent;border:0;
+  box-shadow:none;color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 140ms ease;
+}
 .calendar-date-caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .calendar-date-icon{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.68}
 .calendar-date-value{letter-spacing:-.01em}

@@ -41,6 +41,24 @@ const rows = computed(() => Array.from({ length: Math.max(8, props.bells.length,
 const selectedIndex = computed(() => weekdays.findIndex((_, index) => addDays(props.monday, index) === props.selectedDay))
 const weekdays = ['一', '二', '三', '四', '五', '六', '日']
 const scheduledDays = computed(() => new Set(props.entries.map(entry => entry.weekday)))
+const sheetHeading = computed(() => {
+  const iso = (!props.week && props.selectedDay) || props.monday || ''
+  const parts = iso.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return props.week ? '整周安排' : '当日安排'
+  const [y, m, d] = parts
+  if (props.week) return `${y}年${m}月`
+  const wd = selectedIndex.value >= 0 ? ` 周${weekdays[selectedIndex.value]}` : ''
+  return `${y}年${m}月${d}日${wd}`
+})
+const sheetSummary = computed(() => {
+  if (props.pending) return '同步中…'
+  if (props.week) {
+    const count = model.value.groups.length + model.value.extras.length
+    return count ? `本周 ${count} 节` : '本周无课'
+  }
+  const count = dailyAgenda.value.length
+  return count ? `${count} 节课` : '今日无课'
+})
 const dailyAgenda = computed(() => {
   const weekday = Math.max(0, selectedIndex.value) + 1
   return [
@@ -125,6 +143,10 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
 </script>
 <template>
   <section class="visual-timetable" :class="{ 'is-pending': pending, 'is-daily': !week }" :aria-label="week ? '整周课表' : '单日课表'" :aria-busy="pending">
+      <div class="visual-sheet-header">
+        <strong class="visual-sheet-date">{{ sheetHeading }}</strong>
+        <span class="visual-sheet-count" :class="{ 'is-empty': !pending && (week ? !model.groups.length && !model.extras.length : !dailyAgenda.length) }">{{ sheetSummary }}</span>
+      </div>
       <div class="visual-days" role="group" aria-label="按星期查看">
         <span v-if="week" aria-hidden="true"></span>
         <button v-for="(label, index) in weekdays" :key="label" type="button" :disabled="dateDisabled" :class="{ today: addDays(monday,index) === today, chosen: addDays(monday,index) === selectedDay }" :aria-pressed="addDays(monday,index) === selectedDay" :aria-label="`${addDays(monday,index)} 周${label}`" :aria-description="scheduledDays.has(index + 1) ? '有课程安排' : undefined" :data-scheduled="scheduledDays.has(index + 1)" @click="emit('choose-date', addDays(monday,index))"><b>周{{ label }}</b><span>{{ addDays(monday,index).slice(5).replace('-','/') }}</span></button>
@@ -133,8 +155,9 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
         <ul v-if="dailyAgenda.length" class="visual-daily-list" aria-label="当天课程">
           <li v-for="group in dailyAgenda" :key="group.key">
             <button type="button" class="visual-daily-course" :data-tone="group.tone" :disabled="disabled" @click="show(group.entries)">
-              <span v-if="group.startLabel" class="visual-daily-time"><strong>{{ group.startLabel }}</strong><small v-if="group.endLabel">至 {{ group.endLabel }}</small></span>
+              <span v-if="group.startLabel" class="visual-daily-time"><strong>{{ group.startLabel }}</strong><small v-if="group.endLabel">{{ group.endLabel }}</small></span>
               <span v-else class="visual-daily-time">{{ group.periods || '时间待定' }}</span>
+              <span class="visual-daily-axis" aria-hidden="true"><i class="visual-daily-dot"></i></span>
               <span class="visual-daily-details">
                 <strong>{{ group.title }}</strong>
                 <span v-if="group.caption">{{ group.caption }}</span>
@@ -245,8 +268,22 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
   overflow:clip;
   font-variant-numeric:tabular-nums;
 }
+.visual-sheet-header{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:16px 20px 4px;background:var(--schedule-surface);
+}
+.visual-sheet-date{
+  font-size:15px;font-weight:650;letter-spacing:-.015em;color:var(--assistant-ink,#1d1d1f);
+  font-variant-numeric:tabular-nums;
+}
+.visual-sheet-count{
+  font-size:12.5px;font-weight:580;color:var(--schedule-selected);
+  padding:2px 9px;border-radius:999px;background:rgba(48,117,195,.09);
+  font-variant-numeric:tabular-nums;
+}
+.visual-sheet-count.is-empty{color:var(--schedule-muted);background:rgba(0,0,0,.045)}
 .visual-days,.visual-grid{display:grid;grid-template-columns:var(--rail) repeat(7,minmax(0,1fr))}
-.visual-days{position:sticky;top:0;z-index:2;background:var(--schedule-surface);padding:12px 14px;gap:6px;border-bottom:1px solid var(--schedule-rule)}
+.visual-days{position:sticky;top:0;z-index:2;background:var(--schedule-surface);padding:10px 14px 12px;gap:6px;border-bottom:1px solid var(--schedule-rule)}
 .is-daily .visual-days{position:static;top:auto;grid-template-columns:repeat(7,minmax(0,1fr))}
 .visual-days button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:58px;padding:8px 4px 10px;border:0;border-radius:13px;background:transparent;color:var(--schedule-muted);font:inherit;font-size:14.5px;font-weight:620;letter-spacing:-.01em;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color 140ms ease,color 140ms ease}
 .visual-days button:hover:not(.chosen):not(:disabled){background:rgba(0,0,0,.035)}
@@ -268,14 +305,35 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
 .visual-cell[data-weekday='6'],.visual-cell[data-weekday='7']{background:rgba(0,0,0,.014)}
 .visual-cell[data-period='5'],.visual-cell[data-period='9']{border-top-color:rgba(0,0,0,.12)}
 .visual-course,.visual-extras button,.visual-daily-course{
-  --course-bg:#eff5fc;--course-ink:#1c3d63;--course-border:rgba(48,117,195,.16);--course-divider:rgba(28,61,99,.12);--course-pill-bg:rgba(255,255,255,.68);
-  background:var(--course-bg);
-  color:var(--course-ink);border:1px solid var(--course-border);text-align:left;font:inherit;cursor:pointer;
+  --course-bg:#f2f6fc;--course-ink:#1c3d63;--course-border:rgba(48,117,195,.14);
+  --course-dot:#3075c3;--course-dot-ring:rgba(48,117,195,.16);
+  --course-pill-bg:rgba(48,117,195,.09);--course-pill-ink:#245996;
+  text-align:left;font:inherit;cursor:pointer;
 }
-.visual-timetable [data-tone="1"]{--course-bg:#edf7f1;--course-ink:#1b4d35;--course-border:rgba(36,138,61,.16);--course-divider:rgba(27,77,53,.12)}
-.visual-timetable [data-tone="2"]{--course-bg:#fdf6e9;--course-ink:#5e4014;--course-border:rgba(180,120,20,.16);--course-divider:rgba(94,64,20,.12)}
-.visual-timetable [data-tone="3"]{--course-bg:#fbf0f3;--course-ink:#6e2c40;--course-border:rgba(184,70,102,.15);--course-divider:rgba(110,44,64,.12)}
-.visual-timetable [data-tone="4"]{--course-bg:#f3f0fa;--course-ink:#443466;--course-border:rgba(116,86,178,.15);--course-divider:rgba(68,52,102,.12)}
+.visual-course,.visual-extras button{
+  background:var(--course-bg);
+  color:var(--course-ink);border:1px solid var(--course-border);
+}
+.visual-timetable [data-tone="1"]{
+  --course-bg:#f0f8f3;--course-ink:#1b4d35;--course-border:rgba(36,138,61,.14);
+  --course-dot:#248a3d;--course-dot-ring:rgba(36,138,61,.16);
+  --course-pill-bg:rgba(36,138,61,.1);--course-pill-ink:#1d6b30;
+}
+.visual-timetable [data-tone="2"]{
+  --course-bg:#fcf7ed;--course-ink:#5e4014;--course-border:rgba(180,120,20,.14);
+  --course-dot:#c87a08;--course-dot-ring:rgba(200,122,8,.16);
+  --course-pill-bg:rgba(200,122,8,.11);--course-pill-ink:#8a5304;
+}
+.visual-timetable [data-tone="3"]{
+  --course-bg:#fbf2f4;--course-ink:#6e2c40;--course-border:rgba(184,70,102,.14);
+  --course-dot:#c23b63;--course-dot-ring:rgba(194,59,99,.16);
+  --course-pill-bg:rgba(194,59,99,.1);--course-pill-ink:#8f2546;
+}
+.visual-timetable [data-tone="4"]{
+  --course-bg:#f4f2fa;--course-ink:#443466;--course-border:rgba(116,86,178,.14);
+  --course-dot:#6c52b5;--course-dot-ring:rgba(108,82,181,.16);
+  --course-pill-bg:rgba(108,82,181,.1);--course-pill-ink:#4d378a;
+}
 .visual-course{position:relative;align-self:stretch;min-width:0;min-height:0;margin:3px;padding:9px 8px;border-radius:11px;display:flex;flex-direction:column;gap:5px;overflow:hidden;box-shadow:none;transition:filter 140ms ease,border-color 140ms ease,transform 150ms cubic-bezier(.16,1,.3,1)}
 .visual-course strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:13px;font-weight:650;line-height:1.38;overflow-wrap:anywhere}
 .visual-course>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11.5px;line-height:1.42;opacity:.82;overflow-wrap:anywhere}
@@ -292,22 +350,36 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
 .visual-timetable button:focus-visible{outline:2px solid var(--schedule-selected);outline-offset:-2px}.visual-timetable button:disabled{cursor:default;opacity:.6}
 .visual-timetable.is-pending button:disabled{opacity:1}
 .visual-timetable ::selection{background:var(--schedule-selected);color:var(--schedule-on-selected)}
-.visual-daily{padding:14px}
+.visual-daily{padding:16px 18px 18px}
 .visual-daily-list{display:grid;gap:10px;padding:0;margin:0;list-style:none}
-.visual-daily-course{display:grid;grid-template-columns:clamp(4.4rem,11vw,5.4rem) minmax(0,1fr) 16px;align-items:center;gap:clamp(12px,2vw,18px);width:100%;min-height:82px;padding:15px clamp(14px,2vw,18px);border-radius:15px;transition:filter 150ms ease,border-color 150ms ease,transform 150ms cubic-bezier(.16,1,.3,1)}
-.visual-daily-course:active:not(:disabled){transform:scale(.99)}
+.visual-daily-course{
+  display:grid;grid-template-columns:clamp(3.8rem,9vw,4.6rem) 20px minmax(0,1fr) 16px;
+  align-items:center;gap:clamp(10px,1.6vw,14px);
+  width:100%;min-height:84px;padding:16px clamp(14px,2vw,18px);
+  border-radius:15px;background:#fafbfd;border:1px solid rgba(0,0,0,.055);
+  color:var(--assistant-ink,#1d1d1f);
+  transition:background-color 150ms ease,border-color 150ms ease,transform 150ms cubic-bezier(.16,1,.3,1);
+}
+.visual-daily-course:active:not(:disabled){transform:scale(.992)}
 .visual-daily-time,.visual-daily-details{display:grid;gap:3px;overflow-wrap:anywhere}
-.visual-daily-time{padding-right:clamp(10px,1.6vw,14px);border-right:1px solid var(--course-divider);font-size:12px;line-height:1.35}
-.visual-daily-time strong{font-size:16.5px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
-.visual-daily-time small{font-size:11.5px;opacity:.72}
+.visual-daily-time{text-align:right;font-size:12px;line-height:1.3}
+.visual-daily-time strong{font-size:16px;font-weight:680;letter-spacing:-.02em;line-height:1.2;color:var(--assistant-ink,#1d1d1f)}
+.visual-daily-time small{font-size:11.5px;color:var(--schedule-muted)}
+.visual-daily-axis{display:flex;align-items:center;justify-content:center;align-self:stretch;position:relative}
+.visual-daily-axis::before{content:'';position:absolute;top:2px;bottom:2px;width:1px;background:rgba(0,0,0,.06)}
+.visual-daily-dot{position:relative;z-index:1;width:8px;height:8px;border-radius:50%;background:var(--course-dot);box-shadow:0 0 0 3px var(--course-dot-ring)}
 .visual-daily-details{font-size:13px;line-height:1.45;gap:4px}
-.visual-daily-details strong{font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.3}
-.visual-daily-details>span{opacity:.82}
-.visual-daily-details>small{display:inline-flex;align-items:center;width:fit-content;margin-top:2px;padding:2px 8px;border-radius:999px;background:var(--course-pill-bg);font-size:11.5px;font-weight:560;line-height:1.4;opacity:.92}
-.visual-daily-course svg{width:15px;height:15px;align-self:center;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.55;transition:transform 150ms ease,opacity 150ms ease}
+.visual-daily-details strong{font-size:15.5px;font-weight:640;letter-spacing:-.015em;line-height:1.3;color:var(--assistant-ink,#1d1d1f)}
+.visual-daily-details>span{color:#6e6e73}
+.visual-daily-details>small{
+  display:inline-flex;align-items:center;width:fit-content;margin-top:3px;
+  padding:2px 9px;border-radius:999px;background:var(--course-pill-bg);color:var(--course-pill-ink);
+  font-size:11.5px;font-weight:580;line-height:1.4;
+}
+.visual-daily-course svg{width:15px;height:15px;align-self:center;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#aeaeb2;transition:transform 150ms ease,color 150ms ease}
 @media(hover:hover) and (pointer:fine){
-  .visual-daily-course:hover:not(:disabled){filter:brightness(.978)}
-  .visual-daily-course:hover:not(:disabled) svg{opacity:.9;transform:translateX(2px)}
+  .visual-daily-course:hover:not(:disabled){background:#f2f4f8;border-color:rgba(0,0,0,.09)}
+  .visual-daily-course:hover:not(:disabled) svg{color:#3a3a3c;transform:translateX(2px)}
 }
 .visual-daily-empty{display:grid;justify-items:center;align-content:center;gap:8px;min-height:148px;color:var(--schedule-muted);font-size:14px}
 .visual-daily-empty p{margin:0}
@@ -315,15 +387,16 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
 .visual-daily-empty button:hover{background:rgba(48,117,195,.16)}
 @media(max-width:600px){
   .visual-timetable{--rail:30px;--row-height:66px;border-radius:18px}
-  .visual-days{padding:10px 8px;gap:3px}
+  .visual-sheet-header{padding:13px 14px 2px}
+  .visual-sheet-date{font-size:14px}
+  .visual-days{padding:8px 8px 10px;gap:3px}
   .visual-days button{min-height:54px;padding:6px 2px 8px;border-radius:11px;gap:2px}
   .visual-days button b{font-size:11px}
   .visual-days button span{font-size:12.5px}
-  .visual-daily{padding:10px}
+  .visual-daily{padding:12px}
   .visual-daily-list{gap:8px}
-  .visual-daily-course{grid-template-columns:4.2rem minmax(0,1fr) 14px;gap:12px;padding:13px 12px;border-radius:13px}
-  .visual-daily-time{padding-right:10px}
-  .visual-daily-time strong{font-size:15px}
+  .visual-daily-course{grid-template-columns:3.5rem 16px minmax(0,1fr) 14px;gap:10px;padding:13px 12px;border-radius:13px}
+  .visual-daily-time strong{font-size:14.5px}
   .visual-daily-details strong{font-size:14.5px}
   .visual-course{padding:7px 4px;gap:4px;margin:2px;border-radius:9px}
   .visual-course strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:11px;line-height:1.4}

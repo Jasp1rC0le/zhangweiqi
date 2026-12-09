@@ -55,6 +55,7 @@ public class UserProfileService {
         if (profile.grade() != null) parts.add("年级：" + profile.grade());
         if (!profile.skills().isEmpty()) parts.add("技能：" + String.join("、", profile.skills()));
         if (profile.careerDirection() != null) parts.add("发展方向：" + profile.careerDirection());
+        if (profile.bio() != null) parts.add("个人简介与目标：" + profile.bio());
         return parts.isEmpty() ? "" : String.join("；", parts);
     }
 

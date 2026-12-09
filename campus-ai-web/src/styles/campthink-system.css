@@ -641,6 +641,15 @@ html:root body #app .workspace.workspace.workspace .teaching-selection-empty p {
 }
 
 /* Dark-mode / dark-browser-theme guard: strip every specular top highlight and harsh rim. */
+html[data-theme='dark'],
+html[data-theme='dark']:root {
+  --page-key-light: transparent;
+  --page-action-highlight: transparent;
+  --page-stage-glint: transparent;
+  --page-shadow-surface: none;
+  --page-shadow-control: none;
+  --page-shadow-action: none;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --page-key-light: transparent;

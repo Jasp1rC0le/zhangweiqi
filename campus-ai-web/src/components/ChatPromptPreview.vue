@@ -130,33 +130,70 @@ function select() {
   today.value = new Date()
   if (prompts.value.includes(question.value)) emit('select', question.value)
 }
+const quickPrompts = [
+  { label: '今日课表', prompt: '我今天和明天分别有什么课？在哪上课？' },
+  { label: '查空教室', prompt: '现在学校有哪些空闲教室可以自习？' },
+  { label: '考试与成绩', prompt: '看看我最近有什么考试，顺便总结一下我的成绩和绩点' },
+  { label: '考勤状态', prompt: '我这学期考勤和请假情况怎么样？有缺课风险吗？' },
+]
+function nextExample() {
+  if (prompts.value.length <= 1) return
+  const currentIdx = prompts.value.indexOf(question.value)
+  question.value = prompts.value[(currentIdx + 1) % prompts.value.length]
+}
 </script>
 
 <template>
   <div ref="preview" class="chat-example"
     @pointerenter="hovered = $event.pointerType === 'mouse'" @pointerleave="hovered = false">
-    <button class="example-pick" type="button" :aria-label="`填入问句 ${question}`" :disabled="disabled"
-      @focus="focused = true" @blur="focused = false" @click="select">
-      <span class="example-mark" aria-hidden="true">
-        <ChatDotRound class="example-icon" />
-      </span>
-      <span class="example-copy" aria-hidden="true">
-        <span class="example-label">试试问我</span>
-        <span class="example-text-slot">
-          <Transition name="example-turn">
-            <span :key="question" class="example-question">{{ question }}</span>
-          </Transition>
+    <div class="example-card-row">
+      <button class="example-pick" type="button" :aria-label="`填入问句 ${question}`" :disabled="disabled"
+        @focus="focused = true" @blur="focused = false" @click="select">
+        <span class="example-mark" aria-hidden="true">
+          <ChatDotRound class="example-icon" />
         </span>
-      </span>
-    </button>
+        <span class="example-copy" aria-hidden="true">
+          <span class="example-label">试试问我</span>
+          <span class="example-text-slot">
+            <Transition name="example-turn">
+              <span :key="question" class="example-question">{{ question }}</span>
+            </Transition>
+          </span>
+        </span>
+      </button>
+      <button v-if="prompts.length > 1" type="button" class="example-next" aria-label="换一条示例问句" :disabled="disabled" @click="nextExample">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" />
+        </svg>
+      </button>
+    </div>
+    <div class="example-quick-chips" role="group" aria-label="常用校园场景快捷提问">
+      <button
+        v-for="item in quickPrompts"
+        :key="item.label"
+        type="button"
+        class="example-quick-chip"
+        :disabled="disabled"
+        @click="emit('select', item.prompt)"
+      >
+        {{ item.label }}
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .chat-example {
-  inline-size: min(100%, 348px);
+  inline-size: min(100%, 448px);
   min-inline-size: 0;
   margin-inline: auto;
+  display: grid;
+  gap: 12px;
+}
+.example-card-row {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 .chat-example .example-pick {
   position: relative;
@@ -164,88 +201,106 @@ function select() {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   inline-size: 100%;
   min-block-size: 64px;
-  padding: 8px 13px;
-  border: 1px solid color-mix(in srgb, var(--page-accent) 14%, var(--page-paper));
-  border-radius: 20px;
-  corner-shape: superellipse(1.18);
-  background: var(--page-raised);
-  background: linear-gradient(154deg, var(--page-raised) 4%,
-    color-mix(in srgb, var(--page-raised) 54%, var(--page-soft)) 100%);
-  box-shadow: inset 0 1px 0 var(--page-key-light),
-    0 1px 2px var(--page-contact),
-    0 9px 18px -13px var(--page-cast);
-  color: var(--page-ink, #342c38);
+  padding: 10px 44px 10px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.075);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 18px rgba(0, 0, 0, 0.035);
+  color: #1d1d1f;
   font: inherit;
   text-align: start;
+  cursor: pointer;
 }
-.example-pick::before {
+.example-next {
   position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  corner-shape: inherit;
-  background: linear-gradient(150deg, var(--page-key-light), transparent 56%);
-  box-shadow: 0 11px 22px -13px var(--page-cast);
-  opacity: 0;
-  content: "";
-  pointer-events: none;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #86868b;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.example-next:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+}
+.example-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+.example-quick-chip {
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid rgba(0, 0, 0, 0.075);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #3a3a3c;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.example-quick-chip:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: rgba(48, 117, 195, 0.35);
+  color: #3075c3;
 }
 .example-mark {
   display: grid;
   place-items: center;
   inline-size: 34px;
   block-size: 34px;
-  border: 1px solid color-mix(in srgb, var(--page-muted, #65556c) 15%, transparent);
+  border: 0;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--page-soft) 50%, var(--page-raised));
-  box-shadow: inset 0 1px 0 var(--page-key-light), 0 1px 2px var(--page-contact);
-  color: var(--page-accent, #745374);
+  background: rgba(48, 117, 195, 0.1);
+  color: #3075c3;
 }
 .example-icon { width: 17px; height: 17px; }
 .example-copy { display: grid; gap: 3px; min-inline-size: 0; }
-.example-label { font-size: .72rem; line-height: 1.25; color: var(--page-muted, #65556c); }
-.example-text-slot { display: grid; align-items: start; min-block-size: 2.8em; font-size: .875rem; line-height: 1.4; }
+.example-label { font-size: .72rem; line-height: 1.25; color: #86868b; }
+.example-text-slot { display: grid; align-items: start; min-block-size: 2.6em; font-size: .875rem; line-height: 1.42; }
 .example-question {
   grid-area: 1 / 1;
   overflow-wrap: anywhere;
   text-wrap: balance;
-  font-weight: 550;
+  font-weight: 560;
 }
-.chat-example .example-pick:focus-visible {
-  outline: 2px solid var(--page-accent, #745374);
-  outline-offset: 3px;
+.chat-example .example-pick:focus-visible,
+.example-next:focus-visible,
+.example-quick-chip:focus-visible {
+  outline: 2px solid #3075c3;
+  outline-offset: 2px;
 }
-.chat-example .example-pick:focus-visible::before { opacity: .85; }
 @media (hover: hover) and (pointer: fine) {
-  .chat-example .example-pick:hover:not(:disabled)::before { opacity: 1; }
+  .chat-example .example-pick:hover:not(:disabled) {
+    border-color: rgba(0, 0, 0, 0.13);
+    background: #fcfcfd;
+  }
 }
 .chat-example .example-pick:active:not(:disabled) {
-  background: var(--page-soft);
-  box-shadow: inset 0 1px 2px var(--page-contact), 0 1px 1px var(--page-contact);
+  transform: scale(.99);
 }
-.chat-example .example-pick:active:not(:disabled)::before { opacity: 0; }
 @media (forced-colors: active) {
   .chat-example .example-pick:focus-visible { outline-color: Highlight; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .chat-example .example-pick {
-    transition: transform 240ms cubic-bezier(.2, 0, 0, 1);
+    transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
   }
-  .example-pick::before { transition: opacity 180ms ease-out; }
-  @media (hover: hover) and (pointer: fine) {
-    .chat-example .example-pick:hover:not(:disabled) {
-      transform: translateY(-2px);
-      transition-duration: 100ms;
-    }
-  }
-  .chat-example .example-pick:active:not(:disabled) {
-    transform: translateY(1px) scale(.985);
-    transition-duration: 120ms;
-  }
-  .example-turn-enter-active, .example-turn-leave-active { transition: opacity 330ms ease-in-out; }
+  .example-turn-enter-active, .example-turn-leave-active { transition: opacity 280ms ease-in-out; }
   .example-turn-enter-from, .example-turn-leave-to { opacity: 0; }
 }
 </style>
