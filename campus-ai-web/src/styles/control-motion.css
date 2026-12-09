@@ -78,7 +78,7 @@ html:root body #app .workspace .table-tools { display:grid;grid-template-columns
 html:root body #app .workspace .table-tools .table-search { box-sizing:border-box;width:100%;min-width:0; }
 @media(max-width:600px) { html:root body #app .workspace .table-tools { grid-template-columns:minmax(0,1fr); } }
 
-/* Keep the date label and its selected background in sync on the same frame. */
-html:root body #app .workspace :is(.calendar-view-switch,.visual-days,.agenda-date-tabs)>button:not(.mobile-sidebar-mask) { transition-property:transform,scale,translate!important; }
+/* Keep the date label and its selected background in sync with smooth color transition. */
+html:root body #app .workspace :is(.calendar-view-switch,.visual-days,.agenda-date-tabs)>button:not(.mobile-sidebar-mask) { transition-property:color,transform,scale,translate!important; }
 html:root body #app .workspace :is(.visual-days,.agenda-date-tabs)>button[aria-pressed='true']>:is(span,time) { color:inherit; }
 html:root body #app .workspace :is(.voice-entry,.chat-tools-panel>header>button,.directory-heading>button[aria-label='创建新项目']) { min-width:44px;min-height:44px; }

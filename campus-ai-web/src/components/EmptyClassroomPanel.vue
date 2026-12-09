@@ -143,8 +143,10 @@ onBeforeUnmount(() => {
     <div class="er-card er-controls">
       <div class="er-row">
         <div class="er-date-group" role="group" aria-label="选择日期">
-          <button type="button" class="er-pill" :aria-pressed="date === today" @click="chooseDate(today)">今天</button>
-          <button type="button" class="er-pill" :aria-pressed="date === tomorrow" @click="chooseDate(tomorrow)">明天</button>
+          <div class="er-date-switch">
+            <button type="button" class="er-pill" :aria-pressed="date === today" @click="chooseDate(today)">今天</button>
+            <button type="button" class="er-pill" :aria-pressed="date === tomorrow" @click="chooseDate(tomorrow)">明天</button>
+          </div>
           <DateField v-model="date" class="er-date-input" aria-label="自定义日期" @update:model-value="loadRooms" />
         </div>
         <div class="er-actions">
@@ -184,54 +186,60 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="loading && !result" class="er-card er-state" role="status">正在查询空闲教室…</div>
-    <div v-else-if="error" class="er-card er-state er-error" role="alert">
-      <p>{{ error }}</p>
-      <button type="button" class="er-btn" @click="loadRooms">重试</button>
-    </div>
+    <Transition name="apple-stage-fade" mode="out-in">
+      <div v-if="loading && !result" key="loading" class="er-card er-state" role="status">正在查询空闲教室…</div>
+      <div v-else-if="error" key="error" class="er-card er-state er-error" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="er-btn" @click="loadRooms">重试</button>
+      </div>
 
-    <template v-else-if="result">
-      <div class="er-summary-bar">
-        <div class="er-summary-left">
-          <strong>{{ result.date }} {{ result.weekdayLabel }} · {{ result.periodLabel }}</strong>
-          <span>{{ result.timeRange }} · 空闲 {{ result.freeRooms.length }} 间</span>
+      <div
+        v-else-if="result"
+        :key="`${result.date}:${result.startPeriod}-${result.endPeriod}:${building}:${result.dataSource}`"
+        class="er-results-stage"
+      >
+        <div class="er-summary-bar">
+          <div class="er-summary-left">
+            <strong>{{ result.date }} {{ result.weekdayLabel }} · {{ result.periodLabel }}</strong>
+            <span>{{ result.timeRange }} · 空闲 {{ result.freeRooms.length }} 间</span>
+          </div>
+          <span class="er-source-tag" :data-live="result.dataSource === 'ZDJW_LIVE'">
+            {{ result.dataSource === 'ZDJW_LIVE' ? '教务实时数据' : '校内排课推算' }}
+          </span>
         </div>
-        <span class="er-source-tag" :data-live="result.dataSource === 'ZDJW_LIVE'">
-          {{ result.dataSource === 'ZDJW_LIVE' ? '教务实时数据' : '校内排课推算' }}
-        </span>
-      </div>
-      <p class="er-note">{{ result.note }}</p>
+        <p class="er-note">{{ result.note }}</p>
 
-      <div v-if="!groupedFreeRooms.length" class="er-card er-state">
-        当前时段暂未查到空闲教室，可切换教学楼或点击「同步教务空教室」获取全校实时数据。
-      </div>
+        <div v-if="!groupedFreeRooms.length" class="er-card er-state">
+          当前时段暂未查到空闲教室，可切换教学楼或点击「同步教务空教室」获取全校实时数据。
+        </div>
 
-      <div v-else class="er-building-list">
-        <section v-for="group in groupedFreeRooms" :key="group.name" class="er-card er-group">
-          <header class="er-group-head">
-            <h3>{{ group.name }}</h3>
-            <span>{{ group.rooms.length }} 间空闲</span>
-          </header>
-          <ul class="er-room-grid">
-            <li v-for="item in group.rooms" :key="item.room" class="er-room-pill">
-              <i class="er-dot" aria-hidden="true"></i>
+        <div v-else class="er-building-list">
+          <section v-for="group in groupedFreeRooms" :key="group.name" class="er-card er-group">
+            <header class="er-group-head">
+              <h3>{{ group.name }}</h3>
+              <span>{{ group.rooms.length }} 间空闲</span>
+            </header>
+            <ul class="er-room-grid">
+              <li v-for="item in group.rooms" :key="item.room" class="er-room-pill">
+                <i class="er-dot" aria-hidden="true"></i>
+                <strong>{{ item.room }}</strong>
+                <small v-if="item.seats">{{ item.seats }}座</small>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <details v-if="result.occupiedRooms?.length" class="er-occupied">
+          <summary>同时段上课教室（{{ result.occupiedRooms.length }} 间）</summary>
+          <ul class="er-occupied-list">
+            <li v-for="item in result.occupiedRooms" :key="item.room">
               <strong>{{ item.room }}</strong>
-              <small v-if="item.seats">{{ item.seats }}座</small>
+              <span>{{ item.detail }}</span>
             </li>
           </ul>
-        </section>
+        </details>
       </div>
-
-      <details v-if="result.occupiedRooms?.length" class="er-occupied">
-        <summary>同时段上课教室（{{ result.occupiedRooms.length }} 间）</summary>
-        <ul class="er-occupied-list">
-          <li v-for="item in result.occupiedRooms" :key="item.room">
-            <strong>{{ item.room }}</strong>
-            <span>{{ item.detail }}</span>
-          </li>
-        </ul>
-      </details>
-    </template>
+    </Transition>
 
     <ElDialog v-model="syncOpen" title="同步教务实时空教室" width="min(420px, calc(100vw - 24px))" append-to-body>
       <form class="er-sync-form" @submit.prevent="submitLiveSync">
@@ -260,15 +268,26 @@ onBeforeUnmount(() => {
 .er-controls { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .er-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .er-date-group, .er-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.er-date-switch {
+  display: inline-flex; padding: 3px; border-radius: 11px; background: #e9e9ee; gap: 2px;
+}
+.er-date-switch .er-pill {
+  min-height: 32px; padding: 4px 14px; border: 0; border-radius: 8px; background: transparent;
+  color: #3a3a3c; font-weight: 560;
+}
+.er-date-switch .er-pill[aria-pressed='true'] {
+  background: #ffffff; color: #1d1d1f; font-weight: 640; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.er-results-stage { display: flex; flex-direction: column; gap: 14px; }
 .er-pill, .er-btn, .er-chip {
   min-height: 36px; padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.08);
   background: #f5f5f7; color: #1d1d1f; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.er-pill[aria-pressed='true'], .er-chip[aria-pressed='true'] {
+.er-chip[aria-pressed='true'] {
   background: #1d1d1f; border-color: #1d1d1f; color: #ffffff;
 }
-.er-pill:hover:not([aria-pressed='true']), .er-chip:hover:not([aria-pressed='true']), .er-btn:hover:not(:disabled) {
+.er-chip:hover:not([aria-pressed='true']), .er-btn:hover:not(:disabled) {
   background: #ebebef;
 }
 .er-btn-primary { background: #0071e3; border-color: #0071e3; color: #ffffff; }
@@ -278,16 +297,20 @@ onBeforeUnmount(() => {
   min-height: 36px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.12);
   background: #ffffff; color: #1d1d1f; font: inherit; font-size: 13.5px;
 }
-.er-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.er-slots {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 4px;
+  padding: 4px; border-radius: 14px; background: #f2f2f7;
+}
 .er-slot {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px;
-  border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.08); background: #ffffff; color: #1d1d1f;
+  border-radius: 11px; border: 1px solid transparent; background: transparent; color: #1d1d1f;
   font: inherit; cursor: pointer; text-align: left; font-variant-numeric: tabular-nums;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease;
 }
+.er-slot:hover:not([aria-pressed='true']) { background: rgba(255, 255, 255, 0.55); }
 .er-slot strong { font-size: 13.5px; font-weight: 600; }
 .er-slot span { font-size: 12px; color: #6e6e73; }
-.er-slot[aria-pressed='true'] { background: #f0f7ff; border-color: #0071e3; color: #0071e3; }
+.er-slot[aria-pressed='true'] { background: #ffffff; border-color: rgba(0, 113, 227, 0.24); color: #0071e3; }
 .er-slot[aria-pressed='true'] span { color: #0071e3; }
 .er-buildings { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(0, 0, 0, 0.06); }
 .er-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 13px; }

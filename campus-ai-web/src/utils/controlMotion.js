@@ -8,6 +8,18 @@ export const controlMotionGroups = [
   { selector: '.studio-tabs' },
   { selector: '.work-tabs', scope: '.study-page, .wall-page', content: '.study-fields, .wall-list, .wall-quiet-empty' },
   { selector: '.calendar-day-tabs' },
+  { selector: '.visual-days' },
+  { selector: '.calendar-view-switch', scope: '.unified-calendar', content: '.visual-timetable, .college-week-agenda' },
+  { selector: '.timetable-mode-switch' },
+  { selector: '.apple-segmented-control', scope: '.student-workspace', content: '.attendance-register' },
+  { selector: '.apple-leave-switch' },
+  { selector: '.apple-term-pills' },
+  { selector: '.register-tabs', scope: '.attendance-register', content: '.personal-records, .register-table, .register-summary' },
+  { selector: '.roll-call-filters', scope: '.roll-call', content: '.roll-call-list, .roll-call-filter-empty' },
+  { selector: '.er-date-switch' },
+  { selector: '.er-slots' },
+  { selector: '.er-buildings', scope: '.empty-rooms-wrap', content: '.er-building-list, .er-state' },
+  { selector: '.film-role-nav' },
   { selector: '.admin-sidebar nav[aria-label="后台模块"]', scope: '.admin-page', content: ':scope > main' },
   { selector: '.role-navigation', scope: '.admin-workbench', content: '.workbench-stage' },
   { selector: '.record-kind', scope: '.workbench-stage', content: '.audit-records, .empty-records' },
@@ -119,8 +131,14 @@ export function installControlMotion(document, environment = globalThis) {
   const observer = new environment.MutationObserver(changes => {
     if (stopped) return
     for (const change of changes) {
-      if (change.type === 'childList') change.addedNodes.forEach(discover)
-      else {
+      if (change.type === 'childList') {
+        change.addedNodes.forEach(discover)
+        const hostGroup = change.target?.nodeType === 1 ? change.target.closest(groupSelector) : null
+        if (hostGroup) {
+          add(hostGroup)
+          records.get(hostGroup)?.update()
+        }
+      } else {
         const group = change.target.closest(groupSelector)
         if (group) { add(group); records.get(group)?.update() }
       }

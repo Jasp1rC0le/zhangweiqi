@@ -171,6 +171,145 @@ html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .
   box-shadow: none;
 }
 
+/* Smooth Apple sliding indicator tuning across Timetable, Empty Rooms, Attendance & Grades */
+html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] {
+  --selection-surface: var(--apple-blue);
+  --selection-ink: #ffffff;
+  --selection-radius: 12px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] > .motion-selection-indicator {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] > button.chosen b,
+html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] > button.chosen span {
+  color: inherit;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .calendar-view-switch[data-depth-group] {
+  background: var(--apple-segment-track);
+  border-radius: 12px;
+  padding: 3px;
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 9px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .calendar-view-switch[data-depth-group] > button[aria-pressed='true'] {
+  font-weight: 650;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .timetable-mode-switch[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 8px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .apple-segmented-control[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 10px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .apple-leave-switch[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 999px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .apple-term-pills[data-depth-group],
+html:root body #app .workspace.workspace.workspace.workspace .er-buildings[data-depth-group] {
+  --selection-surface: #1d1d1f;
+  --selection-ink: #ffffff;
+  --selection-radius: 999px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.apple-term-pills, .er-buildings)[data-depth-group] > .motion-selection-indicator {
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .er-date-switch[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 8px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .er-slots[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-blue);
+  --selection-radius: 11px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .er-slots[data-depth-group] > .motion-selection-indicator {
+  border-color: rgba(0, 113, 227, 0.24);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .roll-call-filters[data-depth-group] {
+  background: var(--apple-segment-track);
+  border-color: transparent;
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 10px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .personal-register .register-tabs[data-depth-group] {
+  background: #f2f2f7;
+  border: 0;
+  border-radius: 12px;
+  padding: 3px;
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 9px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .personal-register .register-tabs[data-depth-group] > button {
+  background: transparent;
+  border-radius: 9px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .personal-register .register-tabs[data-depth-group] > button[data-status='ABSENT'][aria-pressed='true'] {
+  color: var(--apple-red) !important;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .personal-register .register-tabs[data-depth-group] > button[data-status='EXCUSED'][aria-pressed='true'] {
+  color: #5856d6 !important;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .personal-register .register-tabs[data-depth-group] > button[data-status='ON_TIME'][aria-pressed='true'] {
+  color: var(--apple-green) !important;
+}
+
+/* Shared Apple stage crossfade/glide transition */
+.apple-stage-fade-enter-active,
+.apple-stage-fade-leave-active {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-stage-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.apple-stage-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-stage-fade-enter-active,
+  .apple-stage-fade-leave-active {
+    transition: none;
+  }
+  .apple-stage-fade-enter-from,
+  .apple-stage-fade-leave-to {
+    transform: none;
+  }
+}
+
 /* Teacher Roll-Call: restrained Apple header, crisp status pills, quiet draft tint */
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header {
   background: #ffffff;

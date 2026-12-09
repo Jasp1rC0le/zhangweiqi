@@ -137,6 +137,111 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
   }
 }
 
+const SCORE_BUCKETS = [
+  { key: 'excellent', label: '优秀', color: '#34c759' },
+  { key: 'good', label: '良好', color: '#0071e3' },
+  { key: 'average', label: '中等', color: '#5856d6' },
+  { key: 'pass', label: '及格', color: '#ff9500' },
+  { key: 'fail', label: '未通过', color: '#ff3b30' },
+]
+
+function classifyScoreBucket(course) {
+  if (!course) return null
+  if (course.passed === false) return 'fail'
+  const numeric = parseNumericScore(course.scoreText)
+  if (numeric !== null) {
+    if (numeric < 60) return 'fail'
+    if (numeric >= 90) return 'excellent'
+    if (numeric >= 80) return 'good'
+    if (numeric >= 70) return 'average'
+    return 'pass'
+  }
+  const label = String(course.scoreText || '').trim().toUpperCase()
+  if (['优秀', '优', 'A', 'A+'].includes(label)) return 'excellent'
+  if (['良好', '良', 'B+', 'B', 'A-'].includes(label)) return 'good'
+  if (['中等', '中', 'C+', 'C', 'B-'].includes(label)) return 'average'
+  if (['及格', '合格', '通过', 'D', 'P', 'PASS'].includes(label)) return 'pass'
+  if (['不及格', '不合格', 'F', '旷考', '缺考'].includes(label)) return 'fail'
+  return null
+}
+
+export function computeGradeDistribution(courses, gpText = '') {
+  const list = Array.isArray(courses) ? courses : []
+  const counts = { excellent: 0, good: 0, average: 0, pass: 0, fail: 0 }
+  let scoredCount = 0
+  let failedCourses = 0
+
+  for (const course of list) {
+    if (course?.passed === false) failedCourses++
+    const key = classifyScoreBucket(course)
+    if (key) {
+      counts[key]++
+      scoredCount++
+    }
+  }
+
+  const buckets = SCORE_BUCKETS.map((item) => ({
+    ...item,
+    count: counts[item.key],
+    share: scoredCount > 0 ? Math.round((counts[item.key] / scoredCount) * 1000) / 10 : 0,
+  }))
+  const activeBuckets = buckets.filter((item) => item.count > 0)
+  const totalCourses = list.length
+  const passedCourses = Math.max(0, totalCourses - failedCourses)
+  const passRate = totalCourses > 0 ? Math.round((passedCourses / totalCourses) * 100) : 0
+
+  const parsedGp = parseNumericScore(gpText)
+  const gpaScale = parsedGp !== null && parsedGp > 4.05 ? 5 : 4
+  const gpaRatio = parsedGp !== null && parsedGp >= 0 ? Math.min(1, parsedGp / gpaScale) : 0
+
+  return {
+    buckets,
+    activeBuckets,
+    scoredCount,
+    totalCourses,
+    passedCourses,
+    failedCourses,
+    passRate,
+    gpaValue: parsedGp,
+    gpaScale,
+    gpaRatio,
+  }
+}
+
+function shortSemesterLabel(name) {
+  const raw = String(name || '').trim()
+  const match = raw.match(/(\d{4})\s*[-—]\s*(\d{4}).*?(第一|第二|1|2)/)
+  if (match) {
+    const term = match[3] === '第一' || match[3] === '1' ? '上' : '下'
+    return `${match[1].slice(-2)}-${match[2].slice(-2)}${term}`
+  }
+  return raw.length > 8 ? `${raw.slice(0, 7)}…` : raw
+}
+
+export function computeSemesterGpaTrend(semesters) {
+  const list = Array.isArray(semesters) ? semesters : []
+  const valid = []
+  for (const sem of list) {
+    const gp = parseNumericScore(sem?.semesterGp)
+    if (gp !== null && gp >= 0) {
+      valid.push({
+        id: sem.id || sem.semesterName,
+        name: sem.semesterName || '',
+        label: shortSemesterLabel(sem.semesterName),
+        gp,
+        gpText: String(sem.semesterGp).trim(),
+      })
+    }
+  }
+  // Academic snapshots list newest semester first; display oldest -> newest.
+  const ordered = valid.slice(0, 6).reverse()
+  const maxScale = ordered.some((item) => item.gp > 4.05) ? 5 : 4
+  return ordered.map((item) => ({
+    ...item,
+    ratio: Math.min(1, item.gp / maxScale),
+  }))
+}
+
 export function formatAcademicSyncTime(iso, now = new Date()) {
   if (!iso) return ''
   const date = new Date(iso)

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElDialog } from 'element-plus'
 import SheetHandle from './SheetHandle.vue'
 import { addDays } from '@/utils/timetable'
@@ -9,12 +9,25 @@ import { ATTENDANCE_STATUSES } from '@/utils/teaching'
 import CourseAttendancePanel from './CourseAttendancePanel.vue'
 import { leaveEligibleEntries } from '@/utils/courseAttendance'
 import { useTimetableClock } from '@/utils/useTimetableClock'
+import { animateContentChange, stopContentMotion } from '@/utils/interactionMotion'
 const props = defineProps({ entries: { type: Array, default: () => [] }, bells: { type: Array, default: () => [] }, monday: String, today: String, selectedDay: String, owner: String, view: String, disabled: Boolean, dateDisabled: Boolean, pending: Boolean, recordDisabled: Boolean, bound:Boolean, partial: Boolean, week: { type: Boolean, default: true } })
 const emit = defineEmits(['day', 'choose-date', 'open', 'associate', 'import', 'edit', 'detail-active', 'attendance-updated', 'bind'])
 const model = computed(() => timetableGrid(props.entries, props.bells)), selected = ref([]), details = ref(false)
 const activeAttendance = ref(''), workflowLocks = ref({}), attendanceChanged = ref(false)
 const workflowLocked = computed(() => Object.values(workflowLocks.value).some(Boolean))
 const detailMode=ref('course'),sheetExpanded=ref(false),sheetDragHeight=ref(null)
+const dailyStage = ref(null)
+const gridStage = ref(null)
+watch(() => props.selectedDay, async (next, prev) => {
+  if (props.week || !next || !prev || next === prev) return
+  const direction = next > prev ? 1 : -1
+  await nextTick()
+  animateContentChange(dailyStage.value, globalThis, { axis: 'x', distance: direction * 14, opacity: 0.68, duration: 230 })
+})
+watch(() => props.week, async (isWeek) => {
+  await nextTick()
+  animateContentChange(isWeek ? gridStage.value : dailyStage.value, globalThis, { distance: 8, opacity: 0.72, duration: 240 })
+})
 const sheetSize = computed(() => {
   if (sheetDragHeight.value !== null) return `${sheetDragHeight.value}px`
   if (sheetExpanded.value) return '92dvh'
@@ -102,7 +115,11 @@ watch(() => props.entries, clearPrivateDetails, {flush:'post'})
 watch(() => props.disabled, value => { if (value) clearPrivateDetails() }, { flush: 'sync' })
 watch(() => props.monday, clearPrivateDetails)
 watch(details, value => { sheetExpanded.value=false;sheetDragHeight.value=null;if (value) emit('detail-active', true) }, { flush: 'sync' })
-onBeforeUnmount(() => emit('detail-active', false))
+onBeforeUnmount(() => {
+  stopContentMotion(dailyStage.value)
+  stopContentMotion(gridStage.value)
+  emit('detail-active', false)
+})
 function record(entry) { if (props.recordDisabled || entry.cancelled || workflowLocked.value) return; details.value = false; emit('open', entry) }
 function edit(entry) { if (props.disabled || props.pending || workflowLocked.value) return; details.value = false; emit('edit', entry) }
 </script>
@@ -112,7 +129,7 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
         <span v-if="week" aria-hidden="true"></span>
         <button v-for="(label, index) in weekdays" :key="label" type="button" :disabled="dateDisabled" :class="{ today: addDays(monday,index) === today, chosen: addDays(monday,index) === selectedDay }" :aria-pressed="addDays(monday,index) === selectedDay" :aria-label="`${addDays(monday,index)} 周${label}`" :aria-description="scheduledDays.has(index + 1) ? '有课程安排' : undefined" :data-scheduled="scheduledDays.has(index + 1)" @click="emit('choose-date', addDays(monday,index))"><b>周{{ label }}</b><span>{{ addDays(monday,index).slice(5).replace('-','/') }}</span></button>
       </div>
-      <div v-if="!week" class="visual-daily">
+      <div v-if="!week" ref="dailyStage" class="visual-daily">
         <ul v-if="dailyAgenda.length" class="visual-daily-list" aria-label="当天课程">
           <li v-for="group in dailyAgenda" :key="group.key">
             <button type="button" class="visual-daily-course" :data-tone="group.tone" :disabled="disabled" @click="show(group.entries)">
@@ -132,7 +149,7 @@ function edit(entry) { if (props.disabled || props.pending || workflowLocked.val
           <button v-if="!partial && !entries.length" type="button" :disabled="disabled" @click="emit('import')">导入课表</button>
         </div>
       </div>
-      <div v-else class="visual-grid" :style="{ '--period-count': rows.length }">
+      <div v-else ref="gridStage" class="visual-grid" :style="{ '--period-count': rows.length }">
         <template v-for="row in rows" :key="row.period">
           <div class="visual-time" :style="{ gridColumn:1, gridRow:row.period }"><strong>{{ row.period }}</strong><span v-if="row.start">{{ row.start }}</span></div>
           <span v-for="day in 7" :key="day" class="visual-cell" :data-period="row.period" :data-weekday="day" :style="{ gridColumn:day+1, gridRow:row.period }" aria-hidden="true"></span>

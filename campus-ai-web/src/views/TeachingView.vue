@@ -1681,32 +1681,41 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </nav>
-      <StudentExamsPanel
-        v-if="studentWorkspace && studentSection === 'exams'"
-        :exams="academic.data?.exams"
-        :grades="academic.data?.grades"
-        :extras="academic.data?.extras"
-        :loading="academic.loading"
-        :error="academic.error"
-        @sync="academicSyncOpen = true"
-        @retry="loadAcademicRecords"
-        @open-grades="changeStudentSection('grades')"
-      />
-      <StudentGradesPanel
-        v-if="studentWorkspace && studentSection === 'grades'"
-        :grades="academic.data?.grades"
-        :extras="academic.data?.extras"
-        :loading="academic.loading"
-        :error="academic.error"
-        @sync="academicSyncOpen = true"
-        @retry="loadAcademicRecords"
-      />
-      <div v-if="studentWorkspace && studentSection === 'leave'" class="apple-leave-switch" role="group" aria-label="请假功能切换">
-        <button type="button" :aria-pressed="studentLeaveTab === 'apply'" :disabled="busy" @click="changeStudentLeaveTab('apply')">按天请假</button>
-        <button type="button" :aria-pressed="studentLeaveTab === 'requests'" :disabled="busy" @click="changeStudentLeaveTab('requests')">申请进度</button>
-      </div>
-      <StudentLeaveAssistant v-if="studentWorkspace && studentSection === 'leave' && studentLeaveTab === 'apply'" :owner="owner" :query="studentLeaveQuery" standalone @busy="panelBusy=$event" @dirty="panelDirty=$event" @updated="attentionRefresh++" />
-      <TeachingRequestsPanel v-if="!focused && !recordsRequested && (studentWorkspace ? (studentSection === 'leave' && studentLeaveTab === 'requests') : requestsRequested || (!teacher && !leadership)) && state.access?.views.includes(view)" :owner="owner" :view="view" :disabled="baseBusy || dirty || panelBusy || panelDirty" :refresh="attentionRefresh" :simple="studentWorkspace" @open="select" @updated="correctionUpdated" @busy="requestBusy=$event" @dirty="requestDirty=$event" />
+      <Transition name="apple-stage-fade" mode="out-in">
+        <StudentExamsPanel
+          v-if="studentWorkspace && studentSection === 'exams'"
+          key="student-exams"
+          :exams="academic.data?.exams"
+          :grades="academic.data?.grades"
+          :extras="academic.data?.extras"
+          :loading="academic.loading"
+          :error="academic.error"
+          @sync="academicSyncOpen = true"
+          @retry="loadAcademicRecords"
+          @open-grades="changeStudentSection('grades')"
+        />
+        <StudentGradesPanel
+          v-else-if="studentWorkspace && studentSection === 'grades'"
+          key="student-grades"
+          :grades="academic.data?.grades"
+          :extras="academic.data?.extras"
+          :loading="academic.loading"
+          :error="academic.error"
+          @sync="academicSyncOpen = true"
+          @retry="loadAcademicRecords"
+        />
+        <div v-else-if="studentWorkspace && studentSection === 'leave'" key="student-leave" class="apple-leave-stage">
+          <div class="apple-leave-switch" role="group" aria-label="请假功能切换">
+            <button type="button" :aria-pressed="studentLeaveTab === 'apply'" :disabled="busy" @click="changeStudentLeaveTab('apply')">按天请假</button>
+            <button type="button" :aria-pressed="studentLeaveTab === 'requests'" :disabled="busy" @click="changeStudentLeaveTab('requests')">申请进度</button>
+          </div>
+          <Transition name="apple-stage-fade" mode="out-in">
+            <StudentLeaveAssistant v-if="studentLeaveTab === 'apply'" key="leave-apply" :owner="owner" :query="studentLeaveQuery" standalone @busy="panelBusy=$event" @dirty="panelDirty=$event" @updated="attentionRefresh++" />
+            <TeachingRequestsPanel v-else-if="!focused && !recordsRequested && state.access?.views.includes(view)" key="leave-requests" :owner="owner" :view="view" :disabled="baseBusy || dirty || panelBusy || panelDirty" :refresh="attentionRefresh" simple @open="select" @updated="correctionUpdated" @busy="requestBusy=$event" @dirty="requestDirty=$event" />
+          </Transition>
+        </div>
+      </Transition>
+      <TeachingRequestsPanel v-if="!studentWorkspace && !focused && !recordsRequested && (requestsRequested || (!teacher && !leadership)) && state.access?.views.includes(view)" :owner="owner" :view="view" :disabled="baseBusy || dirty || panelBusy || panelDirty" :refresh="attentionRefresh" @open="select" @updated="correctionUpdated" @busy="requestBusy=$event" @dirty="requestDirty=$event" />
       <AttendanceRegisterPanel v-if="studentWorkspace && showStudentRecords" v-show="!state.detail" ref="registerPanel" :owner="owner" view="STUDENT" student-semester
         :focus-warning="ownStudentDesk && route.hash === '#' + absenceWarningAnchor" :warning-active="!state.detail"
         :disabled="busy||dirty||correctionDirty" :refresh="attentionRefresh" @lesson="row=>select({id:row.lesson_id})" />

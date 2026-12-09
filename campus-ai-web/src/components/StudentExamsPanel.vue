@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { chinaDate } from '@/utils/timetable'
 import {
+  computeGradeDistribution,
   computeGradeSummary,
   formatAcademicSyncTime,
   gradeScoreTone,
@@ -29,6 +30,17 @@ const hasSynced = computed(() => Boolean(props.exams?.syncedAt))
 const syncLabel = computed(() => formatAcademicSyncTime(props.exams?.syncedAt))
 
 const gradeOverview = computed(() => computeGradeSummary(props.grades, 'ALL'))
+const gradeDist = computed(() => computeGradeDistribution(gradeOverview.value.courses, gradeOverview.value.gp))
+const ringCircumference = 2 * Math.PI * 29
+const ringOffset = computed(() => {
+  const ratio = gradeDist.value.gpaValue !== null ? gradeDist.value.gpaRatio : gradeDist.value.passRate / 100
+  return ringCircumference * (1 - Math.max(0.04, Math.min(1, ratio)))
+})
+const ringTone = computed(() => {
+  if (gradeDist.value.failedCourses > 0) return 'warn'
+  if (gradeDist.value.gpaRatio >= 0.85) return 'high'
+  return 'normal'
+})
 const recentCourses = computed(() => gradeOverview.value.courses.slice(0, 4))
 const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOverview.value.totalCourses > 0)
 </script>
@@ -168,10 +180,34 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
           <span>成绩速览</span>
           <button type="button" class="apple-text-action" @click="emit('open-grades')">完整成绩单 ›</button>
         </div>
-        <div class="apple-companion-gpa">
-          <strong>{{ gradeOverview.gp }}</strong>
-          <span>平均绩点 (GPA)</span>
+
+        <div class="apple-companion-hero">
+          <div class="apple-companion-gpa">
+            <strong>{{ gradeOverview.gp }}</strong>
+            <span>平均绩点 (GPA)</span>
+            <small class="apple-companion-sub">
+              共 {{ gradeDist.totalCourses }} 门<template v-if="gradeDist.failedCourses === 0"> · 全部通过</template><template v-else> · {{ gradeDist.failedCourses }} 门待重修</template>
+            </small>
+          </div>
+          <div class="apple-gpa-ring" :data-tone="ringTone" :aria-label="`通过率 ${gradeDist.passRate}%`">
+            <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+              <circle class="apple-ring-track" cx="36" cy="36" r="29" />
+              <circle
+                class="apple-ring-fill"
+                cx="36"
+                cy="36"
+                r="29"
+                :stroke-dasharray="ringCircumference"
+                :stroke-dashoffset="ringOffset"
+              />
+            </svg>
+            <div class="apple-ring-label">
+              <b>{{ gradeDist.passRate }}%</b>
+              <span>通过率</span>
+            </div>
+          </div>
         </div>
+
         <dl class="apple-companion-stats">
           <div>
             <dt>加权均分</dt>
@@ -182,9 +218,35 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
             <dd>{{ gradeOverview.credits }}</dd>
           </div>
         </dl>
+
+        <div v-if="gradeDist.activeBuckets.length" class="apple-dist-block" aria-label="成绩分布">
+          <div class="apple-dist-head">
+            <span>成绩分布</span>
+            <small>{{ gradeDist.scoredCount }} 门已出分</small>
+          </div>
+          <div class="apple-dist-bar" role="img" :aria-label="gradeDist.activeBuckets.map(b => `${b.label}${b.count}门`).join('，')">
+            <span
+              v-for="bucket in gradeDist.activeBuckets"
+              :key="bucket.key"
+              class="apple-dist-seg"
+              :style="{ width: `${bucket.share}%`, backgroundColor: bucket.color }"
+            />
+          </div>
+          <ul class="apple-dist-legend">
+            <li v-for="bucket in gradeDist.activeBuckets" :key="bucket.key">
+              <i :style="{ backgroundColor: bucket.color }" aria-hidden="true"></i>
+              <span>{{ bucket.label }}</span>
+              <b>{{ bucket.count }}</b>
+            </li>
+          </ul>
+        </div>
+
         <ul v-if="recentCourses.length" class="apple-companion-courses">
           <li v-for="(course, idx) in recentCourses" :key="course.id || `${course.courseName}-${idx}`">
-            <span>{{ course.courseName }}</span>
+            <div class="apple-companion-course-name">
+              <span>{{ course.courseName }}</span>
+              <small v-if="course.credits">{{ course.credits }} 学分</small>
+            </div>
             <strong :data-tone="gradeScoreTone(course)">{{ course.scoreText || '—' }}</strong>
           </li>
         </ul>
@@ -476,11 +538,18 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   font-weight: 600;
   color: #6e6e73;
 }
+.apple-companion-hero {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
 .apple-companion-gpa {
-  margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 .apple-companion-gpa strong {
   font-size: 38px;
@@ -491,7 +560,62 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   font-variant-numeric: tabular-nums;
 }
 .apple-companion-gpa span {
+  font-size: 12.5px;
+  color: #6e6e73;
+}
+.apple-companion-sub {
+  margin-top: 4px;
   font-size: 12px;
+  color: #86868b;
+  font-variant-numeric: tabular-nums;
+}
+.apple-gpa-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.apple-gpa-ring svg {
+  transform: rotate(-90deg);
+}
+.apple-ring-track {
+  fill: none;
+  stroke: #efeff4;
+  stroke-width: 6;
+}
+.apple-ring-fill {
+  fill: none;
+  stroke: #0071e3;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-gpa-ring[data-tone='high'] .apple-ring-fill {
+  stroke: #34c759;
+}
+.apple-gpa-ring[data-tone='warn'] .apple-ring-fill {
+  stroke: #ff9500;
+}
+.apple-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+.apple-ring-label b {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d1d1f;
+  font-variant-numeric: tabular-nums;
+}
+.apple-ring-label span {
+  margin-top: 1px;
+  font-size: 10px;
   color: #86868b;
 }
 .apple-companion-stats {
@@ -516,6 +640,68 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   color: #1d1d1f;
   font-variant-numeric: tabular-nums;
 }
+.apple-dist-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  display: grid;
+  gap: 9px;
+}
+.apple-dist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.apple-dist-head span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+.apple-dist-head small {
+  font-size: 11.5px;
+  color: #86868b;
+  font-variant-numeric: tabular-nums;
+}
+.apple-dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #f2f2f7;
+}
+.apple-dist-seg {
+  min-width: 4px;
+  border-radius: 999px;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-dist-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.apple-dist-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+.apple-dist-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.apple-dist-legend b {
+  font-weight: 650;
+  color: #1d1d1f;
+}
 .apple-companion-courses {
   list-style: none;
   margin: 16px 0 0;
@@ -531,12 +717,23 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   gap: 12px;
   font-size: 14px;
 }
-.apple-companion-courses span {
+.apple-companion-course-name {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.apple-companion-course-name span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #3a3a3c;
+  color: #1d1d1f;
+  font-weight: 500;
+}
+.apple-companion-course-name small {
+  font-size: 11.5px;
+  color: #86868b;
+  font-variant-numeric: tabular-nums;
 }
 .apple-companion-courses strong {
   font-weight: 650;
@@ -549,5 +746,11 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
 }
 .apple-companion-courses strong[data-tone='fail'] {
   color: #d70015;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apple-ring-fill,
+  .apple-dist-seg {
+    transition: none;
+  }
 }
 </style>

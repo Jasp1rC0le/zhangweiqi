@@ -135,7 +135,8 @@ const entryMode = ref('standard')
 const heroExamples = [
   { key: 'standard', label: '校园助手', icon: 'sources', question: '今天有课吗？', output: '今天没课，全天都可以自由安排。' },
   { key: 'timetable', label: '课表', icon: 'timetable', question: '下一节课在哪里？', output: '14:00 大学英语，D-204 教室。' },
-  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤怎么样？', output: '这学期暂无旷课记录，点开考勤页可查每节课明细。' },
+  { key: 'rooms', label: '空教室', icon: 'timetable', question: '下午 5–6 节 D 座有哪些空教室？', output: 'D-204、D-306、D-315 当前空闲，可在课表页按楼栋筛选。' },
+  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤和成绩怎么样？', output: '本学期暂无旷课，已同步 14 门成绩与近期考试安排。' },
 ]
 const heroExample = computed(() => heroExamples.find((item) => item.key === entryMode.value) || heroExamples[0])
 const heroDemo = ref()
@@ -518,7 +519,7 @@ onBeforeUnmount(() => {
           <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
         </div>
         <div class="film-hero-foot">
-          <span>校园问答 · 课表 · 教学考勤</span>
+          <span>校园问答 · 课表与空教室 · 教学考勤</span>
           <button type="button" class="explore-cue" @click="goToPage(1)"><span>看看功能</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
         </div>
       </div>
@@ -560,7 +561,9 @@ onBeforeUnmount(() => {
       </div>
       <div class="film-entry-line" aria-label="功能入口">
         <button v-for="item in capabilities" :key="item.number" type="button" @click="openLogin('login',$event,item.route)">
-          <NavigationIcon :name="item.number==='01'?'sources':item.number==='02'?'timetable':'attendance'"/><span>{{ item.title }}</span><ArrowRight aria-hidden="true"/>
+          <NavigationIcon :name="item.number==='01'?'sources':item.number==='02'?'timetable':'attendance'"/>
+          <span class="film-entry-copy"><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span>
+          <ArrowRight aria-hidden="true"/>
         </button>
       </div>
     </section>
@@ -576,67 +579,82 @@ onBeforeUnmount(() => {
       </div>
       <div class="film-attendance-stage" :class="{ 'shows-video': attendanceDemoOpen }" :data-role="demoRole">
         <div class="film-role-copy">
-          <template v-if="demoRole==='teacher'"><h3>课堂点名<br/>顺手又好改</h3><p>按班查看名单，已批请假自动标出。核对后一键保存，上课期间漏点、迟到随时可改。</p></template>
-          <template v-else-if="demoRole==='student'"><h3>考勤、考试与成绩<br/>一处查清</h3><p>按学期查出勤明细、考试时间和成绩，支持按课次或日期在线请假并跟进审批进度。</p></template>
-          <template v-else-if="demoRole==='counselor'"><h3>班级请假<br/>集中审批</h3><p>处理所带班级的单课和 3 天内请假，通过后自动同步到任课教师点名册。</p></template>
-          <template v-else><h3>全院出勤<br/>按班看明细</h3><p>查看授权范围内的出勤统计、导出点名册，超 3 天请假由书记审批。</p></template>
-          <div class="film-role-actions">
-            <button class="film-text-link" type="button" @click="openLogin('login',$event,'/zhongde-attendance')">进入考勤 <ArrowRight aria-hidden="true"/></button>
-            <button
-              v-if="demoRole === 'teacher'"
-              class="film-text-link"
-              type="button"
-              aria-controls="intro-attendance-example"
-              :aria-expanded="attendanceDemoOpen"
-              @click="toggleAttendanceDemo"
-            >{{ attendanceDemoOpen ? '收起演示' : '查看点名演示' }}</button>
+          <Transition name="film-role-fade" mode="out-in">
+            <div :key="demoRole" class="film-role-copy-inner">
+              <template v-if="demoRole==='teacher'"><h3>课堂点名<br/>顺手又好改</h3><p>按班查看名单，已批请假自动标出。核对后一键保存，上课期间漏点、迟到随时可改。</p></template>
+              <template v-else-if="demoRole==='student'"><h3>考勤、考试与成绩<br/>一处查清</h3><p>按学期查出勤明细、考试时间和成绩，支持按课次或日期在线请假并跟进审批进度。</p></template>
+              <template v-else-if="demoRole==='counselor'"><h3>班级请假<br/>集中审批</h3><p>处理所带班级的单课和 3 天内请假，通过后自动同步到任课教师点名册。</p></template>
+              <template v-else><h3>全院出勤<br/>按班看明细</h3><p>查看授权范围内的出勤统计、导出点名册，超 3 天请假由书记审批。</p></template>
+              <div class="film-role-actions">
+                <button class="film-text-link" type="button" @click="openLogin('login',$event,'/zhongde-attendance')">进入考勤 <ArrowRight aria-hidden="true"/></button>
+                <button
+                  v-if="demoRole === 'teacher'"
+                  class="film-text-link"
+                  type="button"
+                  aria-controls="intro-attendance-example"
+                  :aria-expanded="attendanceDemoOpen"
+                  @click="toggleAttendanceDemo"
+                >{{ attendanceDemoOpen ? '收起演示' : '查看点名演示' }}</button>
+              </div>
+              <p v-if="attendanceDemoError" role="status">演示暂时无法播放，仍可查看下方的点名示意。</p>
+            </div>
+          </Transition>
+        </div>
+        <Transition name="film-role-fade" mode="out-in">
+          <div v-if="demoRole === 'teacher' && attendanceDemoOpen" id="intro-attendance-example" key="teacher-video" class="film-attendance-video">
+            <video
+              ref="attendanceDemoVideo"
+              src="/intro/teacher-roll-call.mp4"
+              poster="/intro/teacher-roll-call.webp"
+              width="1280"
+              height="720"
+              controls
+              playsinline
+              muted
+              :autoplay="!reducedMotion"
+              loading="lazy"
+              preload="none"
+              aria-label="模拟名单演示，选择班级、批量点名并确认保存"
+              @error="closeFailedAttendanceDemo"
+            ></video>
           </div>
-          <p v-if="attendanceDemoError" role="status">演示暂时无法播放，仍可查看下方的点名示意。</p>
-        </div>
-        <div v-if="demoRole === 'teacher' && attendanceDemoOpen" id="intro-attendance-example" class="film-attendance-video">
-          <video
-            ref="attendanceDemoVideo"
-            src="/intro/teacher-roll-call.mp4"
-            poster="/intro/teacher-roll-call.webp"
-            width="1280"
-            height="720"
-            controls
-            playsinline
-            muted
-            :autoplay="!reducedMotion"
-            loading="lazy"
-            preload="none"
-            aria-label="模拟名单演示，选择班级、批量点名并确认保存"
-            @error="closeFailedAttendanceDemo"
-          ></video>
-        </div>
-        <div v-else id="intro-attendance-example" class="film-register" aria-live="polite" aria-atomic="true">
-          <div class="film-register-header"><span>{{ demoRole==='teacher'?'课堂点名':demoRole==='student'?'我的考勤':demoRole==='counselor'?'班级请假':'学期考勤' }}</span><small>功能示意</small></div>
-          <template v-if="demoRole==='teacher'">
-            <h4>程序设计 <small>第 1—4 节</small></h4>
-            <div class="film-sample-row"><span><b>同学 A</b><small>本班学生</small></span><span class="film-sample-status is-present">✓ 按时</span></div>
-            <div class="film-sample-row is-approved"><span><b>同学 B</b><small>辅导员已批准</small></span><span class="film-sample-status">病假</span></div>
-            <div class="film-sample-row"><span><b>同学 C</b><small>待点名</small></span><span class="film-sample-status is-pending">尚未登记</span></div>
-            <p class="film-register-note"><i></i>核对后保存，上课期间随时可改</p>
-          </template>
-          <template v-else-if="demoRole==='student'">
-            <div class="film-student-result"><span>本学期</span><strong>出勤状态正常</strong><small>按时、迟到、旷课、请假，逐课可查。</small></div>
-            <div class="film-sample-row"><b>程序设计</b><span class="film-sample-status is-present">✓ 按时</span></div>
-            <div class="film-sample-row"><b>大学英语</b><span class="film-sample-status is-present">✓ 按时</span></div>
-            <div class="film-sample-row is-approved"><b>大学体育</b><span class="film-sample-status">请假已获批</span></div>
-          </template>
-          <template v-else-if="demoRole==='counselor'">
-            <h4>请假申请 <small>所属班级</small></h4>
-            <div class="film-sample-row"><span><b>同学 B</b><small>程序设计 · 第 1—4 节</small></span><span class="film-sample-status is-pending">病假</span></div>
-            <div class="film-approval-result"><span>✓</span><strong>已批准</strong><p>结果已通知学生<br/>任课教师名单已同步</p></div>
-          </template>
-          <template v-else>
-            <h4>出勤与异常 <small>当前学期</small></h4>
-            <div class="film-trend" role="img" aria-label="考勤趋势功能示意，不代表真实数据"><svg viewBox="0 0 440 150"><path class="film-trend-grid" d="M0 25H440M0 80H440M0 135H440"/><path class="film-trend-line" d="M0 110C35 110 35 64 75 64S123 93 160 87 210 22 255 32 300 64 340 50 400 28 440 30"/></svg></div>
-            <div class="film-stat-labels"><span>班级</span><span>学生</span><span>任课教师</span></div>
-            <p class="film-register-note">查看趋势，也能查明细、导出点名册</p>
-          </template>
-        </div>
+          <div v-else id="intro-attendance-example" :key="demoRole" class="film-register" aria-live="polite" aria-atomic="true">
+            <div class="film-register-header"><span>{{ demoRole==='teacher'?'课堂点名':demoRole==='student'?'考勤与学业':demoRole==='counselor'?'班级请假':'学期考勤' }}</span><small>功能示意</small></div>
+            <template v-if="demoRole==='teacher'">
+              <h4>程序设计 <small>第 1—4 节</small></h4>
+              <div class="film-sample-row"><span><b>同学 A</b><small>本班学生</small></span><span class="film-sample-status is-present">✓ 按时</span></div>
+              <div class="film-sample-row is-approved"><span><b>同学 B</b><small>辅导员已批准</small></span><span class="film-sample-status">病假</span></div>
+              <div class="film-sample-row"><span><b>同学 C</b><small>待点名</small></span><span class="film-sample-status is-pending">尚未登记</span></div>
+              <p class="film-register-note"><i></i>核对后保存，上课期间随时可改</p>
+            </template>
+            <template v-else-if="demoRole==='student'">
+              <div class="film-student-overview">
+                <div><span>平均绩点</span><strong>3.78</strong></div>
+                <div><span>近期考试</span><strong>3 天后</strong></div>
+                <div><span>本学期出勤</span><strong class="is-ok">正常</strong></div>
+              </div>
+              <div class="film-student-bar" aria-hidden="true">
+                <span style="width:52%;background:#34c759"></span>
+                <span style="width:33%;background:#0071e3"></span>
+                <span style="width:15%;background:#5856d6"></span>
+              </div>
+              <div class="film-sample-row"><span><b>程序设计</b><small>考勤 · 第 1—2 节</small></span><span class="film-sample-status is-present">✓ 按时</span></div>
+              <div class="film-sample-row"><span><b>大学英语</b><small>已出成绩 · 3.0 学分</small></span><span class="film-sample-status is-score">92 分</span></div>
+              <div class="film-sample-row is-approved"><span><b>大学体育</b><small>辅导员已批准</small></span><span class="film-sample-status">请假已获批</span></div>
+            </template>
+            <template v-else-if="demoRole==='counselor'">
+              <h4>请假申请 <small>所属班级</small></h4>
+              <div class="film-sample-row"><span><b>同学 B</b><small>程序设计 · 第 1—4 节</small></span><span class="film-sample-status is-pending">病假</span></div>
+              <div class="film-approval-result"><span>✓</span><strong>已批准</strong><p>结果已通知学生<br/>任课教师名单已同步</p></div>
+            </template>
+            <template v-else>
+              <h4>出勤与异常 <small>当前学期</small></h4>
+              <div class="film-trend" role="img" aria-label="考勤趋势功能示意，不代表真实数据"><svg viewBox="0 0 440 150"><path class="film-trend-grid" d="M0 25H440M0 80H440M0 135H440"/><path class="film-trend-line" d="M0 110C35 110 35 64 75 64S123 93 160 87 210 22 255 32 300 64 340 50 400 28 440 30"/></svg></div>
+              <div class="film-stat-labels"><span>班级</span><span>学生</span><span>任课教师</span></div>
+              <p class="film-register-note">查看趋势，也能查明细、导出点名册</p>
+            </template>
+          </div>
+        </Transition>
       </div>
       <div class="film-workflow" aria-label="请假流程">
         <div><span>01</span><h3>学生提交</h3><p>按单节课或日期请假</p></div><ArrowRight aria-hidden="true"/>

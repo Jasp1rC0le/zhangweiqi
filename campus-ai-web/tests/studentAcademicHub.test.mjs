@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript, compileTemplate } from 'vue/compiler-sfc'
 import {
+  computeGradeDistribution,
   computeGradeSummary,
+  computeSemesterGpaTrend,
   formatExamCountdown,
   formatExamDate,
   gradeScoreTone,
@@ -79,6 +81,16 @@ test('computeGradeSummary calculates credit-weighted average and filters by seme
   assert.equal(gradeScoreTone({ scoreText: '优秀', passed: true }), 'high')
   assert.equal(gradeScoreTone({ scoreText: '83', passed: true }), 'normal')
   assert.equal(gradeScoreTone({ scoreText: '52', passed: false }), 'fail')
+
+  const dist = computeGradeDistribution(all.courses, all.gp)
+  assert.equal(dist.scoredCount, 4)
+  assert.equal(dist.passedCourses, 3)
+  assert.equal(dist.passRate, 75)
+  assert.equal(dist.gpaScale, 4)
+  assert.deepEqual(dist.activeBuckets.map((b) => [b.key, b.count]), [['excellent', 2], ['good', 1], ['fail', 1]])
+
+  const trend = computeSemesterGpaTrend(snapshot.semesters)
+  assert.deepEqual(trend.map((t) => [t.label, t.gp]), [['24-25下', 3.5], ['25-26上', 3.9]])
 })
 
 test('Apple HIG student hub components compile cleanly and remove expired notice wall', () => {

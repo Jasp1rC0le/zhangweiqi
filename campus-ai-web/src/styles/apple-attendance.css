@@ -281,16 +281,19 @@
 .teaching-page.student-workspace .apple-leave-switch {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
   margin-bottom: 14px;
+  border-radius: 999px;
+  background: #e9e9ee;
 }
 
 .teaching-page.student-workspace .apple-leave-switch button {
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 0 15px;
   border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background: #ffffff;
+  border: 0;
+  background: transparent;
   color: #3a3a3c;
   font: inherit;
   font-size: 13px;
@@ -299,9 +302,10 @@
 }
 
 .teaching-page.student-workspace .apple-leave-switch button[aria-pressed='true'] {
-  background: #1d1d1f;
-  border-color: #1d1d1f;
-  color: #ffffff;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 640;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 /* Refine AttendanceRegisterPanel inside Student Workspace to Apple HIG */

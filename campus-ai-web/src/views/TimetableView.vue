@@ -116,27 +116,29 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
       </div>
       <button v-else-if="editingSurface" type="button" class="timetable-return" :disabled="importPanel?.unavailable||teacherLink?.busy" @click="returnToTimetable">返回课表</button>
     </header>
-    <EmptyClassroomPanel v-if="emptyRoomsMode && !editingSurface" />
-    <template v-else>
-    <p v-if="academicProfile&&!editingSurface" class="timetable-academic-profile"><span>教务课表已同步</span>{{[academicProfile.name,academicProfile.studentNumber,academicProfile.college,academicProfile.className].filter(Boolean).join(' · ')}}</p>
-    <div role="status" aria-atomic="true">
-      <div v-if="academicAttendance&&!editingSurface" class="timetable-academic-attendance">
-        <strong>{{academicAttendanceLabel(academicAttendance)}}</strong>
-        <span v-if="academicAttendance.comparison">教务 {{academicAttendance.comparison.imported}} · 考勤 {{academicAttendance.comparison.attendance}} · 对应 {{academicAttendance.comparison.matched}}</span>
-        <span v-if="academicAttendance.comparison?.importedOnly">其中 {{ academicAttendance.comparison.importedOnly }} 节教务课暂未对应正式考勤</span>
-        <span v-if="academicAttendance.state==='CLASS_REVIEW'">教务班级与考勤名单有出入，教务课表已可使用。</span>
-        <span v-else-if="academicIssue">{{ academicIssue }}</span>
-        <RouterLink v-if="academicAttendance.state==='LINKED'" :to="studentAttendanceUrl()">查看考勤 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></RouterLink>
-        <RouterLink v-else-if="academicAttendance.state==='UNLINKED'||academicAttendance.state==='UNAVAILABLE'" :to="studentAttendanceUrl()">核对考勤关联 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></RouterLink>
+    <Transition name="apple-stage-fade" mode="out-in">
+      <EmptyClassroomPanel v-if="emptyRoomsMode && !editingSurface" key="empty-rooms" />
+      <div v-else key="timetable-main" class="timetable-stage-body">
+        <p v-if="academicProfile&&!editingSurface" class="timetable-academic-profile"><span>教务课表已同步</span>{{[academicProfile.name,academicProfile.studentNumber,academicProfile.college,academicProfile.className].filter(Boolean).join(' · ')}}</p>
+        <div role="status" aria-atomic="true">
+          <div v-if="academicAttendance&&!editingSurface" class="timetable-academic-attendance">
+            <strong>{{academicAttendanceLabel(academicAttendance)}}</strong>
+            <span v-if="academicAttendance.comparison">教务 {{academicAttendance.comparison.imported}} · 考勤 {{academicAttendance.comparison.attendance}} · 对应 {{academicAttendance.comparison.matched}}</span>
+            <span v-if="academicAttendance.comparison?.importedOnly">其中 {{ academicAttendance.comparison.importedOnly }} 节教务课暂未对应正式考勤</span>
+            <span v-if="academicAttendance.state==='CLASS_REVIEW'">教务班级与考勤名单有出入，教务课表已可使用。</span>
+            <span v-else-if="academicIssue">{{ academicIssue }}</span>
+            <RouterLink v-if="academicAttendance.state==='LINKED'" :to="studentAttendanceUrl()">查看考勤 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></RouterLink>
+            <RouterLink v-else-if="academicAttendance.state==='UNLINKED'||academicAttendance.state==='UNAVAILABLE'" :to="studentAttendanceUrl()">核对考勤关联 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></RouterLink>
+          </div>
+        </div>
+        <UnifiedWeekCalendar ref="calendarPanel" v-show="!editingSurface" :academic-synced="academicSynced" @available="unifiedAvailable=$event" @scope="scope=$event" @layout="calendarLayoutChanged" @export-context="calendarExportChanged" @associate="associate" @import="openImport" @edit="openOperations" @connect-academic="synchronizeAcademic"/>
+        <div v-if="!editingSurface&&personal.schedule&&!leadership" class="timetable-teacher-action"><button type="button" :disabled="blocked" @click="associate">补充任课教师</button></div>
+        <section v-show="importOpen" class="timetable-edit-surface" aria-label="编辑本人课表"><CourseSchedulePanel ref="importPanel" :manage-only="true" :layout-ready="layoutReadiness" @imported="importedImage" @edited="courseEdited"/></section>
+        <ScheduleExportPanel v-show="exportOpen&&!editingSurface" ref="scheduleExportPanel" :owner="calendarOwner" :preferred-view="scope" :preset="fileExportPreset" :calendar-context="calendarExportContext"/>
+        <CourseTeacherLink ref="teacherLink" :owner="calendarOwner" :disabled="importPanel?.unavailable" @saved="ElMessage.success('已补充任课教师')"/>
+        <section v-if="legacyOpen&&!editingSurface" class="timetable-legacy" aria-label="历史课表原图"><p v-if="legacy.loading" role="status">读取中…</p><p v-else-if="legacy.error" role="alert">{{legacy.error}}</p><a v-else-if="legacy.imageUrl" class="work-button" :href="legacy.imageUrl" download="我的旧课表原件.jpg">下载历史课表原图</a><p v-else>暂无历史课表原图</p></section>
       </div>
-    </div>
-    <UnifiedWeekCalendar ref="calendarPanel" v-show="!editingSurface" :academic-synced="academicSynced" @available="unifiedAvailable=$event" @scope="scope=$event" @layout="calendarLayoutChanged" @export-context="calendarExportChanged" @associate="associate" @import="openImport" @edit="openOperations" @connect-academic="synchronizeAcademic"/>
-    <div v-if="!editingSurface&&personal.schedule&&!leadership" class="timetable-teacher-action"><button type="button" :disabled="blocked" @click="associate">补充任课教师</button></div>
-    <section v-show="importOpen" class="timetable-edit-surface" aria-label="编辑本人课表"><CourseSchedulePanel ref="importPanel" :manage-only="true" :layout-ready="layoutReadiness" @imported="importedImage" @edited="courseEdited"/></section>
-    <ScheduleExportPanel v-show="exportOpen&&!editingSurface" ref="scheduleExportPanel" :owner="calendarOwner" :preferred-view="scope" :preset="fileExportPreset" :calendar-context="calendarExportContext"/>
-    <CourseTeacherLink ref="teacherLink" :owner="calendarOwner" :disabled="importPanel?.unavailable" @saved="ElMessage.success('已补充任课教师')"/>
-    <section v-if="legacyOpen&&!editingSurface" class="timetable-legacy" aria-label="历史课表原图"><p v-if="legacy.loading" role="status">读取中…</p><p v-else-if="legacy.error" role="alert">{{legacy.error}}</p><a v-else-if="legacy.imageUrl" class="work-button" :href="legacy.imageUrl" download="我的旧课表原件.jpg">下载历史课表原图</a><p v-else>暂无历史课表原图</p></section>
-    </template>
+    </Transition>
   </main>
 </template>
 <style scoped>

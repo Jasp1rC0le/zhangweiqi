@@ -1,7 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import {
+  computeGradeDistribution,
   computeGradeSummary,
+  computeSemesterGpaTrend,
   formatAcademicSyncTime,
   gradeScoreTone,
 } from '@/utils/studentAcademic'
@@ -34,6 +36,27 @@ watch(semesters, (list) => {
 })
 
 const summary = computed(() => computeGradeSummary(props.grades, selectedSemester.value))
+const distribution = computed(() => computeGradeDistribution(summary.value.courses, summary.value.gp))
+const semesterTrend = computed(() => computeSemesterGpaTrend(semesters.value))
+const showTrend = computed(() => selectedSemester.value === 'ALL' && semesterTrend.value.length >= 2)
+const trendPoints = computed(() => {
+  const items = semesterTrend.value
+  if (items.length < 2) return { points: [], polyline: '' }
+  const left = 26
+  const right = 294
+  const top = 16
+  const bottom = 60
+  const span = right - left
+  const points = items.map((item, idx) => {
+    const x = left + (span * idx) / (items.length - 1)
+    const y = bottom - item.ratio * (bottom - top)
+    return { ...item, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 }
+  })
+  return {
+    points,
+    polyline: points.map((p) => `${p.x},${p.y}`).join(' '),
+  }
+})
 
 function toggleCourse(key, hasDetails) {
   if (!hasDetails) return
@@ -91,89 +114,138 @@ function toggleCourse(key, hasDetails) {
         </div>
       </div>
 
-      <dl class="apple-card apple-grade-metrics" aria-label="成绩总览">
-        <div>
-          <dt>平均绩点</dt>
-          <dd>{{ summary.gp }}</dd>
-        </div>
-        <div>
-          <dt>加权均分</dt>
-          <dd>{{ summary.avgScore }}</dd>
-        </div>
-        <div>
-          <dt>已修学分</dt>
-          <dd>{{ summary.credits }}</dd>
-        </div>
-      </dl>
+      <div class="apple-card apple-grade-summary-card">
+        <dl class="apple-grade-metrics" aria-label="成绩总览">
+          <div>
+            <dt>平均绩点</dt>
+            <dd>{{ summary.gp }}</dd>
+          </div>
+          <div>
+            <dt>加权均分</dt>
+            <dd>{{ summary.avgScore }}</dd>
+          </div>
+          <div>
+            <dt>已修学分</dt>
+            <dd>{{ summary.credits }}</dd>
+          </div>
+        </dl>
 
-      <div v-if="!summary.semesters.length || !summary.totalCourses" class="apple-card apple-state-card">
-        <h3>暂未查询到成绩记录</h3>
-        <p class="apple-muted">如果学校刚公布成绩，可点击右上角“同步教务”重新获取。</p>
+        <div v-if="distribution.activeBuckets.length" class="apple-grade-dist">
+          <div class="apple-grade-dist-meta">
+            <span>共 {{ distribution.totalCourses }} 门课程 · 通过率 {{ distribution.passRate }}%</span>
+            <ul class="apple-grade-dist-legend">
+              <li v-for="bucket in distribution.activeBuckets" :key="bucket.key">
+                <i :style="{ backgroundColor: bucket.color }" aria-hidden="true"></i>
+                <span>{{ bucket.label }}</span>
+                <b>{{ bucket.count }}</b>
+              </li>
+            </ul>
+          </div>
+          <div class="apple-grade-dist-bar" role="img" :aria-label="distribution.activeBuckets.map(b => `${b.label}${b.count}门`).join('，')">
+            <span
+              v-for="bucket in distribution.activeBuckets"
+              :key="bucket.key"
+              class="apple-grade-dist-seg"
+              :style="{ width: `${bucket.share}%`, backgroundColor: bucket.color }"
+            />
+          </div>
+        </div>
+
+        <div v-if="showTrend" class="apple-gpa-trend" aria-label="各学期绩点走势">
+          <div class="apple-trend-head">
+            <span>学期绩点走势</span>
+            <small>近 {{ semesterTrend.length }} 个学期</small>
+          </div>
+          <svg class="apple-trend-svg" viewBox="0 0 320 82" preserveAspectRatio="none" role="img" :aria-label="semesterTrend.map(s => `${s.label} 绩点${s.gpText}`).join('，')">
+            <line x1="20" y1="16" x2="300" y2="16" class="apple-trend-grid" />
+            <line x1="20" y1="38" x2="300" y2="38" class="apple-trend-grid" />
+            <line x1="20" y1="60" x2="300" y2="60" class="apple-trend-grid" />
+            <polyline :points="trendPoints.polyline" class="apple-trend-line" />
+            <g v-for="pt in trendPoints.points" :key="pt.id">
+              <circle :cx="pt.x" :cy="pt.y" r="3.5" class="apple-trend-dot" />
+              <text :x="pt.x" :y="Math.max(11, pt.y - 7)" text-anchor="middle" class="apple-trend-val">{{ pt.gpText }}</text>
+              <text :x="pt.x" y="76" text-anchor="middle" class="apple-trend-term">{{ pt.label }}</text>
+            </g>
+          </svg>
+        </div>
       </div>
 
-      <div v-for="sem in summary.semesters" :key="sem.id" class="apple-semester-group">
-        <header class="apple-semester-head">
-          <h3>{{ sem.semesterName }}</h3>
-          <span>
-            <template v-if="sem.semesterGp">绩点 {{ sem.semesterGp }}</template>
-            <template v-if="sem.semesterGp && sem.semesterCredits"> · </template>
-            <template v-if="sem.semesterCredits">{{ sem.semesterCredits }} 学分</template>
-          </span>
-        </header>
+      <Transition name="apple-stage-fade" mode="out-in">
+        <div v-if="!summary.semesters.length || !summary.totalCourses" key="empty" class="apple-card apple-state-card">
+          <h3>暂未查询到成绩记录</h3>
+          <p class="apple-muted">如果学校刚公布成绩，可点击右上角“同步教务”重新获取。</p>
+        </div>
 
-        <ul class="apple-inset-list">
-          <li
-            v-for="(course, idx) in sem.courses"
-            :key="course.id || `${sem.id}-${course.courseName}-${idx}`"
-            class="apple-grade-item"
-          >
-            <button
-              type="button"
-              class="apple-grade-row"
-              :class="{ expandable: course.details?.length }"
-              :aria-expanded="course.details?.length ? expandedCourseKey === `${sem.id}:${course.id || idx}` : undefined"
-              @click="toggleCourse(`${sem.id}:${course.id || idx}`, Boolean(course.details?.length))"
-            >
-              <span class="apple-course-info">
-                <strong>{{ course.courseName }}</strong>
-                <small>
-                  <template v-if="course.credits">{{ course.credits }} 学分</template>
-                  <template v-if="course.credits && course.gp"> · </template>
-                  <template v-if="course.gp">绩点 {{ course.gp }}</template>
-                  <template v-if="course.passed === false"> · 未通过</template>
-                </small>
+        <div v-else :key="selectedSemester" class="apple-semesters-stage">
+          <div v-for="sem in summary.semesters" :key="sem.id" class="apple-semester-group">
+            <header class="apple-semester-head">
+              <h3>{{ sem.semesterName }}</h3>
+              <span>
+                <template v-if="sem.semesterGp">绩点 {{ sem.semesterGp }}</template>
+                <template v-if="sem.semesterGp && sem.semesterCredits"> · </template>
+                <template v-if="sem.semesterCredits">{{ sem.semesterCredits }} 学分</template>
               </span>
-              <span class="apple-course-score-wrap">
-                <span class="apple-course-score" :data-tone="gradeScoreTone(course)">
-                  {{ course.scoreText || '—' }}
-                </span>
-                <svg
-                  v-if="course.details?.length"
-                  class="apple-chevron"
-                  :class="{ open: expandedCourseKey === `${sem.id}:${course.id || idx}` }"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
+            </header>
+
+            <ul class="apple-inset-list">
+              <li
+                v-for="(course, idx) in sem.courses"
+                :key="course.id || `${sem.id}-${course.courseName}-${idx}`"
+                class="apple-grade-item"
+              >
+                <button
+                  type="button"
+                  class="apple-grade-row"
+                  :class="{ expandable: course.details?.length }"
+                  :aria-expanded="course.details?.length ? expandedCourseKey === `${sem.id}:${course.id || idx}` : undefined"
+                  @click="toggleCourse(`${sem.id}:${course.id || idx}`, Boolean(course.details?.length))"
                 >
-                  <path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-            </button>
+                  <span class="apple-course-info">
+                    <strong>{{ course.courseName }}</strong>
+                    <small>
+                      <template v-if="course.credits">{{ course.credits }} 学分</template>
+                      <template v-if="course.credits && course.gp"> · </template>
+                      <template v-if="course.gp">绩点 {{ course.gp }}</template>
+                      <template v-if="course.passed === false"> · 未通过</template>
+                    </small>
+                  </span>
+                  <span class="apple-course-score-wrap">
+                    <span class="apple-course-score" :data-tone="gradeScoreTone(course)">
+                      {{ course.scoreText || '—' }}
+                    </span>
+                    <svg
+                      v-if="course.details?.length"
+                      class="apple-chevron"
+                      :class="{ open: expandedCourseKey === `${sem.id}:${course.id || idx}` }"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </button>
 
-            <div
-              v-if="course.details?.length && expandedCourseKey === `${sem.id}:${course.id || idx}`"
-              class="apple-grade-details"
-            >
-              <span v-for="(detail, dIdx) in course.details" :key="`${detail.type}-${dIdx}`" class="apple-detail-chip">
-                <em>{{ detail.type }}</em>
-                <b>{{ detail.scoreText || '—' }}</b>
-              </span>
-            </div>
-          </li>
-        </ul>
-      </div>
+                <div
+                  v-if="course.details?.length"
+                  class="apple-grade-details-wrap"
+                  :class="{ open: expandedCourseKey === `${sem.id}:${course.id || idx}` }"
+                  :aria-hidden="expandedCourseKey !== `${sem.id}:${course.id || idx}`"
+                >
+                  <div class="apple-grade-details">
+                    <span v-for="(detail, dIdx) in course.details" :key="`${detail.type}-${dIdx}`" class="apple-detail-chip">
+                      <em>{{ detail.type }}</em>
+                      <b>{{ detail.scoreText || '—' }}</b>
+                    </span>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </Transition>
 
       <section v-if="hasExtrasSynced" class="apple-extras-block" aria-label="学业预警与培养方案">
         <div class="apple-card apple-warning-bar" :data-has-warning="earlyWarnings.length > 0">
@@ -341,6 +413,9 @@ function toggleCourse(key, hasDetails) {
 .apple-text-action:hover {
   background: rgba(0, 113, 227, 0.08);
 }
+.apple-grade-summary-card {
+  overflow: hidden;
+}
 .apple-grade-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -374,6 +449,118 @@ function toggleCourse(key, hasDetails) {
   line-height: 1.08;
   color: #1d1d1f;
   font-variant-numeric: tabular-nums;
+}
+.apple-grade-dist {
+  padding: 14px 20px 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  display: grid;
+  gap: 10px;
+}
+.apple-grade-dist-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+.apple-grade-dist-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.apple-grade-dist-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #6e6e73;
+}
+.apple-grade-dist-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.apple-grade-dist-legend b {
+  color: #1d1d1f;
+  font-weight: 650;
+}
+.apple-grade-dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #f2f2f7;
+}
+.apple-grade-dist-seg {
+  min-width: 4px;
+  border-radius: 999px;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-gpa-trend {
+  padding: 14px 20px 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  display: grid;
+  gap: 8px;
+}
+.apple-trend-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.apple-trend-head span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+.apple-trend-head small {
+  font-size: 11.5px;
+  color: #86868b;
+  font-variant-numeric: tabular-nums;
+}
+.apple-trend-svg {
+  width: 100%;
+  height: 82px;
+  display: block;
+}
+.apple-trend-grid {
+  stroke: rgba(0, 0, 0, 0.06);
+  stroke-width: 1;
+}
+.apple-trend-line {
+  fill: none;
+  stroke: #0071e3;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.apple-trend-dot {
+  fill: #ffffff;
+  stroke: #0071e3;
+  stroke-width: 2.2;
+}
+.apple-trend-val {
+  font-size: 10px;
+  font-weight: 650;
+  fill: #1d1d1f;
+  font-variant-numeric: tabular-nums;
+}
+.apple-trend-term {
+  font-size: 9.5px;
+  fill: #86868b;
+  font-variant-numeric: tabular-nums;
+}
+.apple-semesters-stage {
+  display: grid;
+  gap: 16px;
 }
 .apple-semester-group {
   display: grid;
@@ -469,16 +656,39 @@ function toggleCourse(key, hasDetails) {
 }
 .apple-chevron {
   color: #aeaeb2;
-  transition: transform 160ms ease;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .apple-chevron.open {
   transform: rotate(90deg);
 }
+.apple-grade-details-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+.apple-grade-details-wrap.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
 .apple-grade-details {
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 0 14px;
+  padding: 0;
+  transition: padding-bottom 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-grade-details-wrap.open .apple-grade-details {
+  padding-bottom: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apple-grade-dist-seg,
+  .apple-chevron,
+  .apple-grade-details-wrap,
+  .apple-grade-details {
+    transition: none;
+  }
 }
 .apple-detail-chip {
   display: inline-flex;
