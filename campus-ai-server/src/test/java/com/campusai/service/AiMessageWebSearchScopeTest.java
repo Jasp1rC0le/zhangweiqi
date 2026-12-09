@@ -1,18 +1,24 @@
 package com.campusai.service;
 
 import com.campusai.ai.client.AiModelClient;
+import com.campusai.ai.model.AiChatMessage;
 import com.campusai.ai.model.AiModelProfile;
 import com.campusai.ai.model.AiModelResult;
 import com.campusai.conversation.entity.AiConversation;
 import com.campusai.dto.CreateMessageRequest;
+import com.campusai.knowledge.KnowledgeConversationSearch;
 import com.campusai.knowledge.model.KnowledgeSearchResult;
 import com.campusai.mapper.AiConversationMapper;
 import com.campusai.mapper.AiMessageCitationMapper;
 import com.campusai.mapper.AiMessageFeedbackMapper;
 import com.campusai.mapper.AiMessageMapper;
 import com.campusai.mapper.UserMapper;
+import com.campusai.mapper.SchoolMapper;
+import com.campusai.school.entity.School;
 import com.campusai.search.model.WebSearchResult;
+import com.campusai.search.OfficialWebResearchService;
 import com.campusai.search.WebSearchService;
+import com.campusai.search.WebSearchOutcome;
 import com.campusai.message.entity.AiMessage;
 import com.campusai.user.entity.User;
 import com.campusai.service.impl.AiMessageServiceImpl;
@@ -27,12 +33,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import java.util.HashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -68,7 +76,8 @@ class AiMessageWebSearchScopeTest {
     @ValueSource(strings = {
             "搜索官网核对教材申报通知是否更新。", "请联网核对学校最新通知。",
             "查资料确认新的办理流程。", "检索官网查开放安排。",
-            "学校最新政策有什么变化？", "学校附近实时天气怎样？"
+            "学校最新政策有什么变化？", "学校附近实时天气怎样？",
+            "四六级准考证几点能打，给学校官网。"
     })
     void explicitSearchOrFreshnessStillUsesWeb(String question) {
         var expected = List.of(new WebSearchResult("公开资料", "https://example.edu/notice", "公开正文", ""));
@@ -124,6 +133,34 @@ class AiMessageWebSearchScopeTest {
     }
 
     @Test
+    void transferFollowUpChecksTheNewCycleEvenWithAnOlderLocalNotice() {
+        var schools = mock(SchoolMapper.class);
+        var school = new School();
+        school.setName("天津中德应用技术大学");
+        when(schools.findActiveById(1L)).thenReturn(school);
+        ReflectionTestUtils.setField(service, "officialResearch", new OfficialWebResearchService(web, schools));
+        var oldNotice = new KnowledgeSearchResult();
+        oldNotice.setTitle("2026年学生转专业历史通知");
+        oldNotice.setSourceUrl("https://jwc.tsguas.edu.cn/info/1887/5264.htm");
+        var previous = new AiMessage();
+        previous.setRole("user");
+        previous.setContent("本校2026年转专业哪天截止？");
+        var history = List.of(previous);
+        var local = List.of(oldNotice);
+        String resolved = "2027年本校转专业几号交材料，2026年的截止日能否沿用？";
+        WebSearchOutcome localOnly = ReflectionTestUtils.invokeMethod(service, "findWebResults",
+                "只用知识库，2027年哪天交材料？", local, AiModelProfile.STANDARD, 1L, history, resolved, null);
+        assertThat(localOnly.sources()).isEmpty();
+        assertThat(localOnly.state()).isEqualTo(WebSearchOutcome.State.NOT_RUN);
+        verifyNoInteractions(web);
+        WebSearchOutcome searched = ReflectionTestUtils.invokeMethod(service, "findWebResults",
+                "那2027年哪天交材料？", local, AiModelProfile.STANDARD, 1L, history, resolved, null);
+        assertThat(searched.sources()).isEmpty();
+        assertThat(searched.state()).isEqualTo(WebSearchOutcome.State.UNREPORTED);
+        verify(web).search("天津中德应用技术大学 2027年 学生转专业 工作通知", List.of("jwc.tsguas.edu.cn"));
+    }
+
+    @Test
     void specialistModulesRemainOfflineUnlessExplicitlyRequested() {
         for (var profile : List.of(AiModelProfile.KIMI, AiModelProfile.GLM)) {
             assertThat(find("帮我按论文附件整理实验步骤", List.of(), profile)).isEmpty();
@@ -164,6 +201,7 @@ class AiMessageWebSearchScopeTest {
         source.setDocumentId(7L);
         source.setTitle("2026新形态教材历史报送通知");
         source.setContent("原报送期限为2026年10月10日前，本次已结束。");
+        source.setDocumentStatus("PUBLISHED");
         source.setSourceUrl("https://example.edu/textbook");
         when(knowledge.search(1L, question)).thenReturn(List.of(source));
         when(messages.findRecentByConversationId(anyLong(), anyInt())).thenReturn(List.of());
@@ -202,6 +240,104 @@ class AiMessageWebSearchScopeTest {
                 .flatMap(question -> Stream.of(Arguments.of(false, question), Arguments.of(true, question)));
     }
 
+    @ParameterizedTest
+    @MethodSource("lookupFollowUpCases")
+    void resolvedFollowUpUsesTheActualLookupStatusAndKeepsItsLocalSource(
+            boolean streaming, WebSearchOutcome.State state, String status) {
+        String original = "那六级口试呢？联网核对准考证时间。";
+        String resolved = "天津中德2026年下半年六级口试的准考证什么时候打印";
+        String answer = "11月17日9:00起打印。[资料1]";
+        String denial = "我不能替你联网，";
+        String expected = status + "\n\n" + answer;
+        var previous = new AiMessage();
+        previous.setRole("user");
+        previous.setContent("学校这次四六级笔试准考证几号打印？");
+        var oldReply = new AiMessage();
+        oldReply.setRole("assistant");
+        oldReply.setContent("笔试12月1日开始。[资料3]");
+        var history = List.of(previous, oldReply);
+        var conversations = mock(AiConversationMapper.class);
+        var messages = mock(AiMessageMapper.class);
+        var citations = mock(AiMessageCitationMapper.class);
+        when(citations.insert(anyLong(), anyLong(), anyInt())).thenReturn(1);
+        var users = mock(UserMapper.class);
+        var model = mock(AiModelClient.class);
+        var selector = mock(KnowledgeConversationSearch.class);
+        var knowledge = mock(KnowledgeSearchService.class);
+        var conversation = new AiConversation();
+        conversation.setId(9L);
+        conversation.setUserId(3L);
+        when(conversations.findByIdAndUserId(9L, 3L)).thenReturn(conversation);
+        var user = new User();
+        user.setId(3L);
+        user.setSchoolId(1L);
+        user.setRole("STUDENT");
+        when(users.findById(3L)).thenReturn(user);
+        when(messages.findRecentByConversationId(eq(9L), anyInt())).thenReturn(history);
+        var ids = new AtomicLong(100L);
+        var stored = new HashMap<Long, AiMessage>();
+        when(messages.insert(any(AiMessage.class))).thenAnswer(call -> {
+            AiMessage item = call.getArgument(0);
+            item.setId(ids.incrementAndGet());
+            stored.put(item.getId(), item);
+            return 1;
+        });
+        when(messages.findById(anyLong())).thenAnswer(call -> stored.get(call.getArgument(0)));
+        var source = new KnowledgeSearchResult();
+        source.setChunkId(5L);
+        source.setDocumentId(7L);
+        source.setTitle("2026年下半年全国大学英语四、六级考试报名通知");
+        source.setContent("口试准考证11月17日9:00开始打印。");
+        source.setDocumentStatus("PUBLISHED");
+        source.setSourceUrl("https://example.edu/exams");
+        when(selector.resolve(3L, 1L, original, history, List.of())).thenReturn(
+                new KnowledgeConversationSearch.Result(List.of(source), resolved, true, true));
+        var provider = mock(WebSearchService.WithOutcome.class);
+        when(provider.lookup(original, List.of())).thenReturn(new WebSearchOutcome(state, List.of()));
+        Consumer<List<AiChatMessage>> assertPrompt = prompt -> {
+            assertThat(prompt.get(0).content()).contains("本轮只使用本次给出的来源和编号",
+                    "本轮检索状态由系统记录：" + status);
+            assertThat(prompt.get(prompt.size() - 2).content()).isEqualTo(oldReply.getContent());
+            var current = prompt.get(prompt.size() - 1);
+            assertThat(current.role()).isEqualTo("user");
+            assertThat(current.content()).contains(resolved).endsWith(original);
+        };
+        var result = new AiModelResult("test", "test", denial + answer, 1, 1, 2);
+        when(model.chat(any(), any())).thenAnswer(call -> {
+            assertPrompt.accept(call.getArgument(0));
+            return result;
+        });
+        when(model.streamChat(any(), any(), any())).thenAnswer(call -> {
+            assertPrompt.accept(call.getArgument(0));
+            Consumer<String> delta = call.getArgument(2);
+            delta.accept("我不能");
+            delta.accept("替你联");
+            delta.accept("网，");
+            delta.accept(answer);
+            return result;
+        });
+        var scoped = new AiMessageServiceImpl(conversations, messages, citations,
+                mock(AiMessageFeedbackMapper.class), users, model, knowledge, provider,
+                (userId, messageId, usage) -> {}, userId -> {}, null, null, selector);
+        var request = new CreateMessageRequest();
+        request.setModel("standard");
+        request.setContent(original);
+        var deltas = new StringBuilder();
+        var response = streaming ? scoped.streamChat(3L, 9L, request, deltas::append) : scoped.chat(3L, 9L, request);
+
+        assertThat(response.getUserMessage().getContent()).isEqualTo(original);
+        assertThat(response.getAssistantMessage().getContent()).isEqualTo(expected);
+        assertThat(response.getSources()).hasSize(1);
+        if (streaming) assertThat(deltas.toString()).isEqualTo(expected);
+        verify(provider).lookup(original, List.of());
+    }
+
+    private static Stream<Arguments> lookupFollowUpCases() {
+        return Stream.of(false, true).flatMap(streaming -> Stream.of(
+                Arguments.of(streaming, WebSearchOutcome.State.COMPLETED, "这次搜索没找到可用的网页资料。"),
+                Arguments.of(streaming, WebSearchOutcome.State.UNAVAILABLE, "本轮网页搜索暂不可用。")));
+    }
+
     @Test
     void sourceOnlyIntentNeverSearchesEvenWithEmptyKnowledgeInAnyMode() {
         for(var profile:List.of(AiModelProfile.STANDARD,AiModelProfile.KIMI,AiModelProfile.GLM))
@@ -232,6 +368,8 @@ class AiMessageWebSearchScopeTest {
 
     private List<WebSearchResult> find(String question, List<KnowledgeSearchResult> localResults,
                                        AiModelProfile profile) {
-        return ReflectionTestUtils.invokeMethod(service, "findWebResults", question, localResults, profile, null);
+        WebSearchOutcome lookup = ReflectionTestUtils.invokeMethod(service, "findWebResults",
+                question, localResults, profile, null, List.of(), null, null);
+        return lookup.sources();
     }
 }

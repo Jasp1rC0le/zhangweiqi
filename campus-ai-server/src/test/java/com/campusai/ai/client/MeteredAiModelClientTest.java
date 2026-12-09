@@ -10,6 +10,18 @@ import static org.mockito.Mockito.*;
 import static org.assertj.core.api.Assertions.*;
 
 class MeteredAiModelClientTest {
+    @Test void confirmedBalanceDenialMarksTheDurableTicket() {
+        var guard=mock(AiSpendGuard.class);
+        var raw=mock(AiModelClient.class);
+        var ticket=new AiSpendGuard.Ticket("glm-balance");
+        when(guard.reserve(anyString(),anyString(),anyList(),anyInt())).thenReturn(ticket);
+        when(raw.chat(anyList(),any())).thenThrow(new OpenAiCompatibleClient.BalanceDenied());
+        var client=new MeteredAiModelClient(raw,guard,"glm","glm-test",100,"test-key");
+        assertThatThrownBy(()->client.chat(List.of(),AiModelProfile.GLM))
+                .isInstanceOf(OpenAiCompatibleClient.BalanceDenied.class);
+        verify(guard).balanceDenied(ticket);
+        verify(guard,never()).failed(ticket);
+    }
     @Test void streamingSuccessSettlesAndPartialFailureKeepsAttempt() {
         var guard = mock(AiSpendGuard.class); var raw = mock(AiModelClient.class);
         var first = new AiSpendGuard.Ticket("stream-ok"); var second = new AiSpendGuard.Ticket("stream-partial");

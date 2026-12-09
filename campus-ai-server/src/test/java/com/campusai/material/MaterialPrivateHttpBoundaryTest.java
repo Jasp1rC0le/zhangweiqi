@@ -1,6 +1,5 @@
 package com.campusai.material;
 
-import com.campusai.canteen.CanteenService;
 import com.campusai.exception.GlobalExceptionHandler;
 import com.campusai.mapper.*;
 import com.campusai.security.*;
@@ -62,11 +61,14 @@ class MaterialPrivateHttpBoundaryTest {
         db.update("UPDATE users SET password_hash='synthetic-authentication-hash'");
         db.execute("CREATE TABLE auth_sessions(id CHAR(36) PRIMARY KEY,user_id BIGINT,refresh_hash CHAR(64),expires_at TIMESTAMP,revoked_at TIMESTAMP,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         db.execute("CREATE TABLE knowledge_submissions(id BIGINT AUTO_INCREMENT PRIMARY KEY,school_id BIGINT,user_id BIGINT,question VARCHAR(1000),content CLOB,source_url VARCHAR(1000),status VARCHAR(20),review_note VARCHAR(500),reviewed_by BIGINT,reviewed_at TIMESTAMP,knowledge_document_id BIGINT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-        db.execute("CREATE TABLE teaching_classes(id VARCHAR(36),school_id BIGINT,name VARCHAR(100))");db.execute("CREATE TABLE teaching_students(id VARCHAR(36),school_id BIGINT,class_id VARCHAR(36),user_id BIGINT,student_number VARCHAR(40))");db.update("INSERT INTO teaching_classes VALUES('class-a',1,'合成班')");db.update("INSERT INTO teaching_students VALUES('student-a',1,'class-a',1,'SYNTHETIC-001')");
+        db.execute("CREATE TABLE teaching_classes(id VARCHAR(36),school_id BIGINT,name VARCHAR(100),college VARCHAR(100))");
+        db.execute("CREATE TABLE teaching_students(id VARCHAR(36),school_id BIGINT,class_id VARCHAR(36),user_id BIGINT,student_number VARCHAR(40),name VARCHAR(100))");
+        db.update("INSERT INTO teaching_classes VALUES('class-a',1,'合成班','合成学院')");
+        db.update("INSERT INTO teaching_students VALUES('student-a',1,'class-a',1,'SYNTHETIC-001','合成姓名')");
         String schema=new ClassPathResource("schema.sql").getContentAsString(StandardCharsets.UTF_8);
         String part=schema.substring(schema.indexOf("CREATE TABLE IF NOT EXISTS student_course_schedule_versions"),schema.indexOf("CREATE TABLE IF NOT EXISTS student_projects"));
         for(String sql:part.split(";"))if(!sql.isBlank())db.execute(sql);
-        mvc=MockMvcBuilders.standaloneSetup(new MaterialCommandController(commands,submissions,new CanteenService(db),mock(ContactMessageService.class)),new PersonalScheduleEditingController(schedules,edits,commands,json),new PrivateMaterialController(originals),new OwnStudentIdentityController(db,commands,teaching))
+        mvc=MockMvcBuilders.standaloneSetup(new MaterialCommandController(commands,submissions),new PersonalScheduleEditingController(schedules,edits,commands,json),new PrivateMaterialController(originals),new OwnStudentIdentityController(db,commands,teaching))
             .setControllerAdvice(new GlobalExceptionHandler()).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
         tokens.clear();for(long id:List.of(1L,2L))tokens.put(id,sessions.issue(users.findById(id)).accessToken());
     }
@@ -81,7 +83,7 @@ class MaterialPrivateHttpBoundaryTest {
         mvc.perform(post("/api/material-actions/knowledge").header("Authorization",auth(1)).contentType("application/json").content(body)).andExpect(status().isOk()).andExpect(content().json(first));
         assertThat(db.queryForObject("SELECT COUNT(*) FROM knowledge_submissions",Integer.class)).isEqualTo(1);
         mvc.perform(get("/api/material-actions/requests/"+key+"?userId=1").header("Authorization",auth(2))).andExpect(status().isNotFound());
-        mvc.perform(post("/api/material-actions/merchant").header("Authorization",auth(1)).contentType("application/json").content(json.writeValueAsString(Map.of("requestId",UUID.randomUUID().toString(),"payload",Map.of("canteenId",1,"name","合成商家"))))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/material-actions/merchant").header("Authorization",auth(1)).contentType("application/json").content(json.writeValueAsString(Map.of("requestId",UUID.randomUUID().toString(),"payload",Map.of("canteenId",1,"name","合成商家"))))).andExpect(status().isNotFound());
     }
     @Test void personalChangesRejectFractionalPeriodsUnknownIdentityAndStaleVersions() throws Exception {
         var input=new CourseScheduleService.Input(0,"合成学期",LocalDate.of(2026,9,7),7,List.of(new CourseScheduleService.Course("合成网络",1,null,null,List.of(1),"A",1,2)));
@@ -111,7 +113,10 @@ class MaterialPrivateHttpBoundaryTest {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM private_material_files WHERE owner_id=2",Integer.class)).isEqualTo(1);
     }
     @Test void ownStudentNumberUsesTheBoundSessionNotARequestedUserOrName() throws Exception {
-        mvc.perform(get("/api/account/student-identity?userId=2&name=other").header("Authorization",auth(1))).andExpect(status().isOk()).andExpect(jsonPath("$.studentNumber").value("SYNTHETIC-001"));
+        mvc.perform(get("/api/account/student-identity?userId=2&name=other").header("Authorization",auth(1)))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(jsonPath("$.studentNumber").value("SYNTHETIC-001"))
+                .andExpect(jsonPath("$.name").value("合成姓名")).andExpect(jsonPath("$.college").value("合成学院"));
         mvc.perform(get("/api/account/student-identity?userId=1").header("Authorization",auth(2))).andExpect(status().isOk()).andExpect(jsonPath("$.bound").value(false)).andExpect(jsonPath("$.studentNumber").doesNotExist());
         mvc.perform(get("/api/account/student-identity")).andExpect(status().isUnauthorized());
     }

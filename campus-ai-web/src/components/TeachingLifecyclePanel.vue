@@ -51,16 +51,16 @@ watch(()=>props.owner,()=>{epoch++;controller?.abort();busy.value=false;members.
 onBeforeUnmount(()=>{disposed=true;epoch++;controller?.abort();members.value=[];status.value=null})
 </script>
 <template>
-  <details class="lifecycle-panel"><summary>{{ allowRestore?'转班、离校与复学':'转班与离校' }}</summary>
-    <p>只由本校管理员操作。先选人、读取当前状态，再核对变更；历史考勤不随当前班级改写。</p>
+  <details class="lifecycle-panel"><summary>学籍变更</summary>
+    <p>管理员核验后办理，历史考勤保留。</p>
     <TeachingScopePicker v-model="source" :owner="owner" label="查找学生当前行政班" :disabled="blocked || !!reason.trim()" :refresh="refresh" />
     <button type="button" :disabled="blocked || !source || !!reason.trim()" @click="loadMembers">读取本班名单</button>
-    <label v-if="members.length">选择学生<select v-model="selected" :disabled="blocked || !!reason.trim()"><option value="">请选择</option><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }} · {{ m.studentNumber }}</option></select></label>
+    <label v-if="members.length">选择学生<SelectField v-model="selected" :disabled="blocked || !!reason.trim()"><option value="">请选择</option><option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }} · {{ m.studentNumber }}</option></SelectField></label>
     <button v-if="selected" type="button" :disabled="blocked || !!reason.trim()" @click="readStatus">读取当前学籍状态</button>
     <p v-if="error" class="failure" role="alert">{{ error }}</p><p v-if="notice && !reason.trim() && !target" class="success" role="status">{{ notice }}</p>
     <form v-if="status" @submit.prevent="submit">
       <h3>{{ status.name }}</h3><p>{{ status.studentNumber }} · {{ status.college }} · {{ status.className }}<br />{{ status.status==='LEFT'?'已离校':'在校' }} · 状态版本 {{ status.revision }}</p>
-      <template v-if="status.status==='ACTIVE' || allowRestore"><label v-if="status.status==='ACTIVE'">变更类型<select v-model="action" :disabled="blocked"><option value="TRANSFER">转班</option><option value="LEAVE">离校</option></select></label>
+      <template v-if="status.status==='ACTIVE' || allowRestore"><label v-if="status.status==='ACTIVE'">变更类型<SelectField v-model="action" :disabled="blocked"><option value="TRANSFER">转班 / 转专业后调整班级</option><option value="LEAVE">离校</option></SelectField></label>
       <p v-else class="restore-hint">复学只接回所选行政班未来整班课。原选修需到“调整已建课程名单”另行核对，不自动恢复，也不补造离校期间考勤。</p>
       <TeachingScopePicker v-if="action!=='LEAVE'" v-model="target" :owner="owner" :label="action==='RESTORE'?'复学行政班':'转入行政班'" :disabled="blocked" :refresh="refresh" />
       <label>核验原因<textarea v-model="reason" rows="2" maxlength="300" :disabled="blocked" required placeholder="填写已核对的学籍变动依据" /></label>

@@ -35,22 +35,15 @@ public class JwtInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        String path = normalizedPath(request);
         // Calendar apps cannot send a browser bearer header. This one exact route uses its
         // own signed, revocable, read-only grant; the controller validates it before any data.
         if (("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
-                && request.getRequestURI() != null
-                && request.getRequestURI().matches("/api/calendar-feed/[a-f0-9]{64}\\.[A-Za-z0-9_-]{43}/calendar\\.ics")) return true;
-
-        // 已发布商家的照片不含账户数据；允许浏览器图片元素直接加载。
-        if ("GET".equalsIgnoreCase(request.getMethod())
-                && request.getRequestURI() != null
-                && request.getRequestURI().matches("/api/canteens/merchants/[0-9]+/(?:photo|photos/[0-9]+)")) {
-            return true;
-        }
+                && path.matches("/api/calendar-feed/[a-f0-9]{64}\\.[A-Za-z0-9_-]{43}/calendar\\.ics")) return true;
 
         // 用户注册接口公开，不需要登录
         if ("POST".equalsIgnoreCase(request.getMethod())
-                && "/api/users".equals(request.getRequestURI())) {
+                && ("/api/users".equals(path) || "/api/users/registration".equals(path))) {
             return true;
         }
 
@@ -58,7 +51,7 @@ public class JwtInterceptor implements HandlerInterceptor {
         // Trust only our server-created, exact-request proof; still enforce revocation.
         if(request.getDispatcherType()==jakarta.servlet.DispatcherType.ASYNC) {
             if(!(request.getAttribute(VERIFIED) instanceof Verified verified)
-                    || !verified.method().equals(request.getMethod()) || !verified.path().equals(request.getRequestURI()))
+                    || !verified.method().equals(request.getMethod()) || !verified.path().equals(path))
                 throw new UnauthorizedException("异步请求缺少已核验身份");
             boolean active;
             try {active=sessions.active(verified.session(),verified.user(),verified.role());}
@@ -74,7 +67,7 @@ public class JwtInterceptor implements HandlerInterceptor {
 
         // 站外访客也可以直接提交联系与反馈，不强制登录
         if ("POST".equalsIgnoreCase(request.getMethod())
-                && "/api/contact-messages".equals(request.getRequestURI())
+                && "/api/contact-messages".equals(path)
                 && request.getHeader("Authorization") == null) {
             return true;
         }
@@ -101,7 +94,7 @@ public class JwtInterceptor implements HandlerInterceptor {
                 throw new UnauthorizedException("登录会话已失效，请重新登录");
             }
             // 不依赖隐藏入口或某个控制器恰好记得检查权限。
-            if (request.getRequestURI() != null && request.getRequestURI().startsWith("/api/admin/")
+            if (path.startsWith("/api/admin/")
                     && !"ADMIN".equals(currentUserRole)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要管理员权限");
             }
@@ -114,7 +107,7 @@ public class JwtInterceptor implements HandlerInterceptor {
             request.setAttribute("currentUsername", currentUsername);
             request.setAttribute("currentUserRole", currentUserRole);
             request.setAttribute("currentSessionId", claims.get("sid", String.class));
-            request.setAttribute(VERIFIED,new Verified(request.getMethod(),request.getRequestURI(),currentUserId,currentUserRole,
+            request.setAttribute(VERIFIED,new Verified(request.getMethod(),path,currentUserId,currentUserRole,
                     claims.get("sid",String.class),currentUsername));
 
             return true;
@@ -123,5 +116,13 @@ public class JwtInterceptor implements HandlerInterceptor {
         } catch (JwtException | IllegalArgumentException exception) {
             throw new UnauthorizedException("登录令牌无效");
         }
+    }
+
+    private static String normalizedPath(HttpServletRequest request) {
+        String raw = request.getRequestURI();
+        if (raw == null) return "";
+        String ctx = request.getContextPath();
+        String sub = (ctx != null && !ctx.isEmpty() && raw.startsWith(ctx)) ? raw.substring(ctx.length()) : raw;
+        return sub.replaceAll(";[^/]*", "");
     }
 }

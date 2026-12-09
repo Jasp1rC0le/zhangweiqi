@@ -25,3 +25,6 @@ export const downloadPrivateMaterial = async (info, signal) => {
     throw new Error('原件下载校验失败，没有保存不完整文件。')
   return response.data
 }
+
+export const deletePrivateMaterial = (id, signal) =>
+  http.delete(`/api/private-materials/${encodeURIComponent(id)}`, { signal })

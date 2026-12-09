@@ -41,9 +41,10 @@ class WebsiteStatisticsServiceTest {
         db.update("INSERT INTO campus_wall_likes VALUES(2,'one','2026-11-01 12:00:00'),(1,'foreign','2026-11-01 12:00:00')");
         db.update("INSERT INTO student_projects VALUES(1,'2026-11-01 12:00:00')");
         var data=service.read(1L,7);
-        assertThat(data.totalAccounts()).isEqualTo(2);assertThat(data.newAccounts()).isEqualTo(1);assertThat(data.participatingAccounts()).isEqualTo(2);
-        assertThat(participants(data,"QUESTION")).isEqualTo(1);assertThat(participants(data,"CANTEEN")).isEqualTo(2);
-        assertThat(participants(data,"TIMETABLE")).isEqualTo(1);assertThat(participants(data,"WALL")).isEqualTo(1);assertThat(participants(data,"PROJECT")).isEqualTo(1);
+        assertThat(data.totalAccounts()).isEqualTo(2);assertThat(data.newAccounts()).isEqualTo(1);assertThat(data.participatingAccounts()).isEqualTo(1);
+        assertThat(data.features()).extracting(WebsiteStatisticsService.Feature::code)
+                .containsExactly("QUESTION","TIMETABLE","PROJECT");
+        assertThat(data.features()).allSatisfy(feature -> assertThat(feature.participants()).isEqualTo(1));
         assertThat(data.daily()).hasSize(7);assertThat(data.from()).isEqualTo(LocalDate.of(2026,10,26));assertThat(data.to()).isEqualTo(LocalDate.of(2026,11,1));
         assertThat(data.daily().stream().mapToLong(WebsiteStatisticsService.Day::newAccounts).sum()).isEqualTo(data.newAccounts());
     }

@@ -1,0 +1,8 @@
+/* Shared light direction. Shadows add volume without changing task geometry. */
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace){--assistant-shadow:var(--shadow-surface)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) .workspace-pane{box-shadow:var(--shadow-surface)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) :is(.compose-button,.primary-navigation .nav-item.active){box-shadow:var(--shadow-button)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) :is(.hero-cta,.work-button,.calendar-import-primary,.nickname-form>button,.form-submit){box-shadow:var(--shadow-button)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) :is(.work-button,.calendar-import-primary,.nickname-form>button,.form-submit):active:not(:disabled){box-shadow:var(--shadow-button-pressed)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) .canteen-page .merchant-card{box-shadow:var(--shadow-surface)}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) .message-row.user .message-content>p{box-shadow:var(--shadow-field)}

@@ -26,6 +26,7 @@ class CalendarLinkServiceTest {
         jwt=new JwtService(Base64.getEncoder().encodeToString("synthetic-calendar-root-for-tests-1234567890".getBytes(StandardCharsets.UTF_8)),3600000);
         service=new CalendarLinkService(db,source,new ScheduleFileWriter(new ObjectMapper()),jwt,"https://campthink.cn",clock);
         when(source.read(anyLong(),any())).thenAnswer(call->snapshot(call.getArgument(1),"合成课程",false,false));
+        when(source.personalCalendarRange(anyLong(),any())).thenAnswer(call->new ScheduleExportSource.CalendarRange(call.getArgument(1),((LocalDate)call.getArgument(1)).plusDays(27)));
     }
     ScheduleExportSource.Snapshot snapshot(ScheduleExportSource.Filter filter,String name,boolean unknown,boolean cancelled){
         var row=new ScheduleExportSource.Row("private-test-row",LocalDate.of(2026,11,2),name,"合成教室","private-teacher","private-group",unknown?null:"08:00",unknown?null:"09:00","第1节",List.of("PERSONAL"),cancelled);
@@ -87,6 +88,13 @@ class CalendarLinkServiceTest {
         for(int lead:List.of(-1,0,6,60))assertThrows(ResponseStatusException.class,()->service.enable(1,lead));
         for(String url:List.of("http://campthink.cn","https://user:secret@campthink.cn","https://campthink.cn?x=1","javascript:alert(1)"))
             assertThrows(IllegalArgumentException.class,()->new CalendarLinkService(db,source,new ScheduleFileWriter(new ObjectMapper()),jwt,url,clock));
+    }
+    @Test void completeSavedRangeIncludesDecemberAndCrossYearInsteadOfStoppingAfterTwentyEightDays()throws Exception{
+        var from=LocalDate.of(2026,11,2);var to=LocalDate.of(2027,1,1);
+        doReturn(new ScheduleExportSource.CalendarRange(from,to)).when(source).personalCalendarRange(eq(1L),any());
+        when(source.read(eq(1L),any())).thenAnswer(call->{var filter=(ScheduleExportSource.Filter)call.getArgument(1);assertEquals(from,filter.from());assertEquals(to,filter.to());var rows=new ArrayList<ScheduleExportSource.Row>();for(var date:List.of(LocalDate.of(2026,12,2),LocalDate.of(2026,12,30),to))rows.add(new ScheduleExportSource.Row(date.toString(),date,"合成完整课表","D-109","","","08:30","10:05","",List.of("PERSONAL"),false));return new ScheduleExportSource.Snapshot(filter,"本人完整课表",rows,List.of());});
+        assertEquals(to,service.status(1).to());var link=service.enable(1,30);assertEquals(3,link.count());String body=read(link);
+        assertEquals(3,body.split("BEGIN:VEVENT",-1).length-1);assertEquals(3,body.split("TRIGGER:-PT30M",-1).length-1);assertTrue(body.contains("DTSTART:20261202T003000Z"));assertTrue(body.contains("DTSTART:20270101T003000Z"));
     }
     @Test void aSessionRevokedWhileWaitingForTheUserLockCannotIssueReadOrRevokeGrants(){
         assertThrows(ResponseStatusException.class,()->service.enable(1,10,()->false));

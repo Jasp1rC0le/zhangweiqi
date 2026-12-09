@@ -1,5 +1,6 @@
 package com.campusai.teaching;
 
+import com.campusai.database.UnionTextProjection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -110,7 +111,10 @@ public class TeachingAdministrativeAuditService {
                 }
                 default -> throw error(400,"管理记录类型无效");
             }
-            branches.add("SELECT '"+kind+"' AS kind,"+select+",h.actor_id,"+actorName+" AS actor_name,h.recorded_at,"+snapshot+" AS snapshot_json,"+originalCourse+" AS original_course_id,"+originalClass+" AS original_class_id,"+replacementCourse+" AS replacement_course_id,CASE WHEN "+invalid+" THEN 1 ELSE 0 END AS invalid_target FROM "+from+" LEFT JOIN users actor ON actor.id=h.actor_id AND actor.school_id=h.school_id WHERE h.school_id=? AND h.recorded_at>=? AND h.recorded_at<?");
+            String branch="SELECT '"+kind+"' AS kind,"+select+",h.actor_id,"+actorName+" AS actor_name,h.recorded_at,"+snapshot+" AS snapshot_json,"+originalCourse+" AS original_course_id,"+originalClass+" AS original_class_id,"+replacementCourse+" AS replacement_course_id,CASE WHEN "+invalid+" THEN 1 ELSE 0 END AS invalid_target FROM "+from+" LEFT JOIN users actor ON actor.id=h.actor_id AND actor.school_id=h.school_id WHERE h.school_id=? AND h.recorded_at>=? AND h.recorded_at<?";
+            branches.add(UnionTextProjection.select(db,branch,
+                    List.of("kind","event_id","subject_id","target","context","action","before_value","after_value","reason","revision","affected_lessons","history_note","actor_id","actor_name","recorded_at","snapshot_json","original_course_id","original_class_id","replacement_course_id","invalid_target"),
+                    Set.of("kind","event_id","subject_id","target","context","action","before_value","after_value","reason","history_note","actor_name","snapshot_json","original_course_id","original_class_id","replacement_course_id")));
             args.add(p.school());args.add(Timestamp.from(filter.from().atStartOfDay(TeachingService.ZONE).toInstant()));args.add(Timestamp.from(filter.to().plusDays(1).atStartOfDay(TeachingService.ZONE).toInstant()));
         }
         String sql=" FROM ("+String.join(" UNION ALL ",branches)+") operation_rows WHERE 1=1";

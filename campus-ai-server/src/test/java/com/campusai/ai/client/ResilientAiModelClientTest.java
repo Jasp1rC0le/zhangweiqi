@@ -2,6 +2,7 @@ package com.campusai.ai.client;
 
 import com.campusai.ai.model.AiModelProfile;
 import com.campusai.ai.model.AiModelResult;
+import com.campusai.exception.AiModelBusyException;
 import com.campusai.exception.AiModelException;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClientException;
@@ -18,6 +19,29 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class ResilientAiModelClientTest {
+    @Test
+    @org.junit.jupiter.api.Timeout(15)
+    void sixteenConcurrentCallsRemainBoundedAndCapacityReturnsAfterCompletion() throws Exception {
+        var started = new java.util.concurrent.CountDownLatch(16);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(16);
+        var bounded = new ResilientAiModelClient(deepSeek, kimi, glm, 16, Duration.ofSeconds(30));
+        when(deepSeek.chat(anyList(), eq(AiModelProfile.STANDARD))).thenAnswer(invocation -> {
+            started.countDown();
+            if (!release.await(8, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("test provider timeout");
+            return new AiModelResult("deepseek", "synthetic", "完成", 1, 1, 2);
+        });
+        try {
+            var calls = new java.util.ArrayList<java.util.concurrent.Future<AiModelResult>>();
+            for (int i = 0; i < 16; i++) calls.add(executor.submit(() -> bounded.chat(List.of(), AiModelProfile.STANDARD)));
+            assertThat(started.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> bounded.chat(List.of(), AiModelProfile.STANDARD))
+                    .isInstanceOf(AiModelBusyException.class).hasMessageContaining("429");
+            release.countDown();
+            for (var call : calls) assertThat(call.get(3, java.util.concurrent.TimeUnit.SECONDS).content()).isEqualTo("完成");
+            assertThat(bounded.chat(List.of(), AiModelProfile.STANDARD).content()).isEqualTo("完成");
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
     private final AiModelClient deepSeek = mock(AiModelClient.class);
     private final AiModelClient kimi = mock(AiModelClient.class);
     private final AiModelClient glm = mock(AiModelClient.class);

@@ -5,7 +5,7 @@
 ## 已核查证据与保留结果
 
 - 已读取 `src/styles/campthink.css`、`src/styles/workspace-shell.css`，抽查 `App.vue`、`ChatView.vue`、`AdminView.vue`、`StudyView.vue`、`InstrumentView.vue` 和 `InstrumentLibrary.vue`；路径均相对 `campus-ai-web/`。
-- 已查看最终 `wall`、`instruments`、`study`、`admin` 的 desktop/mobile 共 8 张截图（1440×1000 / 390×844）。截图目录：`[local evidence retained privately]`；该目录的 `results.json` 记录 18 个截图场景、`errors: []`。临时截图是本地开发预览证据，不是生产数据或发布证明。
+- 已查看最终 `wall`、`instruments`、`study`、`admin` 的 desktop/mobile 共 8 张截图（1440×1000 / 390×844）。截图目录：`/var/folders/wq/9g3k68xx7_b2mfd3tzfx5d8m0000gn/T/campthink-workspace-yQGIUj`；该目录的 `results.json` 记录 18 个截图场景、`errors: []`。临时截图是本地开发预览证据，不是生产数据或发布证明。
 - 本交接阶段只新增此文件，没有修改代码、首页、登录页、品牌资产或已有文档。项目根与前端根均没有 `DESIGN.md` 或 `.impeccable/design.json`；保持缺失状态，没有补造、替换或迁移全局设计系统。
 - 上下文 launcher 曾被权限拒绝，未重试、绕过或执行 detector；因此没有 detector 通过结论。本次通过直接阅读源码与既有截图完成文档核对。
 - 独立 reviewer 的最终结论由主任务交接：后台嵌入、跨页滚动、仪器保存的就地反馈三项为 `resolved`，`ship` 仅适用于这三项，不扩展为全站、真实数据库、模型质量或生产上线许可。

@@ -133,14 +133,17 @@ def search(query, as_of, scope="campus", archive=False):
         if scope == "campus":
             answer_rows = con.execute(r"""SELECT * FROM knowledge_cards
               WHERE (question||' '||keywords||' '||answer) LIKE ? ESCAPE '\'
-              AND checked_at<=? AND review_after>=? AND (valid_through IS NULL OR valid_through>=?)
-              ORDER BY id""", (term,as_of,as_of,as_of)).fetchall()
+              AND checked_at<=? AND (valid_through IS NULL OR valid_through>=?)
+              ORDER BY id""", (term,as_of,as_of)).fetchall()
         evidence_rows = con.execute(r"""SELECT id,title,url,scope,evidence,status,summary,limitation
           FROM sources WHERE scope=? AND (title||' '||summary||' '||limitation) LIKE ? ESCAPE '\'
           ORDER BY id""", (scope,term)).fetchall() if archive else []
         answers = []
         for row in answer_rows:
             item = dict(row)
+            item["reviewStatus"] = "DUE" if row["review_after"] < as_of else "CURRENT"
+            item["businessStatus"] = "ACTIVE"
+            item["reviewNotice"] = "已到复核日期；时效敏感问题需重新核读，不代表学校制度失效" if item["reviewStatus"] == "DUE" else ""
             item["sources"] = [dict(s) for s in con.execute("""SELECT s.id,s.url FROM sources s
               JOIN card_sources cs ON s.id=cs.source_id WHERE cs.card_id=?""", (row["id"],))]
             answers.append(item)
@@ -173,23 +176,37 @@ def export(school_id, as_of):
         if c["validThrough"] and today > date.fromisoformat(c["validThrough"]):
             continue
         refs = [sources[s] for s in c["sourceIds"]]
-        last_usable = min(date.fromisoformat(c["reviewAfter"]), date.fromisoformat(c["validThrough"] or c["reviewAfter"]))
-        expiry = datetime.combine(last_usable+timedelta(days=1),time()).isoformat()
+        # A date-only stated end includes that entire day. Editorial review never sets expiry.
+        expiry = datetime.combine(date.fromisoformat(c["validThrough"])+timedelta(days=1),time()).isoformat() if c["validThrough"] else None
+        reviewed = datetime.combine(date.fromisoformat(pack["checkedAt"]),time()).isoformat()
+        review_after = datetime.combine(date.fromisoformat(c["reviewAfter"])+timedelta(days=1),time()).isoformat()
+        review_note = f"离线研究包核读日期 {pack['checkedAt']}；证据方式：" + "；".join(
+            f"{s.get('evidence', '未标注')}，{s.get('limitation') or '范围见正文'}" for s in refs)
+        if len(review_note) > 1000:
+            raise ValueError("review evidence exceeds 1000 characters; prepare a concise reviewed note")
         content = f"问题：{c['question']}\n{c['answer']}\n适用边界：{c['boundary']}\n核验日期：{pack['checkedAt']}\n" \
                   f"复核日期：{c['reviewAfter']}（本站复核安排，非学校官方有效期）\n来源：" + \
                   "；".join(s["url"] for s in refs)
         # Backend rejects two published documents from one source URL. Merge cards from that page;
-        # the earliest review/expiry wins so no merged section silently outlives its own limit.
+        # Each dimension keeps its own earliest boundary; no review deadline becomes official expiry.
         if refs[0]["url"] in by_source:
             existing = by_source[refs[0]["url"]]
             existing["content"] += "\n\n" + content
-            existing["expiresAt"] = min(existing["expiresAt"],expiry)
+            expiries = [value for value in (existing["expiresAt"], expiry) if value is not None]
+            existing["expiresAt"] = min(expiries) if expiries else None
+            existing["reviewAfter"] = min(existing["reviewAfter"], review_after)
+            if review_note not in existing["reviewNote"]:
+                combined_note = existing["reviewNote"] + "；" + review_note
+                if len(combined_note) > 1000:
+                    raise ValueError("merged review evidence exceeds 1000 characters")
+                existing["reviewNote"] = combined_note
             existing["title"] = refs[0]["title"] + "公开事实问答"
             continue
         by_source[refs[0]["url"]] = {"schoolId":school_id, "title":c["question"], "category":c["category"],
             "sourceDepartment":"天津中德应用技术大学公开官网", "sourceUrl":refs[0]["url"],
             "publishedAt":f"{refs[0]['publishedAt']}T00:00:00" if refs[0]["publishedAt"] else None,
-            "expiresAt":expiry, "content":content}
+            "expiresAt":expiry, "reviewedAt":reviewed, "reviewAfter":review_after,
+            "reviewNote":review_note, "content":content}
     result = list(by_source.values())
     # Shape is accepted by the existing batch-import endpoint; caller must still authenticate as admin.
     if len(result) > 20:
@@ -221,6 +238,32 @@ def export_admissions(school_id, as_of):
     return result
 
 
+def review_audit(as_of):
+    """Read-only distinction between a review deadline and a stated business end date.
+
+    Does not extend legacy expiresAt or claim that an unreviewed policy is current.
+    """
+    today = date.fromisoformat(as_of)
+    register, pack = load_and_validate()
+    sources = {source['id']: source for source in register['sources']}
+    rows = []
+    for card in pack['cards']:
+        valid_through = card.get('validThrough')
+        ended = valid_through is not None and today > date.fromisoformat(valid_through)
+        review_due = today > date.fromisoformat(card['reviewAfter'])
+        rows.append({'id': card['id'], 'question': card['question'],
+                     'reviewDue': review_due, 'reviewAfter': card['reviewAfter'],
+                     'validThrough': valid_through,
+                     'businessWindow': 'ENDED' if ended else 'WITHIN_STATED_WINDOW' if valid_through else 'NO_EXPLICIT_END',
+                     'nextAction': 'archive_ended_window' if ended else 'verify_original_before_republication' if review_due else 'no_action',
+                     'sourceUrls': [sources[s]['url'] for s in card['sourceIds']]})
+    return {'asOf': as_of, 'productionVerified': False, 'productionWritten': False,
+            'autoExtendAllowed': False, 'reviewDue': sum(row['reviewDue'] for row in rows),
+            'businessWindowEnded': sum(row['businessWindow'] == 'ENDED' for row in rows),
+            'notice': '复核到期不代表学校制度废止；未复核不宣称仍然有效，不自动延长线上资料。',
+            'cards': rows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -236,6 +279,8 @@ def main():
     a = sub.add_parser('export-admissions', help='招生历史资料管理员审阅预览，不发布')
     a.add_argument('--school-id', type=int, required=True)
     a.add_argument('--as-of', default=date.today().isoformat())
+    audit = sub.add_parser('review-audit', help='只读列出待复核资料，区分业务期限，不写库')
+    audit.add_argument('--as-of', default=date.today().isoformat())
     args = parser.parse_args()
     if args.command == "build":
         result = build()
@@ -243,6 +288,8 @@ def main():
         result = search(args.query,args.as_of,args.scope,args.archive)
     elif args.command == 'export-admissions':
         result = export_admissions(args.school_id, args.as_of)
+    elif args.command == 'review-audit':
+        result = review_audit(args.as_of)
     else:
         result = export(args.school_id,args.as_of)
     print(json.dumps(result,ensure_ascii=False,indent=2))

@@ -1,9 +1,14 @@
 package com.campusai.material;
 
+import com.campusai.database.DatabaseTables;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -18,6 +23,8 @@ import java.util.*;
 
 @Service
 public class PrivateMaterialService {
+    private static final Logger log = LoggerFactory.getLogger(PrivateMaterialService.class);
+    private static final String FILE_ID = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
     static final long MAX_FILE=10L*1024*1024, USER_BYTES=100L*1024*1024, TOTAL_BYTES=2L*1024*1024*1024;
     private final JdbcTemplate jdbc; private final MaterialCommandService auth; private final Path root;
     public PrivateMaterialService(JdbcTemplate jdbc,MaterialCommandService auth,@Value("${app.materials.storage-dir:.local/private-materials}") String folder){
@@ -97,6 +104,50 @@ public class PrivateMaterialService {
         if(!path.getParent().equals(root)||Files.isSymbolicLink(path)||!Files.isRegularFile(path)||Files.size(path)!=info.bytes())throw error(503,"原件文件缺失或损坏，请联系管理员恢复；不返回不完整文件");
         try(InputStream in=Files.newInputStream(path)){var digest=sha();byte[] buffer=new byte[32768];int n;while((n=in.read(buffer))!=-1)digest.update(buffer,0,n);if(!HexFormat.of().formatHex(digest.digest()).equals(info.sha256()))throw error(503,"原件校验失败，请联系管理员恢复");}
         return new Download(info,path);
+    }
+    public void lockForAccountDeletion() {
+        if (available()) jdbc.queryForObject("SELECT id FROM private_material_quota WHERE id=1 FOR UPDATE", Integer.class);
+    }
+
+    public void queueAccountDeletion(long owner) {
+        if (!available()) return;
+        jdbc.update("INSERT INTO private_material_deletions(id)"
+                + " SELECT id FROM private_material_files WHERE owner_id=?", owner);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, timeout = 15)
+    public void delete(long owner, String id) {
+        if (id == null || !id.matches(FILE_ID)) throw error(400, "原件编号无效");
+        ready();
+        lockForAccountDeletion();
+        jdbc.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, owner);
+        var actor = auth.actor(owner, false);
+        if (jdbc.update("DELETE FROM private_material_files WHERE id=? AND owner_id=? AND school_id=?",
+                id, owner, actor.schoolId()) != 1) throw error(404, "没有这份本人原件");
+        jdbc.update("INSERT INTO private_material_deletions(id) VALUES(?)", id);
+    }
+
+    @Scheduled(initialDelayString = "${app.materials.cleanup-delay-ms:30000}",
+               fixedDelayString = "${app.materials.cleanup-delay-ms:30000}")
+    public void cleanDeletedOriginals() {
+        if (!DatabaseTables.exists(jdbc, "private_material_deletions")) return;
+        var ids = jdbc.queryForList("SELECT id FROM private_material_deletions"
+                + " WHERE next_attempt_at<=CURRENT_TIMESTAMP ORDER BY next_attempt_at,id LIMIT 100", String.class);
+        for (String id : ids) {
+            try {
+                if (!id.matches(FILE_ID) || Files.isSymbolicLink(root)
+                        || jdbc.queryForObject("SELECT COUNT(*) FROM private_material_files WHERE id=?", Integer.class, id) != 0) {
+                    throw new IOException("Unsafe private original cleanup target");
+                }
+                Files.deleteIfExists(root.resolve(id + ".bin"));
+                jdbc.update("DELETE FROM private_material_deletions WHERE id=?", id);
+            } catch (IOException | SecurityException failure) {
+                // Retry later and continue processing the rest of the queue.
+                jdbc.update("UPDATE private_material_deletions SET next_attempt_at=? WHERE id=?",
+                        java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(300)), id);
+                log.warn("event=private_original_cleanup_retry");
+            }
+        }
     }
     private static MessageDigest sha(){try{return MessageDigest.getInstance("SHA-256");}catch(NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
     private static ResponseStatusException error(int code,String msg){return new ResponseStatusException(HttpStatus.valueOf(code),msg);}

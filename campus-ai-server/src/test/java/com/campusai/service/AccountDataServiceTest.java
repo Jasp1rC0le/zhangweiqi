@@ -14,7 +14,7 @@ class AccountDataServiceTest {
         var user = new User(); user.setId(7L); user.setUsername("person"); user.setRole("STUDENT"); user.setStatus(1);
         user.setPasswordHash("never-export-this");
         when(users.findById(7L)).thenReturn(user);
-        var result = new AccountDataService(jdbc, users, mock(PasswordEncoder.class)).export(7L);
+        var result = new AccountDataService(jdbc, users, mock(PasswordEncoder.class), mock(com.campusai.material.PrivateMaterialService.class)).export(7L);
         assertThat(result).containsKeys("timetable", "courseSchedule", "projects", "projectVersions", "canteenRatings", "canteenReviews", "campusWallEntries", "campusWallLikes", "campusWallReports");
         assertThat(result.toString()).doesNotContain("never-export-this");
         mockingDetails(jdbc).getInvocations().forEach(call -> {

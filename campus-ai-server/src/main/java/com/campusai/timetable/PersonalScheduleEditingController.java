@@ -2,13 +2,28 @@ package com.campusai.timetable;
 import com.campusai.material.MaterialCommandService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.*;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import org.springframework.beans.factory.annotation.Value;
 
 @RestController @RequestMapping("/api/timetable/personal-editing")
 public class PersonalScheduleEditingController {
     private final CourseScheduleService schedules;private final PersonalScheduleEditingService editing;private final MaterialCommandService commands;private final tools.jackson.databind.ObjectMapper json;
     public PersonalScheduleEditingController(CourseScheduleService schedules,PersonalScheduleEditingService editing,MaterialCommandService commands,tools.jackson.databind.ObjectMapper json){this.schedules=schedules;this.editing=editing;this.commands=commands;this.json=json;}
     public record Request(String requestId,PersonalScheduleEditingService.Edit payload){}
-    @GetMapping public ResponseEntity<?> state(@RequestAttribute("currentUserId") Long user){commands.actor(user,false);return ok(java.util.Map.of("historyEnabled",schedules.historyAvailable()&&commands.available(),"terms",schedules.terms(user)));}
+    @Value("${app.timetable.bell-school-id:1}") private long bellSchool = 1;
+    @GetMapping public ResponseEntity<?> state(@RequestAttribute("currentUserId") Long user,
+            @RequestParam(required=false) LocalDate date, @RequestParam(required=false) String origins) {
+        var actor = commands.actor(user,false);
+        var terms = schedules.terms(user);
+        boolean hasHistory = schedules.historyAvailable();
+        var result = new LinkedHashMap<String,Object>();
+        result.put("historyEnabled",hasHistory && commands.available());
+        result.put("terms",terms);
+        if (date != null || origins != null)
+            result.put("matches",PersonalCourseOrigin.resolve(user,date,origins,terms,hasHistory,actor.schoolId()==bellSchool));
+        return ok(result);
+    }
     @GetMapping("/history") public ResponseEntity<?> history(@RequestAttribute("currentUserId") Long user,@RequestParam(defaultValue="0") int page){commands.actor(user,false);return ok(editing.history(user,page));}
     @GetMapping("/history/{revision}") public ResponseEntity<?> revision(@RequestAttribute("currentUserId") Long user,@PathVariable int revision){commands.actor(user,false);return ok(editing.revision(user,revision));}
     @GetMapping("/requests/{id}") public ResponseEntity<?> receipt(@RequestAttribute("currentUserId") Long user,@PathVariable String id){

@@ -35,6 +35,16 @@ test('rapid switching retargets from current paint and late completion cannot re
   stopContentMotion(f.element);assert.equal(f.effects[1].cancelled,1)
 })
 
+test('route clarity animates to a sharp image and rapid switches keep the current blur', () => {
+  const f = fixture()
+  animateContentChange(f.element, {}, { blur: 2 })
+  assert.deepEqual(f.calls[0].frames.map(frame => frame.filter), ['blur(2px)', 'blur(0px)'])
+  const environment = { getComputedStyle: () => ({ opacity: '.91', transform: 'none', filter: 'blur(0.4px)' }) }
+  animateContentChange(f.element, environment, { blur: 2 })
+  assert.equal(f.calls[1].frames[0].filter, 'blur(0.4px)')
+  assert.equal(f.effects[0].cancelled, 1)
+})
+
 test('reduced motion and missing browser effects keep the real content available', () => {
   const f=fixture();animateContentChange(f.element,{})
   assert.equal(animateContentChange(f.element,{matchMedia:()=>({matches:true})}),null)

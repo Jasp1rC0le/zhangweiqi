@@ -4,7 +4,7 @@ import { quotaPresentation } from '../src/utils/quotaPresentation.js'
 
 test('administrator entitlement renders unlimited instead of null or a fake large limit', () => {
   const presentation = quotaPresentation({ unit: 'tokens', unlimited: true, limit: null, remaining: null, used: 63000 })
-  assert.equal(presentation.label, '管理员测试不限额')
+  assert.equal(presentation.label, '当前账号不限额')
   assert.match(presentation.hint, /63,000/)
   assert.match(presentation.hint, /全站费用保护/)
 })

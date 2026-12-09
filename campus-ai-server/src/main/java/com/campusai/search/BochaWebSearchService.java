@@ -1,6 +1,8 @@
 package com.campusai.search;
 
 import com.campusai.search.model.WebSearchResult;
+import com.campusai.search.WebSearchOutcome.State;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,8 +19,9 @@ import java.util.Locale;
 import java.util.HashSet;
 
 @Service
-public class BochaWebSearchService implements WebSearchService {
+public class BochaWebSearchService implements WebSearchService.WithOutcome {
 
+    private static final int OFFICIAL_CANDIDATES = 8;
     private static final Logger log = LoggerFactory.getLogger(
             BochaWebSearchService.class
     );
@@ -66,11 +69,13 @@ public class BochaWebSearchService implements WebSearchService {
     }
 
     @Override
-    public List<WebSearchResult> search(String query) {
-        if (!enabled || apiKey.isBlank() || query == null || query.isBlank()) {
-            return List.of();
+    public WebSearchOutcome lookup(String query, List<String> allowedDomains) {
+        if (query == null || query.isBlank()) return WebSearchOutcome.notRun();
+        if (!isAvailable()) {
+            return new WebSearchOutcome(State.UNAVAILABLE, List.of());
         }
 
+        int count = allowedDomains.isEmpty() ? maxResults : Math.max(maxResults, OFFICIAL_CANDIDATES);
         try {
             BochaResponse response = restClient.post()
                     .uri("/v1/web-search")
@@ -79,7 +84,8 @@ public class BochaWebSearchService implements WebSearchService {
                             query.trim(),
                             "noLimit",
                             true,
-                            maxResults
+                            count,
+                            String.join("|", allowedDomains)
                     ))
                     .retrieve()
                     .body(BochaResponse.class);
@@ -92,11 +98,11 @@ public class BochaWebSearchService implements WebSearchService {
                     ? null
                     : response.data().webPages();
             if (pages == null || pages.value() == null) {
-                return List.of();
+                return new WebSearchOutcome(State.UNAVAILABLE, List.of());
             }
 
             var seen = new HashSet<String>();
-            return pages.value().stream().limit(50)
+            var sources = pages.value().stream().limit(50)
                     .filter(result -> result != null
                             && result.name() != null
                             && result.url() != null)
@@ -109,17 +115,23 @@ public class BochaWebSearchService implements WebSearchService {
                     .filter(result -> !result.title().isBlank()
                             && !result.url().isBlank()
                             && !result.content().isBlank() && safeLink(result.url()) && seen.add(result.url()))
-                    .limit(maxResults)
+                    .limit(count)
                     .toList();
+            return new WebSearchOutcome(State.COMPLETED, sources);
         } catch (RuntimeException exception) {
             log.warn("网页搜索失败，保留本地资料；错误类型：{}", exception.getClass().getSimpleName());
-            return List.of();
+            return new WebSearchOutcome(State.UNAVAILABLE, List.of());
         }
     }
 
     @Override
     public boolean isAvailable() {
         return enabled && !apiKey.isBlank();
+    }
+
+    @Override
+    public boolean permitsOfficialReads() {
+        return enabled;
     }
 
     private String selectSummary(BochaItem result) {
@@ -146,7 +158,8 @@ public class BochaWebSearchService implements WebSearchService {
             String query,
             String freshness,
             boolean summary,
-            int count
+            int count,
+            @JsonInclude(JsonInclude.Include.NON_EMPTY) String include
     ) {
     }
 

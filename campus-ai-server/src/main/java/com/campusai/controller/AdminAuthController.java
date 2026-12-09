@@ -7,7 +7,6 @@ import com.campusai.exception.InvalidCredentialsException;
 import com.campusai.security.JwtService;
 import com.campusai.security.AuthSessionService;
 import com.campusai.security.AuthCookieFactory;
-import com.campusai.security.LoginThrottle;
 import jakarta.servlet.http.HttpServletRequest;
 import com.campusai.service.AuthService;
 import com.campusai.user.entity.User;
@@ -28,26 +27,22 @@ public class AdminAuthController {
     private final JwtService jwtService;
     private final AuthSessionService sessions;
     private final AuthCookieFactory cookies;
-    private final LoginThrottle throttle;
 
     public AdminAuthController(AuthService authService, JwtService jwtService,
-            AuthSessionService sessions, AuthCookieFactory cookies, LoginThrottle throttle) {
+            AuthSessionService sessions, AuthCookieFactory cookies) {
         this.authService = authService;
         this.jwtService = jwtService;
         this.sessions = sessions;
         this.cookies = cookies;
-        this.throttle = throttle;
     }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest) {
-        throttle.check(request.getUsername(), servletRequest);
-        User user = authService.login(request);
-        if (!"ADMIN".equals(user.getRole()) || user.getStatus() == null || user.getStatus() != 1) {
+        User user = authService.login(request, servletRequest, true);
+        if (!"ADMIN".equals(user.getRole()) || !Integer.valueOf(1).equals(user.getStatus())) {
             throw new InvalidCredentialsException("管理员账号或密码错误");
         }
-        throttle.succeeded(request.getUsername());
         return issued(sessions.issue(user));
     }
 

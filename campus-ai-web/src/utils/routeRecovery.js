@@ -2,7 +2,7 @@ import { shallowRef } from 'vue'
 
 export const routeLoadFailure = shallowRef(null)
 const handledErrors = new WeakSet()
-const HOME = '/login?reauth=1'
+const HOME = '/'
 export function isAssetLoadFailure(error) {
   return /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|loading (?:css )?chunk.*failed|unable to preload css/i.test(String(error?.message || ''))
 }

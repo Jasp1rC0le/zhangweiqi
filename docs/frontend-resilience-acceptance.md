@@ -15,7 +15,7 @@
 
 验证：`node design/landing-motion-check.mjs` 新增 16 项检查全部通过；既有会话/表单 14 项、内容流程 10 项、工作区 18 个检查点再次通过，合计 58 个浏览器检查点，页面运行时异常为空。76 项 Node 单元测试、定向 ESLint、生产构建和 `git diff --check` 通过。
 
-截图及脚本证据：`campus-ai-web/design/landing-motion-check.mjs` 每次输出临时目录、截图和 `results.json`。本轮完整结果位于 `[local evidence retained privately]`，目录为临时验收产物，不作为部署依赖。
+截图及脚本证据：`campus-ai-web/design/landing-motion-check.mjs` 每次输出临时目录、截图和 `results.json`。本轮完整结果位于 `/var/folders/wq/9g3k68xx7_b2mfd3tzfx5d8m0000gn/T/campthink-landing-motion-z4JavM`，目录为临时验收产物，不作为部署依赖。
 
 边界：使用 Chrome 隔离会话与模拟 API，检查 1440×960、1280×720、390×844 视口并核对截图；未向真实账户写入、未上线、未做真实 iPhone/Safari 或生产 Cookie 登录验收。动效验证不代表真实设备帧率保证。正式运营主体、线上 HTTPS、恢复演练等原有发布门槛没有因此完成。
 

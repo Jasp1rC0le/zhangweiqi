@@ -250,11 +250,11 @@ async function changeStatus(kind, item) {
         <p class="career-note">岗位关联企业，只有所属企业已发布且岗位未过期，才能发布岗位。</p>
         <form ref="jobForm" class="career-form" @submit.prevent="submitJob">
           <h3>{{ jobId ? '编辑岗位' : '添加岗位' }}</h3>
-          <label>所属企业<select v-model="job.employerId" :disabled="locked" required><option value="">请选择企业</option><option v-for="item in employers" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+          <label>所属企业<SelectField v-model="job.employerId" :disabled="locked" required><option value="">请选择企业</option><option v-for="item in employers" :key="item.id" :value="item.id">{{ item.name }}</option></SelectField></label>
           <label>岗位名称<input v-model="job.title" :disabled="locked" maxlength="200" required /></label>
           <div class="career-form-row"><label>用工类型<input v-model="job.employmentType" :disabled="locked" maxlength="50" placeholder="实习 / 校招" /></label><label>工作地点<input v-model="job.location" :disabled="locked" maxlength="200" /></label></div>
           <label>招聘原始链接<input v-model="job.sourceUrl" :disabled="locked" type="url" maxlength="1000" /></label>
-          <div class="career-form-row"><label>发布时间<input v-model="job.postedAt" :disabled="locked" type="datetime-local" /></label><label>截止时间<input v-model="job.expiresAt" :disabled="locked" type="datetime-local" /></label></div>
+          <div class="career-form-row"><label>发布时间<DateTimeField v-model="job.postedAt" :disabled="locked"   /></label><label>截止时间<DateTimeField v-model="job.expiresAt" :disabled="locked"   /></label></div>
           <label>岗位说明<textarea v-model="job.description" :disabled="locked" maxlength="10000" rows="5" required></textarea></label>
           <div class="career-actions"><button v-if="jobId || jobDirty" type="button" :disabled="locked" @click="cancelJob">{{ jobId ? '取消编辑岗位' : '清空岗位填写' }}</button><button type="submit" :disabled="writeLocked">保存草稿</button></div>
         </form>

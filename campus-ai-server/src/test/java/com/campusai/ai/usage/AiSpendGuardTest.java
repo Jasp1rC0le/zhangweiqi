@@ -94,6 +94,17 @@ class AiSpendGuardTest {
         assertThat(guard.overview().today().failed()).isEqualTo(1);
     }
 
+    @Test void exactProviderBalanceDenialKeepsAccountingAndRemainsVisibleAsFailure() {
+        var ticket=guard.reserve("deepseek","deepseek-flash",INPUT,1000);
+        var held=guard.overview().today().occupiedCny();
+        guard.balanceDenied(ticket);
+        guard.balanceDenied(ticket);
+        assertThat(jdbc.queryForObject("SELECT state FROM ai_provider_attempts WHERE id=?",
+                String.class,ticket.id())).isEqualTo("BALANCE_DENIED");
+        assertThat(guard.overview().today().failed()).isEqualTo(1);
+        assertThat(guard.overview().today().occupiedCny()).isEqualByComparingTo(held);
+    }
+
     @Test void dailyRejectionRollsBackMonthlyDebitAndLedger() {
         assertThatThrownBy(() -> guard.reserve("deepseek", "deepseek-flash", INPUT, 7000)).hasMessageContaining("429");
         assertThat(guard.overview().month().attempts()).isZero();

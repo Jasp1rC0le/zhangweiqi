@@ -20,18 +20,17 @@ test('phone task titles use one scalable Medium role without changing desktop de
   assert.match(css.split('@media')[0], /font-size: 34px;[\s\S]*?font-weight: 600;/)
   assert.deepEqual(values(rules.find(rule => rule.selector.endsWith('.cockpit-heading h2'))), { 'font-size': '1.25rem', 'font-weight': '500' })
 })
-test('all empty chat modes share the phone role while existing body and controls keep their size', () => {
+test('the chat greeting can scale with user text size and does not add animated typography', () => {
   const { descriptor } = parse(read('src/components/ChatStart.vue'))
-  const standard = mobileRules(descriptor.styles[0].content).find(rule => rule.selector.includes('.chat-start-title'))
+  const start = descriptor.styles[0].content
   const other = mobileRules(read('src/styles/chat-refinement.css')).find(rule => rule.selector.includes('.welcome h1'))
-  for (const rule of [standard, other]) {
-    assert.equal(values(rule)['font-size'], '1.25rem'); assert.equal(values(rule)['font-weight'], '500')
-    assert.equal(values(rule)['line-height'], '1.35')
-  }
-  const heights = [...descriptor.styles[0].content.matchAll(/min-height:\s*(\d+)px/g)].map(match => Number(match[1]))
-  assert.ok(heights.length && heights.every(height => height >= 44), 'compact icon entries retain touch-sized targets')
+  assert.equal(values(other)['font-size'], '1.25rem')
+  assert.equal(values(other)['font-weight'], '500')
+  assert.equal(values(other)['line-height'], '1.35')
+  assert.match(start, /font-size: clamp\(1\.5rem, 2\.4vw, 1\.875rem\)/)
+  assert.match(start, /text-wrap: balance/)
+  assert.doesNotMatch(start, /text-size-adjust|zoom:|transition:|animation:/)
   assert.doesNotMatch(descriptor.scriptSetup.content, /setTimeout|fetch\(|localStorage|requestAnimationFrame/)
-  assert.match(descriptor.styles[0].content.split('@media')[0], /font-size: 22px; font-weight: 500;/)
 })
 test('phone typography is scoped, does not lock text size or add animation and font payloads', () => {
   for (const path of ['src/styles/workspace-refinement.css', 'src/styles/chat-refinement.css']) {

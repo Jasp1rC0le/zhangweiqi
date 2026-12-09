@@ -1,43 +1,49 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import http, { getUserAccessToken, setUserAccessToken, withUserAuthLock, publishUserSessionChange, userSessionEnded } from '@/api/http'
+import http, { getUserAccessToken, setUserAccessToken, withUserAuthLock, publishUserSessionChange, userSessionEnded, userSessionGeneration } from '@/api/http'
 import { PRIVACY_POLICY_VERSION } from '@/utils/privacyPolicy'
 import { sessionDraftRecovery } from '@/utils/sessionDraftRecovery.js'
+import { chatReplyCheckpoint } from '@/utils/chatReplyCheckpoint.js'
+import {staffTemporarySetup} from '@/utils/staffTemporaryLogin'
+import { clearCheckInReadback, restoreCheckInReadback, takeCheckInReauthentication } from '@/utils/checkInReadback.js'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(getUserAccessToken())
   const user = ref(null)
   watch(userSessionEnded, ended => {
-    if (ended) { token.value = ''; user.value = null }
+    if (ended) { chatReplyCheckpoint.clear(); token.value = ''; user.value = null }
   }, {flush:'sync'})
 
   const isLoggedIn = computed(() => Boolean(token.value))
 
-  async function login(username, password) {
+  async function login(username, password, identifierType = 'USERNAME', { recoverCheckIn = false } = {}) {
     return withUserAuthLock(async () => {
-      const response = await http.post('/api/auth/login', { username, password })
+      const response = await http.post('/api/auth/login', { username, password, ...(identifierType === 'USERNAME' ? {} : { identifierType }) })
+      const setup=staffTemporarySetup(response,username)
+      if(setup){clearLocalSession();return{...setup,sessionGeneration:userSessionGeneration.value}}
       if (typeof response.data?.token !== 'string' || !response.data.token) {
         throw new Error('登录响应异常，请稍后重试')
       }
+      const pending = recoverCheckIn ? takeCheckInReauthentication(response.data.user) : null
+      if (!recoverCheckIn) clearCheckInReadback()
+      chatReplyCheckpoint.clear()
       setUserAccessToken(response.data.token, response.data.user)
       token.value = response.data.token
       user.value = response.data.user
       sessionDraftRecovery.bind(response.data.user)
       publishUserSessionChange()
+      restoreCheckInReadback(user.value, pending)
       sessionDraftRecovery.rebindRevision()
+      return { teachingAccess: response.data.teachingAccess }
     })
   }
 
-  async function register(username, nickname, password, schoolId, privacyAccepted, teachingIdentity = 'STUDENT') {
-    const response = await http.post('/api/users', {
-      username,
-      nickname,
-      password,
-      schoolId,
-      teachingIdentity,
-      privacyAccepted,
-      policyVersion: PRIVACY_POLICY_VERSION,
-    })
+  async function register(account, academic, recoveryEmail) {
+    const response = await http.post('/api/users/registration', {
+      account: { ...account, policyVersion: PRIVACY_POLICY_VERSION },
+      academic,
+      recoveryEmail,
+    }, { timeout: 45_000 })
 
     return response.data
   }
@@ -52,6 +58,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clearLocalSession() {
+    clearCheckInReadback()
+    chatReplyCheckpoint.clear()
     sessionDraftRecovery.reset()
     token.value = ''
     user.value = null

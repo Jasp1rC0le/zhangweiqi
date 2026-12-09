@@ -34,7 +34,8 @@ class PrivateMaterialMysqlQuotaTest {
             String schemaSql=new org.springframework.core.io.ClassPathResource("schema.sql").getContentAsString(StandardCharsets.UTF_8);
             String part=schemaSql.substring(schemaSql.indexOf("CREATE TABLE IF NOT EXISTS private_material_quota"),schemaSql.indexOf("CREATE TABLE IF NOT EXISTS student_projects"));
             for(String sql:part.split(";"))if(!sql.isBlank())db.execute(sql);
-            Path folder=Files.createTempDirectory(Path.of("../.local/runtime"),"private-material-quota-native-");
+            Path runtime=Files.createDirectories(Path.of("../.local/runtime"));
+            Path folder=Files.createTempDirectory(runtime,"private-material-quota-native-");
             var authBarrier=new java.util.concurrent.atomic.AtomicReference<CountDownLatch>();
             var commands=new MaterialCommandService(db,new ObjectMapper()){
                 @Override public Actor actor(Long owner,boolean admin){
@@ -88,7 +89,9 @@ class PrivateMaterialMysqlQuotaTest {
             result.put("priorLargeOriginals","quota-only metadata, not physical files");
             result.put("syntheticActualFiles",folder.toAbsolutePath().normalize().toString());
             result.put("correctnessRuntimeMillis",(System.nanoTime()-started)/1000000);
-            Files.writeString(Path.of("../.local/runtime/late-acceptance-2026-10-20/private-material-quota-mysql.json"),new ObjectMapper().writeValueAsString(result));
+            Path output=runtime.resolve("late-acceptance-2026-10-20/private-material-quota-mysql.json");
+            Files.createDirectories(output.getParent());
+            Files.writeString(output,new ObjectMapper().writeValueAsString(result));
             System.out.println("PRIVATE_MATERIAL_QUOTA_MYSQL "+new ObjectMapper().writeValueAsString(result));
         }
     }

@@ -16,8 +16,9 @@ spring:
 
 app:
   ai:
-    daily-token-limit: ${AI_DAILY_TOKEN_LIMIT:20000}
-    max-concurrent: ${AI_MAX_CONCURRENT:4}
+    # 0 keeps usage accounting but removes the per-account daily allowance.
+    daily-token-limit: ${AI_DAILY_TOKEN_LIMIT:0}
+    max-concurrent: ${AI_MAX_CONCURRENT:16}
     budget:
       enabled: true
   web-search:

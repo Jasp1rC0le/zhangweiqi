@@ -50,7 +50,7 @@ test('compact composer keeps multiline input and accessible keyboard guidance', 
   assert.ok(view.includes('@compositionstart="composerComposing = true"'))
   assert.ok(view.includes('@keydown.enter.exact="handleComposerEnter"'))
   assert.ok(view.includes('aria-label="停止接收回答"'))
-  assert.ok(view.includes("placeholder: '随时问我'"))
+  assert.ok(view.includes("placeholder: '问课表、查考勤、办请假'"))
   assert.ok(css.includes('.message-row.assistant .message-role'))
 })
 test('return-to-latest anchors above the entire composer instead of a fixed screen offset', () => {

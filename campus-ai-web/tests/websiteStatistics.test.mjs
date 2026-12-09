@@ -16,10 +16,10 @@ test('current-school saved-record counts keep their grain and discard unrelated 
   const body = payload(); body.privatePayload = 'must not be rendered'
   const data = checkedWebsiteStatistics(body, 7)
   assert.equal(data.participatingAccounts, 3)
-  assert.equal(data.features.reduce((sum, row) => sum + row.participants, 0), 6)
-  assert.deepEqual(data.features.map(row => row.code), ['QUESTION', 'CANTEEN', 'WALL', 'PROJECT', 'TIMETABLE'])
+  assert.equal(data.features.reduce((sum, row) => sum + row.participants, 0), 3)
+  assert.deepEqual(data.features.map(row => row.code), ['QUESTION', 'PROJECT', 'TIMETABLE'])
   assert.equal(data.privatePayload, undefined)
-  assert.equal(data.features.find(row => row.code === 'CANTEEN').path, '/canteens')
+  assert.equal(data.features.find(row => row.code === 'QUESTION').path, '/chat')
 })
 test('incomplete unknown negative or incomparable measurements fail instead of becoming zero', () => {
   for (const change of [

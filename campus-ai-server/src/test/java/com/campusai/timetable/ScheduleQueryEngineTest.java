@@ -15,6 +15,36 @@ class ScheduleQueryEngineTest {
                 start==null?"第9—10节（钟点待配置）":start+"—"+end,List.of("PERSONAL"),List.of(),false,false,false,null,null);
     }
     List<UnifiedTimetableService.Entry> rows() { return List.of(entry(0,"上午课程","08:30","09:15"),entry(0,"下一门","10:20","11:55"),entry(0,"下午课程","14:00","15:35"),entry(1,"明天课程","08:30","11:55")); }
+    private UnifiedTimetableService.Entry segment(String id, String start, String end,
+                                                   int first, int last, String room) {
+        return new UnifiedTimetableService.Entry(id, id, today, 4, "微处理器原理与应用", room,
+                "合成教师", "合成行政班", start, end, first, last, start + "—" + end,
+                List.of("TEACHING"), List.of(id), false, false, true, null, null);
+    }
+
+    @Test void contiguousSegmentsDescribeOneClassWhilePreservingTheNumberOfPeriods() {
+        var first = segment("first", "08:30", "10:05", 1, 2, "F2-306");
+        var second = segment("second", "10:20", "11:55", 3, 4, "F2-306");
+        var source = List.of(second, first);
+        var result = ScheduleQueryEngine.answer(q("ALL", "ALL", "SUMMARY", null), source, now);
+        assertEquals(1, result.count());
+        assertEquals("查到1次课", result.display().summary());
+        assertEquals("08:30", result.display().entries().get(0).startTime());
+        assertEquals("11:55", result.display().entries().get(0).endTime());
+        assertEquals("second", second.lessonId());
+        assertTrue(second.canMark());
+        assertTrue(ScheduleQueryEngine.answer(q("ALL", "ALL", "PERIODS", null), source, now).answer().contains("4节课（1项安排）"));
+        assertEquals(today.atTime(8, 30),
+                ScheduleQueryEngine.answer(q("ALL", "AT", "LOCATION", today.atTime(10, 20)), source, now).focus());
+    }
+
+    @Test void differentRoomsAndLongBreaksRemainSeparateClasses() {
+        var first = segment("first", "08:30", "10:05", 1, 2, "F2-306");
+        for (var second : List.of(segment("different-room", "10:20", "11:55", 3, 4, "F2-307"),
+                segment("long-break", "10:45", "12:20", 3, 4, "F2-306"))) {
+            assertEquals(2, ScheduleQueryEngine.answer(q("ALL", "ALL", "SUMMARY", null), List.of(first, second), now).count());
+        }
+    }
     ScheduleQueryEngine.Query q(String period,String selection,String detail,LocalDateTime anchor) {
         return ScheduleQueryEngine.parse(today,today.plusDays(6),period,selection,detail,anchor);
     }
@@ -180,7 +210,8 @@ class ScheduleQueryEngineTest {
         var empty=mapper.valueToTree(ScheduleQueryEngine.answer(q("ALL","ALL","SUMMARY",null),List.of(),now)).get("display");
         assertNotNull(empty);assertEquals("EMPTY",empty.get("state").asText());assertTrue(empty.get("entries").isEmpty());
         var uncertain=mapper.valueToTree(ScheduleQueryEngine.answer(q("ALL","NEXT","SUMMARY",null),List.of(entry(0,"钟点缺失",null,null)),now)).get("display");
-        assertEquals("UNRESOLVED",uncertain.get("state").asText());assertTrue(uncertain.get("summary").asText().contains("钟点"));
+        assertEquals("UNRESOLVED",uncertain.get("state").asText());
+        assertTrue(uncertain.get("summary").asText().contains("还没填时间"));
         var free=mapper.valueToTree(ScheduleQueryEngine.answer(q("ALL","ALL","FREE",null),rows(),now)).get("display");
         assertEquals(5,free.get("freeDates").size());
     }

@@ -91,7 +91,7 @@ test('chat action UI compiles and the dispatch path cannot invoke model/history 
   const chat=readFileSync(new URL('../src/views/ChatView.vue',import.meta.url),'utf8'),branch=chat.slice(chat.indexOf('if(action){'),chat.indexOf('// Personal schedule answers'))
   assert.doesNotMatch(branch,/sendMessageStream|ensureConversation|createKnowledgeSubmission/);assert.match(branch,/localAction:true/)
   assert.match(chat,/onBeforeRouteUpdate/);assert.match(chat,/!message.localAction/)
-  assert.match(chat,/\['ATTENDANCE','TEACHING_COURSE','TEACHING_LESSON_CHANGE'\]\.includes\(message.action.kind\)\?'\/teaching'/);assert.match(chat,/查看教学配置/)
+  assert.match(chat,/\['ATTENDANCE','TEACHING_COURSE','TEACHING_LESSON_CHANGE'\]\.includes\(message.action.kind\)\?'\/zhongde-attendance(?:\?admin=1)?'/);assert.match(chat,/查看教学配置/)
   const panel=readFileSync(new URL('../src/components/ChatActionPanel.vue',import.meta.url),'utf8')
   assert.doesNotMatch(panel,/localStorage|sessionStorage|sendMessageStream|Cookie|getUserAccessToken/);assert.match(panel,/不含个人名单、考勤或私人课表/)
 })

@@ -55,6 +55,13 @@ public class CourseScheduleService {
         return saveInternal(userId,input,false,"课表截图自动导入");
     }
     @Transactional
+    public State saveAcademicImported(Long userId,Input input,long expectedSchool,java.util.function.BooleanSupplier session) {
+        if(jdbc.queryForList("SELECT id FROM users WHERE id=? AND school_id=? AND status=1 FOR UPDATE",Long.class,userId,expectedSchool).isEmpty())
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"账号或学校已变化，未同步课表");
+        if(!session.getAsBoolean())throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"登录已变化，未同步课表");
+        return saveInternal(userId,input,false,"本人授权教务同步");
+    }
+    @Transactional
     public State saveReviewed(Long userId, Input input,String reason) {
         if(!historyAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"个人课表历史尚未启用，没有修改");
         if(reason==null||reason.isBlank()||reason.length()>500)throw invalid("请填写500字以内的修改原因");
@@ -69,6 +76,18 @@ public class CourseScheduleService {
         if (input.revision() != (prior == null ? 0 : prior.revision())) throw conflict();
         boolean history=historyAvailable();
         if(history && prior!=null) remember(userId,prior,"BASELINE","首次捕获的已有副本，不追溯或猜测此前修改");
+        if (history && prior != null && input.firstMonday().isBefore(prior.firstMonday())) {
+            // Editing an older term updates personal_schedule_terms + history without demoting the newer active schedule.
+            var versions = jdbc.queryForList("SELECT revision FROM student_course_schedule_versions WHERE user_id=?", Integer.class, userId);
+            int next = Math.max(prior.revision(), versions.isEmpty() ? 0 : versions.get(0)) + 1;
+            if (next > 1000000) throw conflict();
+            if (versions.isEmpty()) jdbc.update("INSERT INTO student_course_schedule_versions(user_id,revision) VALUES(?,?)", userId, next);
+            else jdbc.update("UPDATE student_course_schedule_versions SET revision=? WHERE user_id=?", next, userId);
+            var now = Instant.now();
+            var historical = new Snapshot(next, semester, input.firstMonday(), input.remindDays(), courses, now, now);
+            remember(userId, historical, "SAVE", reason);
+            return get(userId);
+        }
         if (prior != null && prior.semester().equals(semester) && prior.firstMonday().equals(input.firstMonday()) && prior.remindDays() == input.remindDays() && prior.courses().equals(courses)) {
             jdbc.update("UPDATE student_course_schedules SET checked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revision=?", userId, prior.revision());
         } else {
@@ -127,13 +146,19 @@ public class CourseScheduleService {
     /** Rebase explicit saved occurrences onto the requested week, without moving any course. */
     public State forWeek(Long owner,LocalDate monday){
         if(!historyAvailable())return get(owner);
-        var terms=terms(owner);if(terms.isEmpty())return new State(null);
+        return savedWeek(terms(owner), monday);
+    }
+    static Course calendarCourse(Course c) {
+        return new Course(c.name(),c.weekday(),c.startTime(),c.endTime(),List.of(1),c.room(),c.startPeriod(),c.endPeriod(),c.teacher());
+    }
+    static State savedWeek(List<Snapshot> terms, LocalDate monday) {
+        if(terms.isEmpty())return new State(null);
         var courses=new ArrayList<Course>();Instant checked=Instant.MAX,imported=Instant.EPOCH;int revision=0;
         for(var term:terms){
             int week=(int)Math.floorDiv(java.time.temporal.ChronoUnit.DAYS.between(term.firstMonday(),monday),7)+1;
             if(week<1||week>30)continue;
             revision=Math.max(revision,term.revision());if(term.checkedAt().isBefore(checked))checked=term.checkedAt();if(term.importedAt().isAfter(imported))imported=term.importedAt();
-            for(var c:term.courses())if(c.weeks().contains(week))courses.add(new Course(c.name(),c.weekday(),c.startTime(),c.endTime(),List.of(1),c.room(),c.startPeriod(),c.endPeriod(),c.teacher()));
+            for(var c:term.courses())if(c.weeks().contains(week))courses.add(calendarCourse(c));
         }
         if(courses.size()>120)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"同周多学期安排超过120项，请先核对重复学期；没有截断");
         if(checked.equals(Instant.MAX))checked=Instant.EPOCH;

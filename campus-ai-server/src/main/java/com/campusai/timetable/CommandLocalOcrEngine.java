@@ -71,6 +71,21 @@ public class CommandLocalOcrEngine implements LocalOcrEngine,AutoCloseable {
     public List<Line> read(BufferedImage image,long deadline){
         return mac?nativeRead(image,List.of(),deadline).lines():tesseractAnchors(image,deadline);
     }
+    public List<Line> headerLines(BufferedImage image,int beforeY,long deadline){
+        if(mac||python.isBlank())return List.of();
+        int first=-1,last=-1;
+        for(int y=0;y<Math.min(beforeY,image.getHeight());y++){
+            int colored=0;for(int x=0;x<image.getWidth();x+=3){int v=image.getRGB(x,y),r=(v>>16)&255,g=(v>>8)&255,b=v&255;if(b>r+25&&g>r+15)colored++;}
+            if(colored>image.getWidth()/3.0*.72){if(first<0)first=y;last=y;}
+            else if(first>=0&&y-last>Math.max(3,image.getHeight()*.018))break;
+        }
+        if(first<0||last-first<18)return List.of();
+        int x=(int)(image.getWidth()*.12),width=image.getWidth()-2*x;
+        var region=new Region(x,first,width,last-first+1,true);
+        var result=accurateRegions(image,List.of(region),deadline).get(0);
+        if(!Boolean.TRUE.equals(result.reliable()))return List.of();
+        return result.lines().stream().map(l->new Line(l.text(),l.confidence(),l.x()+region.x(),l.y()+region.y(),l.width(),l.height())).toList();
+    }
     public List<RegionText> regions(BufferedImage image,List<Region> regions,long deadline){
         if(regions.size()>120)throw unavailable();
         if(mac)return nativeRead(image,regions,deadline).regions();

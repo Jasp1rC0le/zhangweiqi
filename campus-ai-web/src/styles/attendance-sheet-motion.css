@@ -1,0 +1,46 @@
+.attendance-action-sheet {
+  opacity: 0;
+  overscroll-behavior: contain;
+}
+.attendance-action-sheet[open]:where(:not([data-closing])) {
+  opacity: 1;
+}
+.attendance-action-sheet::backdrop {
+  background: #211b37;
+  opacity: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.attendance-action-sheet[open]:where(:not([data-closing]))::backdrop { opacity: .38; }
+html:has(.device-review-sheet:modal) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .attendance-action-sheet { translate: 0 16px; }
+  .attendance-action-sheet[open]:where(:not([data-closing])) { translate: none; }
+  @supports (transition-behavior: allow-discrete) {
+    .attendance-action-sheet:where(:not([data-closing])) {
+      transition: opacity 185ms ease, translate 185ms ease-in, display 185ms, overlay 185ms;
+      transition-behavior: allow-discrete;
+    }
+    .attendance-action-sheet[open]:where(:not([data-closing])) {
+      transition-duration: 310ms;
+      transition-timing-function: cubic-bezier(.2,0,0,1);
+    }
+    .attendance-action-sheet:where(:not([data-closing]))::backdrop {
+      transition: opacity 210ms ease, display 210ms, overlay 210ms;
+      transition-behavior: allow-discrete;
+    }
+    @starting-style {
+      .attendance-action-sheet[open]:where(:not([data-closing])) { opacity: 0; translate: 0 16px; }
+      .attendance-action-sheet[open]:where(:not([data-closing]))::backdrop { opacity: 0; }
+    }
+  }
+  @supports not (transition-behavior: allow-discrete) {
+    .attendance-action-sheet[open]:where(:not([data-closing])) { animation: attendance-sheet-in 310ms cubic-bezier(.2,0,0,1) both; }
+    @keyframes attendance-sheet-in {
+      from { opacity: 0; translate: 0 16px; }
+      to { opacity: 1; translate: none; }
+    }
+  }
+  .attendance-action-sheet[open][data-closing] { transition: opacity 185ms ease, translate 185ms ease-in; }
+  .attendance-action-sheet[open][data-closing]::backdrop { transition: opacity 185ms ease; }
+}

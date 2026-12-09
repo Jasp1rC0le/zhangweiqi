@@ -21,16 +21,21 @@ class KnowledgeSourceReadFailureTest {
     @Test void diagnosesWrappedDnsAndTlsWithoutExposingDetailsOrWeakeningTls() {
         for (var row : new Object[][] {
                 {new UnknownHostException("private host"),"官网域名解析失败"},
-                {new SSLHandshakeException("private certificate"),"官网安全连接校验失败，未降低安全校验"},
-                {new ConnectException("private address"),"无法连接官网，请检查来源地址或网络"}}) {
+                {new SSLHandshakeException("private certificate"),"官网安全连接校验失败，未降低安全校验"}}) {
             var failure=KnowledgeImportPreviewService.sourceReadFailure(new IOException("private wrapper",(Exception)row[0]));
             assertThat(failure.getStatusCode().value()).isEqualTo(502);
             assertThat(failure.getReason()).isEqualTo(row[1]).doesNotContain("private");
         }
     }
+    @Test void connectionFailureIsTemporaryWithoutExposingTheAddress() {
+        var failure = KnowledgeImportPreviewService.sourceReadFailure(
+                new IOException("private wrapper", new ConnectException("private address")));
+        assertThat(failure.getStatusCode().value()).isEqualTo(503);
+        assertThat(failure.getReason()).isEqualTo("无法连接官网，请检查来源地址或网络");
+    }
     @Test void unknownTransportFailureHasSafeActionableMessage() {
         var failure=KnowledgeImportPreviewService.sourceReadFailure(new IOException("token=private"));
-        assertThat(failure.getStatusCode().value()).isEqualTo(502);
+        assertThat(failure.getStatusCode().value()).isEqualTo(503);
         assertThat(failure.getReason()).isEqualTo("官网连接中断，未取得完整网页内容");
     }
 }

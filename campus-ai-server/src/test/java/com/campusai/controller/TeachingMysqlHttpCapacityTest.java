@@ -4,6 +4,7 @@ import com.campusai.config.WebConfig;
 import com.campusai.exception.GlobalExceptionHandler;
 import com.campusai.mapper.UserMapper;
 import com.campusai.security.*;
+import com.campusai.teaching.TeacherAttendanceWrite;
 import com.campusai.teaching.TeachingService;
 import com.campusai.timetable.*;
 import com.campusai.user.entity.User;
@@ -17,7 +18,10 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.*;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.*;
 import javax.sql.DataSource;
 import java.net.*;
@@ -34,10 +38,20 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named="RUN_TEACHING_HTTP_MYSQL",matches="true")
 class TeachingMysqlHttpCapacityTest {
     static HikariDataSource syntheticPool;
-    static final Clock SCHOOL_CLOCK=Clock.fixed(Instant.parse("2026-10-17T06:02:00Z"),ZoneOffset.UTC);
+    static final class SchoolClock extends Clock {
+        private final java.util.concurrent.atomic.AtomicReference<Instant> value;
+        private final ZoneId zone;
+        SchoolClock(java.util.concurrent.atomic.AtomicReference<Instant> value,ZoneId zone){this.value=value;this.zone=zone;}
+        @Override public ZoneId getZone(){return zone;}
+        @Override public Clock withZone(ZoneId next){return new SchoolClock(value,next);}
+        @Override public Instant instant(){return value.get();}
+        void at(String instant){value.set(Instant.parse(instant));}
+    }
+    static final SchoolClock SCHOOL_CLOCK=new SchoolClock(new java.util.concurrent.atomic.AtomicReference<>(Instant.parse("2026-10-12T00:35:00Z")),ZoneOffset.UTC);
     @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration @EnableTransactionManagement(proxyTargetClass=true)
     @Import({WebConfig.class,ApiBoundaryFilter.class,JwtInterceptor.class,TeachingRequestGate.class,
-            PublicWriteThrottle.class,LoginThrottle.class,GlobalExceptionHandler.class,TeachingController.class,UnifiedTimetableController.class})
+            PublicWriteThrottle.class,LoginThrottle.class,GlobalExceptionHandler.class,TeacherAttendanceWrite.class,
+            TeachingController.class,UnifiedTimetableController.class})
     static class HttpConfiguration {
         @Bean DataSource dataSource(){return syntheticPool;}
         @Bean ObjectMapper json(){return new ObjectMapper();}
@@ -53,6 +67,20 @@ class TeachingMysqlHttpCapacityTest {
     record Course(String lesson,String student,long teacher,List<TeachingService.Mark> firstPage) {}
     JdbcTemplate db;ObjectMapper json;TeachingService teaching;String base;HttpClient client;
     final Map<Long,String> tokens=new HashMap<>();final List<Course> courses=new ArrayList<>();
+    static java.util.function.LongFunction<String> syntheticSessionIssuer(ConfigurableApplicationContext context, JdbcTemplate db) {
+        var sessions = context.getBean(AuthSessionService.class);
+        var users = context.getBean(UserMapper.class);
+        var transaction = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        String unusableHash = "synthetic-session-only";
+        return id -> transaction.execute(status -> {
+            // Preserve the session service's persisted-credential check and keep the marker private to this transaction.
+            assertEquals(1, db.update("UPDATE users SET password_hash=? WHERE id=? AND username LIKE 'http-demo-%' AND password_hash IS NULL", unusableHash, id));
+            String token = sessions.issue(users.findById(id)).accessToken();
+            assertEquals(1, db.update("UPDATE users SET password_hash=NULL WHERE id=? AND password_hash=?", id, unusableHash));
+            return token;
+        });
+    }
     Reply call(long user,String method,String path,Object body)throws Exception{
         var request=HttpRequest.newBuilder(URI.create(base+path)).timeout(Duration.ofSeconds(12)).header("Origin","http://localhost:5173");
         if(user>0)request.header("Authorization","Bearer "+tokens.get(user));
@@ -101,6 +129,9 @@ class TeachingMysqlHttpCapacityTest {
     List<Map<String,Object>> load()throws Exception{
         List<Map<String,Object>> tiers=new ArrayList<>();
         for(int tier=0;tier<3;tier++){
+            // Each wave targets Monday, Tuesday or Wednesday classes. Keep actual writes
+            // inside that day's lesson instead of expecting ended classes to remain editable.
+            SCHOOL_CLOCK.at("2026-10-"+(12+tier)+"T00:35:00Z");
             int concurrency=new int[]{4,12,24}[tier],round=tier;var workers=Executors.newFixedThreadPool(concurrency);List<Future<Map<String,Object>>> jobs=new ArrayList<>();long began=System.nanoTime();
             try{
                 for(int i=0;i<120;i++){int n=i;jobs.add(workers.submit(()->{
@@ -134,6 +165,7 @@ class TeachingMysqlHttpCapacityTest {
         return tiers;
     }
     @Test void realLoopbackHttpMixedReadWriteAuthRevocationConflictAndRecovery()throws Exception{
+        SCHOOL_CLOCK.at("2026-10-12T00:35:00Z");
         String schema=System.getenv("HTTP_TEST_MYSQL_SCHEMA");assertTrue(schema!=null&&schema.matches("campthink_http_20261017_[a-f0-9]{12}"));int dbPort=Integer.parseInt(System.getenv("HTTP_TEST_MYSQL_PORT"));assertTrue(dbPort>=1024&&dbPort<=65535);
         var config=new HikariConfig();config.setJdbcUrl("jdbc:mysql://127.0.0.1:"+dbPort+"/"+schema+"?serverTimezone=Asia/Shanghai&characterEncoding=utf8&rewriteBatchedStatements=true&connectTimeout=2000&socketTimeout=6000");config.setUsername(System.getenv("HTTP_TEST_MYSQL_USER"));config.setPassword(System.getenv("HTTP_TEST_MYSQL_PASSWORD"));config.setMaximumPoolSize(8);config.setMinimumIdle(2);config.setConnectionTimeout(2000);config.setValidationTimeout(1000);config.setPoolName("task-http-synthetic-only");
         syntheticPool=new HikariDataSource(config);db=new JdbcTemplate(syntheticPool);db.setQueryTimeout(3);var app=new SpringApplication(HttpConfiguration.class);app.setDefaultProperties(Map.of("server.address","127.0.0.1","server.port","0","spring.sql.init.mode","never","spring.main.banner-mode","off","server.tomcat.threads.max","64","server.tomcat.max-connections","256","spring.threads.virtual.enabled","false","app.jobs.enabled","false"));
@@ -141,10 +173,15 @@ class TeachingMysqlHttpCapacityTest {
         try{
             tables();
             context=app.run("--server.address=127.0.0.1","--server.port=0","--spring.sql.init.mode=never","--spring.jdbc.template.query-timeout=3s","--spring.main.banner-mode=off","--server.tomcat.threads.max=64","--server.tomcat.max-connections=256","--spring.threads.virtual.enabled=false","--app.jobs.enabled=false","--app.teaching.requests.enabled=true","--app.teaching.requests.max-in-flight=16");base="http://127.0.0.1:"+context.getEnvironment().getProperty("local.server.port");assertFalse(base.endsWith("null"));json=context.getBean(ObjectMapper.class);teaching=context.getBean(TeachingService.class);seed();client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).executor(httpWorkers).version(HttpClient.Version.HTTP_1_1).build();
-            var sessions=context.getBean(AuthSessionService.class);var users=context.getBean(UserMapper.class);for(long id:List.of(1L,2L,3L,4L,5L))tokens.put(id,sessions.issue(users.findById(id)).accessToken());for(long id=20;id<40;id++)tokens.put(id,sessions.issue(users.findById(id)).accessToken());for(long id=100;id<10100;id++)if(id<200||((id-100)%97==0))tokens.put(id,sessions.issue(users.findById(id)).accessToken());
+            var sessions=context.getBean(AuthSessionService.class);
+            var issueToken=syntheticSessionIssuer(context,db);
+            for(long id:List.of(1L,2L,3L,4L,5L))tokens.put(id,issueToken.apply(id));
+            for(long id=20;id<40;id++)tokens.put(id,issueToken.apply(id));
+            for(long id=100;id<10100;id++)if(id<200||((id-100)%97==0))tokens.put(id,issueToken.apply(id));
             // Add exactly the dispersed synthetic readers; no real login token is read or written.
-            for(int n=0;n<120;n++){long id=100+(n*97)%10000;if(!tokens.containsKey(id))tokens.put(id,sessions.issue(users.findById(id)).accessToken());}
-            tokens.put(1000L,sessions.issue(users.findById(1000L)).accessToken());
+            for(int n=0;n<120;n++){long id=100+(n*97)%10000;if(!tokens.containsKey(id))tokens.put(id,issueToken.apply(id));}
+            tokens.put(1000L,issueToken.apply(1000L));
+            assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM users WHERE password_hash IS NOT NULL",Integer.class));
             assertEquals(401,get(0,"/api/teaching/access").code());assertEquals(403,get(100,"/api/teaching/lessons/page?view=TEACHER&from=2026-10-12&to=2026-10-18").code());assertEquals(403,get(5,"/api/teaching/lessons/page?view=TEACHER&from=2026-10-12&to=2026-10-18").code());
             String valid=tokens.get(1000L);try{tokens.put(1000L,valid+"x");assertEquals(401,get(1000,"/api/teaching/access").code());}finally{tokens.put(1000L,valid);}
             var own=get(100,"/api/timetable/unified/page?view=STUDENT&monday=2026-10-12");assertEquals(200,own.code());assertEquals(3,own.body().get("total").asInt());assertTrue(own.body().toString().contains("private-100"));assertFalse(own.body().toString().contains("private-101"));
@@ -156,11 +193,16 @@ class TeachingMysqlHttpCapacityTest {
                 var sample=get(actor,path);System.out.println("HTTP_PREFLIGHT actor="+actor+" status="+sample.code()+" millis="+sample.millis());assertEquals(200,sample.code());
             }
             var tiers=load();
+            SCHOOL_CLOCK.at("2026-10-16T00:35:00Z");
             Course conflict=courses.get(4);var write=new TeachingService.RollCall(0,conflict.firstPage(),"",false);assertEquals(200,call(conflict.teacher(),"PUT","/api/teaching/lessons/"+conflict.lesson()+"/attendance/page?size=25",write).code());assertEquals(409,call(conflict.teacher(),"PUT","/api/teaching/lessons/"+conflict.lesson()+"/attendance/page?size=25",write).code());assertEquals(25,db.queryForObject("SELECT COUNT(*) FROM teaching_attendance_audit WHERE lesson_id=?",Integer.class,conflict.lesson()));
             boolean limited=false;for(int i=0;i<40;i++){var r=get(101,"/api/teaching/access");if(r.code()==429){limited=true;break;}assertEquals(200,r.code());}assertTrue(limited);
             List<Connection> held=new ArrayList<>();int unavailable;try{for(int n=0;n<8;n++)held.add(syntheticPool.getConnection());unavailable=get(102,"/api/teaching/access").code();assertEquals(503,unavailable);}finally{for(var connection:held)connection.close();}assertEquals(200,get(102,"/api/teaching/access").code());
             sessions.revokeAccessToken("Bearer "+tokens.get(103L));assertEquals(401,get(103,"/api/teaching/access").code());assertEquals(200,get(104,"/api/teaching/access").code());
-            var evidence=new LinkedHashMap<String,Object>();evidence.put("environment","real loopback Tomcat HTTP, native synthetic MySQL, actual JWT and auth_sessions lookup");evidence.put("schema",schema);evidence.put("databaseVersion",db.queryForObject("SELECT VERSION()",String.class));evidence.put("schoolSchemaTargeted",false);evidence.put("registeredUsers",db.queryForObject("SELECT COUNT(*) FROM users",Integer.class));evidence.put("students",10000);evidence.put("normalCourses",100);evidence.put("crossCollegeRoster",702);evidence.put("actualPoolMaximum",syntheticPool.getMaximumPoolSize());evidence.put("activeProcessorCount",Runtime.getRuntime().availableProcessors());evidence.put("maxHeapBytes",Runtime.getRuntime().maxMemory());evidence.put("requestGateInFlightLimit",16);evidence.put("mixedHttpTiers",tiers);evidence.put("largeRosterEveryPageDistinct",all.size());evidence.put("secretaryLargeRosterWithinOwnCollege",400);evidence.put("secretary51LessonsThreePages5400ScopedRows",leaderLessons.size()==51);evidence.put("privateAndTeachingOwnWeekTotal",3);evidence.put("staleWrite409NoDuplicateAudit",true);evidence.put("accountBurst429",true);evidence.put("poolExhaustion503AndRecovery",unavailable==503);evidence.put("revokedSession401",true);evidence.put("invalidJwt401",true);evidence.put("studentAndOtherSchoolAuthorizationEnforced",true);evidence.put("acceptedWriteEffectsAndGateRejectedNoEffectsChecked",true);evidence.put("unknownWriteResultsReadBackWithoutAutomaticReplay",true);evidence.put("elapsedMillis",(System.nanoTime()-began)/1000000);evidence.put("notProductionHardwareCertificate",true);evidence.put("notPublicNetworkOrBackupTest",true);Path path=Path.of("../.local/runtime/teaching-mysql-http-2026-10-17.json");Files.writeString(path,json.writeValueAsString(evidence));System.out.println("MYSQL_HTTP_CAPACITY "+json.writeValueAsString(evidence));
+            var evidence=new LinkedHashMap<String,Object>();evidence.put("environment","real loopback Tomcat HTTP, native synthetic MySQL, actual JWT and auth_sessions lookup");evidence.put("schema",schema);evidence.put("databaseVersion",db.queryForObject("SELECT VERSION()",String.class));evidence.put("schoolSchemaTargeted",false);evidence.put("registeredUsers",db.queryForObject("SELECT COUNT(*) FROM users",Integer.class));evidence.put("students",10000);evidence.put("normalCourses",100);evidence.put("crossCollegeRoster",702);evidence.put("actualPoolMaximum",syntheticPool.getMaximumPoolSize());evidence.put("activeProcessorCount",Runtime.getRuntime().availableProcessors());evidence.put("maxHeapBytes",Runtime.getRuntime().maxMemory());evidence.put("requestGateInFlightLimit",16);evidence.put("mixedHttpTiers",tiers);evidence.put("largeRosterEveryPageDistinct",all.size());evidence.put("secretaryLargeRosterWithinOwnCollege",400);evidence.put("secretary51LessonsThreePages5400ScopedRows",leaderLessons.size()==51);evidence.put("privateAndTeachingOwnWeekTotal",3);evidence.put("staleWrite409NoDuplicateAudit",true);evidence.put("accountBurst429",true);evidence.put("poolExhaustion503AndRecovery",unavailable==503);evidence.put("revokedSession401",true);evidence.put("invalidJwt401",true);evidence.put("studentAndOtherSchoolAuthorizationEnforced",true);evidence.put("acceptedWriteEffectsAndGateRejectedNoEffectsChecked",true);evidence.put("unknownWriteResultsReadBackWithoutAutomaticReplay",true);evidence.put("elapsedMillis",(System.nanoTime()-began)/1000000);evidence.put("notProductionHardwareCertificate",true);evidence.put("notPublicNetworkOrBackupTest",true);
+            Path path=Path.of("../.local/runtime/teaching-mysql-http-2026-10-17.json");
+            Files.createDirectories(path.getParent());
+            Files.writeString(path,json.writeValueAsString(evidence));
+            System.out.println("MYSQL_HTTP_CAPACITY "+json.writeValueAsString(evidence));
         }finally{if(context!=null)context.close();syntheticPool.close();httpWorkers.shutdownNow();assertTrue(httpWorkers.awaitTermination(5,TimeUnit.SECONDS));}
     }
 }

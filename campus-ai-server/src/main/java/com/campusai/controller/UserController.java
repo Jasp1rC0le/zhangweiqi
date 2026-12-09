@@ -1,15 +1,12 @@
 package com.campusai.controller;
 
-import com.campusai.dto.CreateUserRequest;
 import com.campusai.dto.UserResponse;
 import com.campusai.service.UserService;
 import com.campusai.user.entity.User;
-import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import java.net.URI;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/users")
@@ -35,19 +32,7 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponse> register(
-            @Valid @RequestBody CreateUserRequest request) {
-
-        User user = userService.register(request);
-
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(user.getId())
-                .toUri();
-
-        return ResponseEntity
-                .created(location)
-                .body(UserResponse.from(user));
+    public void legacyRegistration() {
+        throw new ResponseStatusException(HttpStatus.GONE, "请刷新页面，在学生注册入口完成教务核验");
     }
 }

@@ -1,17 +1,26 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-export function useTimetableClock() {
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+export function useTimetableClock(boundaries) {
   const now = ref(new Date())
-  let timer
-  const update = () => {
+  let timer, mounted = false
+  function update() {
+    if (!mounted) return
+    clearTimeout(timer)
     now.value = new Date()
+    const sampled = now.value.getTime()
+    const upcoming = (boundaries?.() || []).map(Date.parse).filter(time => time > sampled)
+    timer = setTimeout(update,Math.min(60000,...upcoming.map(time => time - sampled)))
   }
+  if (boundaries) watch(boundaries,update)
   onMounted(() => {
-    timer = setInterval(update, 60000)
-    document.addEventListener('visibilitychange', update)
+    mounted = true
+    update()
+    document.addEventListener('visibilitychange',update)
   })
   onBeforeUnmount(() => {
-    clearInterval(timer)
-    document.removeEventListener('visibilitychange', update)
+    mounted = false
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange',update)
   })
   return now
 }

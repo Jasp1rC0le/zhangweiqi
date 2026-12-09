@@ -58,6 +58,10 @@ export function snapshotKnowledgePublication(form, revisionOf, schoolId) {
       publishedAt: form.publishedAt || null,
       effectiveAt: form.effectiveAt || null,
       expiresAt: form.expiresAt || null,
+      reviewedAt: form.reviewedAt || null,
+      reviewAfter: form.reviewAfter || null,
+      reviewNote: form.reviewNote?.trim() || null,
+      expectedRevisionTag: form.expectedRevisionTag || null,
       content: form.content.trim(),
     }),
   })

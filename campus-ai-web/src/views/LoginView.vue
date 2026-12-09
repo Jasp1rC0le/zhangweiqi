@@ -1,35 +1,47 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { loadRouteLocation, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, Close } from '@element-plus/icons-vue'
 import { submitContactMessage } from '@/api/contact'
 import { getSchools } from '@/api/school'
 import { useAuthStore } from '@/stores/auth'
+import {readTeachingAccess} from '@/api/teaching'
+import {teachingLanding} from '@/utils/teachingLanding'
+import {staffSetupDestination} from '@/utils/staffTemporaryLogin'
+import {userSessionGeneration} from '@/api/http'
 import { loginFailureMessage } from '@/utils/loginFeedback'
+import { passwordIssue } from '@/utils/accountCredentials'
 import { createExamplePlayback } from '@/utils/examplePlayback'
 import CampMark from '@/components/CampMark.vue'
-import { IDENTITY_ROLES } from '@/utils/teachingIdentity'
 import LegalNotice from '@/components/LegalNotice.vue'
 import WorkspaceIcon from '@/components/WorkspaceIcon.vue'
 import NavigationIcon from '@/components/NavigationIcon.vue'
-import HomeLifeScene from '@/components/HomeLifeScene.vue'
+import CampusCinemaScene from '@/components/CampusCinemaScene.vue'
 import '@/styles/landing-onboarding.css'
 import '@/styles/landing-polish.css'
 import '@/styles/landing-apple.css'
+import '@/styles/landing-depth.css'
+import '@/styles/landing-cinematic.css'
 import '@/styles/auth-fullscreen.css'
 import { observeVisualViewport } from '@/utils/visualViewport'
+import { checkInLoginReturnUrl } from '@/utils/checkInLink'
+import { nightRollCallDate, nightRollCallUrl } from '@/utils/nightRollCallLink'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
+const continuingNightCheckIn = computed(() => route.query.reauth === '1' && route.query.checkIn === 'night')
+const loginTitle = computed(() => continuingNightCheckIn.value ? '登录后继续晚点名'
+  : route.query.checkIn === '1' ? '登录后继续签到' : '欢迎回来')
 const usernameInput = ref()
-const registerUsernameInput = ref()
+const registrationStudentInput = ref()
 const contactNameInput = ref()
 const loading = ref(false)
 const loginError = ref('')
 const registerLoading = ref(false)
 const schoolsLoading = ref(false)
-const schools = ref([])
+const registrationSchool = ref(null)
 const schoolsError = ref('')
 const loginVisible = ref(false)
 const contactVisible = ref(false)
@@ -49,14 +61,17 @@ function keepAuthInputVisible() {
   if (!loginPresent.value || !window.matchMedia('(max-width: 760px)').matches) return
   const input = document.activeElement
   if (!input?.matches?.('input, textarea') || !input.closest('.auth-fullscreen')) return
-  const box = input.getBoundingClientRect(), body = input.closest('.auth-body')?.getBoundingClientRect()
-  const top = Math.max(body?.top || 0, authViewport.value.top) + 12
-  const bottom = Math.min(body?.bottom || innerHeight, authViewport.value.top + authViewport.value.height) - 12
+  const body = input.closest('.auth-body')
+  if (!body) return
+  const box = input.getBoundingClientRect(), bounds = body.getBoundingClientRect()
+  const top = Math.max(bounds.top, authViewport.value.top) + 12
+  const bottom = Math.min(bounds.bottom, authViewport.value.top + authViewport.value.height) - 12
+  if (bottom <= top) return
   const action = input.closest('.auth-form')?.querySelector('.form-submit')
   const actionBox = action?.getBoundingClientRect()
   const canShowAction = actionBox && actionBox.bottom - box.top <= bottom - top
-  if (box.top < top || box.bottom > bottom) input.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-  else if (canShowAction && actionBox.bottom > bottom) action.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  const delta = box.top < top ? box.top - top : box.bottom > bottom ? box.bottom - bottom : canShowAction && actionBox.bottom > bottom ? actionBox.bottom - bottom : 0
+  if (delta) body.scrollTop += delta
 }
 const destination = ref('/chat')
 const documentHidden = ref(document.hidden)
@@ -82,84 +97,95 @@ watch([loginVisible, authMode, mobileAuth], async ([visible, , phone]) => {
   authFormObserver = new ResizeObserver(measure)
   authFormObserver.observe(formElement)
 })
-const showIntro = ref(true)
-const introReady = ref(false)
-const activePage = ref(0)
-const tallPages = ref([])
-let chapterObserver
+const filmProgress = ref(0)
+const filmHero = ref()
+const filmActive = computed(() => !documentHidden.value && !loginPresent.value && !contactPresent.value)
+const demoRole = ref('teacher')
+const attendanceDemoOpen = ref(false)
+const attendanceDemoVideo = ref(null)
+const attendanceDemoError = ref(false)
+watch(demoRole, () => { attendanceDemoOpen.value = false; attendanceDemoError.value = false })
+watch([reducedMotion, filmActive], ([reduced, active]) => {
+  if (reduced || !active) attendanceDemoVideo.value?.pause()
+})
+function toggleAttendanceDemo() {
+  attendanceDemoError.value = false
+  attendanceDemoOpen.value = !attendanceDemoOpen.value
+}
+function closeFailedAttendanceDemo() {
+  attendanceDemoOpen.value = false
+  attendanceDemoError.value = true
+}
+const filmRoles = [{key:'student',label:'学生'},{key:'teacher',label:'教师'},{key:'counselor',label:'辅导员'},{key:'leader',label:'统计端'}]
+let filmFrame
+function trackFilm() {
+  if (filmFrame != null || disposed || reducedMotion.value || !filmActive.value) return
+  filmFrame = requestAnimationFrame(() => {
+    filmFrame = null
+    if (!filmActive.value) return
+    const bounds = filmHero.value?.getBoundingClientRect()
+    if (!bounds || bounds.bottom <= 0) return
+    const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(1, bounds.height - innerHeight)))
+    const steps = mobileAuth.value ? 32 : 64
+    filmProgress.value = Math.round(progress * steps) / steps
+  })
+}
+watch([filmActive, reducedMotion], trackFilm)
 const entryMode = ref('standard')
 const heroExamples = [
-  { key: 'standard', label: '问答', purpose: '查校园', question: '图书馆周末几点关门？', output: '先核对资料，再给你有依据的回答', details: ['校内资料优先', '提供参考来源'], hint: '开放时间、办事流程、学习计划，都可以直接问' },
-  { key: 'kimi', label: '论文', purpose: '理思路', question: '这个选题，怎么搭建论文提纲？', output: '把一个大问题，拆成清楚的研究结构', details: ['梳理研究问题', '整理章节与证据'], hint: '描述选题或粘贴材料，从提纲、阅读到文献整理' },
-  { key: 'glm', label: '代码', purpose: '解报错', question: '这段 Java 代码为什么报错？', output: '顺着错误找原因，再一起验证修改', details: ['解释关键逻辑', '给出验证步骤'], hint: '粘贴报错和相关代码，说明预期结果就能开始' },
+  { key: 'standard', label: '校园助手', icon: 'sources', question: '今天有课吗？', output: '今天没有课程安排，好好休息一下吧。' },
+  { key: 'timetable', label: '课表', icon: 'timetable', question: '下一节课在哪里？', output: '14:00，大学英语，D-204。出发前再看一眼课表就好。' },
+  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤怎么样？', output: '这学期暂时没有旷课记录。每节课的状态，可以点开考勤明细查看。' },
 ]
 const heroExample = computed(() => heroExamples.find((item) => item.key === entryMode.value) || heroExamples[0])
 const heroDemo = ref()
 const demoInView = ref(false)
 const demoPlaying = ref(false)
 let demoVisibilityObserver
-const canPlayDemo = () => demoInView.value && !showIntro.value && !reducedMotion.value && !documentHidden.value && !loginPresent.value && !contactPresent.value && activePage.value === 0
+const canPlayDemo = () => demoInView.value && !reducedMotion.value && filmActive.value
 const demoPlayback = createExamplePlayback({
   canPlay: canPlayDemo,
   onPlayingChange: playing => { demoPlaying.value = playing },
   onStep: () => { entryMode.value = heroExamples[(heroExamples.findIndex(item => item.key === entryMode.value) + 1) % heroExamples.length].key },
 })
 function selectExample(key) { demoPlayback.stop(); entryMode.value = key }
-watch([demoInView, showIntro, reducedMotion, documentHidden, loginPresent, contactPresent, activePage], () => {
+watch([demoInView, reducedMotion, filmActive], () => {
   if (!canPlayDemo()) demoPlayback.stop()
 }, { flush: 'sync' })
-let introTimer
-let introFallbackTimer
-let introMinimumTimer
-let readyListener
-let pageScrollFrame
 let returnFocusElement
 
 const pages = [
   { id: 'top', title: '开始' },
-  { id: 'experience', title: '三种能力' },
-  { id: 'canteen', title: '校园生活' },
+  { id: 'experience', title: '助手与考勤' },
+  { id: 'campus-life', title: '请假流程' },
   { id: 'closing', title: '即刻体验' },
 ]
 
 const form = reactive({ username: '', password: '' })
+const identifierType = ref('USERNAME')
+const academicSignIn = computed(() => identifierType.value === 'ACADEMIC')
+watch(identifierType, () => { form.password = ''; loginError.value = '' }, { flush: 'sync' })
 watch(() => [form.username, form.password], () => { loginError.value = '' })
 const registerForm = reactive({
-  schoolId: null,
   username: '',
   nickname: '',
   password: '',
-  confirmPassword: '',
   privacyAccepted: false,
-  teachingIdentity: 'STUDENT',
+  academicUsername: '',
+  academicPassword: '',
+  recoveryEmail: '',
+})
+const registrationError = ref('')
+watch([authMode, loginVisible], ([mode, visible]) => {
+  if (mode !== 'register' || !visible) registerForm.academicPassword = ''
+  if (academicSignIn.value && (mode !== 'login' || !visible)) form.password = ''
 })
 const contactForm = reactive({ name: '', contact: '', subject: '', message: '' })
 
 const capabilities = [
-  {
-    number: '01',
-    title: '问答',
-    english: 'ASK',
-    description: '查校园资料，看到答案，也看到它从哪里来。',
-  },
-  {
-    number: '02',
-    title: '论文',
-    english: 'RESEARCH',
-    description: '把选题、资料和长文本，梳理成清楚的结构。',
-  },
-  {
-    number: '03',
-    title: '代码',
-    english: 'BUILD',
-    description: '理解报错、拆解思路，把想法写成能验证的代码。',
-  },
-]
-const campusTools = [
-  { route: '/timetable', icon: 'timetable', title: '课表', description: '导入周课表，查看课程与时间' },
-  { route: '/study', icon: 'study', title: '实验与作业', description: '写下题目与卡住的步骤，拆解下一步' },
-  { route: '/projects', icon: 'projects', title: '我的项目', description: '集中整理材料，提交前检查遗漏' },
-  { route: '/wall', icon: 'wall', title: '校园墙', description: '交流课程经验，向同学发起求助' },
+  { number: '01', title: '校园助手', route: '/chat', description: '直接问，先看结论，再看需要的明细。' },
+  { number: '02', title: '我的课表', route: '/timetable', description: '同步已选课程，时间、教室和任课教师放在一起。' },
+  { number: '03', title: '教学考勤', route: '/zhongde-attendance', description: '学生查记录，教师点名，请假按课次和天数分流。' },
 ]
 
 function resolveErrorMessage(error, fallback) {
@@ -184,6 +210,7 @@ async function openLogin(mode = 'login', event, target = '/chat') {
   loginPresent.value = true
   loginVisible.value = true
   document.body.style.overflow = 'hidden'
+  void loadRouteLocation(router.resolve(target)).catch(() => {})
   if (mode === 'register') await loadSchools()
 }
 
@@ -195,13 +222,8 @@ function focusLogin() {
     document.querySelector('.auth-fullscreen .dialog-close')?.focus({ preventScroll: true })
     return
   }
-  if (authMode.value === 'register') registerUsernameInput.value?.focus({ preventScroll: true })
+  if (authMode.value === 'register') registrationStudentInput.value?.focus({ preventScroll: true })
   else usernameInput.value?.focus({ preventScroll: true })
-}
-
-function openWorkspace(key, event) {
-  entryMode.value = key
-  openLogin('login', event)
 }
 
 function closeLogin() {
@@ -215,7 +237,6 @@ async function finishLoginClose() {
   authStageHeight.value = null
   document.body.style.overflow = previousBodyOverflow
   await nextTick()
-  if (mobileAuth.value) measureChapters()
   if (pendingRecovery) {
     pendingRecovery = false
     await router.push('/forgot-password')
@@ -256,21 +277,15 @@ function activateAuthForm(element) {
 }
 
 async function loadSchools() {
-  if (schoolsLoading.value || schools.value.length) return
+  if (schoolsLoading.value || registrationSchool.value) return
   schoolsLoading.value = true
   schoolsError.value = ''
   try {
     const availableSchools = await getSchools()
-    const uniqueSchools = new Map()
-    for (const school of [...availableSchools].sort((a, b) => a.id - b.id)) {
-      if (!uniqueSchools.has(school.name)) uniqueSchools.set(school.name, school)
-    }
-    schools.value = [...uniqueSchools.values()]
-    if (schools.value.length === 1 && !registerForm.schoolId)
-      registerForm.schoolId = schools.value[0].id
-    if (!schools.value.length) schoolsError.value = '暂时没有可选择的学校，请稍后重试'
+    registrationSchool.value = availableSchools.find(school => school.academicRegistration) || null
+    if (!registrationSchool.value) schoolsError.value = '学生注册暂不可用，请稍后重试'
   } catch (error) {
-    schoolsError.value = resolveErrorMessage(error, '学校列表未能加载，你填写的内容已保留')
+    schoolsError.value = resolveErrorMessage(error, '暂时未能加载注册信息，请重试')
   } finally {
     schoolsLoading.value = false
   }
@@ -280,22 +295,47 @@ async function submitLogin() {
   if (authBusy.value) return
   loginError.value = ''
   if (!form.username.trim() || !form.password) {
-    loginError.value = '请输入用户名和密码'
+    loginError.value = academicSignIn.value ? '请输入学号和教务系统密码' : '请输入账号和密码'
     return
   }
   loading.value = true
   let authenticated = false
   try {
-    await authStore.login(form.username.trim(), form.password)
+    const temporaryPassword=form.password
+    const reauth = route.query.reauth === '1'
+    const nightReturn = reauth && route.query.checkIn === 'night'
+      ? nightRollCallUrl({ view: 'STUDENT', date: nightRollCallDate(route.query.date) }) : ''
+    const recoverCheckIn = Boolean(nightReturn) ||
+      (reauth && route.query.checkIn === '1' && !route.query.lesson)
+    const result=await authStore.login(form.username.trim(), temporaryPassword, identifierType.value, {recoverCheckIn})
+    if(result?.requiresPasswordSetup){
+      form.password=''
+      if(disposed||result.sessionGeneration!==userSessionGeneration.value)return
+      await router.push(staffSetupDestination(temporaryPassword))
+      return
+    }
     authenticated = true
-    try { localStorage.setItem('preferredModel', entryMode.value) } catch { /* Login does not depend on browser storage. */ }
+    form.password = ''
+    const signedSession = userSessionGeneration.value
+    if ((nightReturn || route.query.checkIn === '1') && !disposed) {
+      // A new document receives the check-in page's location permission policy.
+      window.location.replace(nightReturn || checkInLoginReturnUrl(route.query.lesson, route.query.method, route.query.resume))
+      return
+    }
+    const nextDestination = await teachingLanding({
+      destination: destination.value,
+      user: authStore.user,
+      readAccess: async () => result?.teachingAccess ?? (await readTeachingAccess(AbortSignal.timeout(4000))).data,
+    })
+    if (disposed || userSessionGeneration.value !== signedSession) return
+    try { localStorage.setItem('preferredModel', 'standard') } catch { /* Login does not depend on browser storage. */ }
     await new Promise((resolve, reject) => {
-      window.dispatchEvent(new CustomEvent('campus:navigate', { detail: { to: destination.value, resolve, reject } }))
+      window.dispatchEvent(new CustomEvent('campus:navigate', { detail: { to: nextDestination, resolve, reject } }))
     })
   } catch (error) {
     loginError.value = authenticated
       ? '登录已成功，但工作台暂时未能打开，请刷新页面重试'
-      : loginFailureMessage(error)
+      : loginFailureMessage(error, identifierType.value)
   } finally {
     loading.value = false
   }
@@ -303,41 +343,54 @@ async function submitLogin() {
 
 async function submitRegistration() {
   if (authBusy.value) return
+  const generation = userSessionGeneration.value
+  registrationError.value = ''
   const username = registerForm.username.trim()
-  const nickname = registerForm.nickname.trim()
-  if (!registerForm.schoolId) return ElMessage.warning('请选择你的学校')
-  if (username.length < 3 || username.length > 50)
-    return ElMessage.warning('用户名长度需要为 3 到 50 个字符')
-  if (!nickname || nickname.length > 50) return ElMessage.warning('请输入不超过 50 个字符的昵称')
-  if (registerForm.password.length < 6 || registerForm.password.length > 72)
-    return ElMessage.warning('密码长度需要为 6 到 72 个字符')
-  if (registerForm.password !== registerForm.confirmPassword)
-    return ElMessage.warning('两次输入的密码不一致')
-  if (!registerForm.privacyAccepted) return ElMessage.warning('请先阅读并同意隐私说明')
+  const nickname = registerForm.nickname.trim() || username
+  const password = registerForm.password
+  const schoolId = registrationSchool.value?.id
+  const academic = { username: registerForm.academicUsername.trim(), password: registerForm.academicPassword }
+  if (!schoolId) registrationError.value = '暂时未能读取注册信息，请重试'
+  else if (!academic.username || !academic.password) registrationError.value = '请填写学号和教务系统密码'
+  else if (!/^[A-Za-z0-9_]{3,50}$/.test(username)) registrationError.value = '用户名须为 3–50 位字母、数字或下划线'
+  else if (nickname.length > 50) registrationError.value = '昵称最多 50 个字符'
+  else registrationError.value = passwordIssue(password, password) ||
+    (registerForm.privacyAccepted ? '' : '请先阅读并同意隐私说明')
+  if (registrationError.value) return
   registerLoading.value = true
+  let loginAfterRegistration = false
+  const stillCurrent = () => !disposed && generation === userSessionGeneration.value
   try {
-    await authStore.register(
-      username,
-      nickname,
-      registerForm.password,
-      registerForm.schoolId,
-      registerForm.privacyAccepted,
-      registerForm.teachingIdentity,
-    )
-    form.username = username
-    form.password = ''
+    const result = await authStore.register({ username, nickname, password, schoolId,
+      privacyAccepted: registerForm.privacyAccepted }, academic, registerForm.recoveryEmail.trim() || undefined)
+    if (!stillCurrent()) return
+    if (result?.academicLinked !== true || !result?.user?.username) {
+      registrationError.value = '注册结果待核对，请先尝试登录。'
+      return
+    }
+    identifierType.value = 'USERNAME'
+    form.username = result.user.username
+    form.password = password
+    if (result.emailVerification === 'RETRY') destination.value = '/account#security'
     registerForm.password = ''
-    registerForm.confirmPassword = ''
-    ElMessage.success(registerForm.teachingIdentity === 'STUDENT' ? '账户创建成功，请登录' : '账户已创建，教学身份待管理员审核。可先登录使用基础功能')
+    registerForm.recoveryEmail = ''
     authDirection.value = -1
     authMode.value = 'login'
-    await nextTick()
-    usernameInput.value?.focus({ preventScroll: true })
+    const created = '账号已创建，学籍已关联'
+    if (result.emailVerification === 'RETRY') ElMessage.warning(created + '。验证邮件可在账号设置补发。')
+    else ElMessage.success(created + (result.emailVerification === 'REQUESTED' ? '。请打开邮箱里的验证链接。' : ''))
+    loginAfterRegistration = true
   } catch (error) {
-    ElMessage.error(resolveErrorMessage(error, '注册失败，请稍后重试'))
+    if (!stillCurrent()) return
+    if (!error.response) {
+      registrationError.value = '注册结果未确认。请尝试用刚设置的密码登录核对。'
+    } else registrationError.value = resolveErrorMessage(error, '注册失败，请稍后重试')
   } finally {
+    registerForm.academicPassword = ''
     registerLoading.value = false
   }
+  if (loginAfterRegistration && stillCurrent() && loginPresent.value && !authStore.user) await submitLogin()
+  else if (loginAfterRegistration) form.password = ''
 }
 
 async function openContact() {
@@ -408,53 +461,11 @@ function goToPage(index) {
   })
 }
 
-function trackChapter() {
-  if (disposed || (mobileAuth.value && loginPresent.value)) return
-  if (pageScrollFrame != null) return
-  pageScrollFrame = requestAnimationFrame(() => {
-    pageScrollFrame = null
-    if (disposed || (mobileAuth.value && loginPresent.value)) return
-    let current = 0
-    pages.forEach((page, index) => {
-      if (document.getElementById(`chapter-${page.id}`)?.getBoundingClientRect().top <= innerHeight * .35) current = index
-    })
-    const scroller = document.scrollingElement || document.documentElement
-    const lastSection = document.getElementById(pages.at(-1)?.id)
-    if (scroller && lastSection && scroller.scrollHeight > scroller.clientHeight
-        && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
-        && lastSection.getBoundingClientRect().top < innerHeight) current = pages.length - 1
-    activePage.value = current
-  })
-}
-
-function measureChapters() {
-  if (disposed || (mobileAuth.value && loginPresent.value)) return
-  // Sticky chapters must fit the viewport, otherwise their lower controls are
-  // covered by the next chapter before the reader can reach them.
-  tallPages.value = [...document.querySelectorAll('.landing .story-page')]
-    .filter(element => element.offsetHeight > innerHeight + 1)
-    .map(element => element.id)
-  trackChapter()
-}
-
-async function preparePage() {
-  if (reducedMotion.value) { introReady.value = true; showIntro.value = false; return }
-  const ready = Promise.all([
-    document.readyState === 'complete' ? Promise.resolve() : new Promise((resolve) => { readyListener = resolve; window.addEventListener('load', readyListener, { once: true }) }),
-    document.fonts?.ready || Promise.resolve(),
-    new Promise((resolve) => { introMinimumTimer = window.setTimeout(resolve, 620) }),
-  ])
-  await Promise.race([ready, new Promise((resolve) => { introFallbackTimer = window.setTimeout(resolve, 4200) })])
-  if (disposed) return
-  window.clearTimeout(introFallbackTimer)
-  introReady.value = true
-  introTimer = window.setTimeout(() => { showIntro.value = false }, 460)
-}
-
 function updateMotionPreference(event) { reducedMotion.value = event.matches }
 function updateVisibility() { documentHidden.value = document.hidden }
 
 onMounted(() => {
+  if (route.name === 'login' && (route.query.reauth === '1' || route.query.checkIn === '1' || route.query.open === '1')) void openLogin()
   authViewportObserver = observeVisualViewport(window, box => { authViewport.value = box; if (loginPresent.value) nextTick(keepAuthInputVisible) })
   demoVisibilityObserver = new IntersectionObserver(entries => { demoInView.value = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .2) }, { threshold: [0, .2] })
   if (heroDemo.value) demoVisibilityObserver.observe(heroDemo.value)
@@ -462,12 +473,9 @@ onMounted(() => {
   authLayoutPreference.addEventListener('change', updateAuthLayout)
   document.addEventListener('visibilitychange', updateVisibility)
   window.addEventListener('keydown', handleEscape)
-  preparePage()
-  window.addEventListener('scroll', trackChapter, { passive:true })
-  window.addEventListener('resize', measureChapters)
-  chapterObserver = new ResizeObserver(measureChapters)
-  document.querySelectorAll('.landing .story-page').forEach(element => chapterObserver.observe(element))
-  trackChapter()
+  window.addEventListener('scroll', trackFilm, { passive:true })
+  window.addEventListener('resize', trackFilm)
+  trackFilm()
 })
 onBeforeUnmount(() => {
   authViewportObserver?.stop()
@@ -478,87 +486,65 @@ onBeforeUnmount(() => {
   motionPreference.removeEventListener('change', updateMotionPreference)
   authLayoutPreference.removeEventListener('change', updateAuthLayout)
   authFormObserver?.disconnect()
-  chapterObserver?.disconnect()
   window.removeEventListener('keydown', handleEscape)
-  window.removeEventListener('scroll', trackChapter)
-  window.removeEventListener('resize', measureChapters)
-  if (pageScrollFrame != null) cancelAnimationFrame(pageScrollFrame)
-  window.clearTimeout(introTimer)
-  window.clearTimeout(introFallbackTimer)
-  window.clearTimeout(introMinimumTimer)
-  if (readyListener) window.removeEventListener('load', readyListener)
+  window.removeEventListener('scroll', trackFilm)
+  window.removeEventListener('resize', trackFilm)
+  if (filmFrame != null) cancelAnimationFrame(filmFrame)
   if (loginPresent.value || contactPresent.value) document.body.style.overflow = previousBodyOverflow
 })
 </script>
 
 <template>
-  <main class="landing apple-home" :class="{ 'is-ready': !showIntro, 'motion-paused': documentHidden || loginPresent || contactPresent || activePage !== 0 || !demoInView }" :inert="loginPresent || contactPresent">
-    <Transition name="intro">
-      <div v-if="showIntro" class="intro-curtain" :class="{ 'is-ready': introReady }" aria-hidden="true">
-        <div class="intro-brand"><CampMark /><span>Campthink.</span></div>
-        <p class="intro-status">{{ introReady ? 'READY' : 'PREPARING YOUR CAMPUS' }}</p>
-        <span class="intro-line"></span>
+  <main class="landing apple-home depth-home is-cinematic is-ready" :class="{ 'motion-paused': !filmActive, 'auth-covered': mobileAuth && loginPresent }" :inert="loginPresent || contactPresent">
+    <nav class="film-nav" aria-label="主导航">
+      <a class="film-brand" href="/" aria-label="Campthink 首页"><CampMark/><span>Campthink</span></a>
+      <div class="film-nav-links">
+        <a href="#experience" @click.prevent="goToPage(1)">校园助手</a>
+        <a href="#campus-life" @click.prevent="goToPage(2)">教学考勤</a>
+        <button type="button" @click="openContact">意见反馈</button>
       </div>
-    </Transition>
-    <nav class="page-index" :class="{ 'at-start':activePage === 0 }" aria-label="介绍页面">
-      <button v-for="(page, index) in pages" :key="page.id" type="button"
-        :aria-label="`第 ${index + 1} 章：${page.title}`" :title="page.title"
-        :class="{ active: activePage === index }" :aria-current="activePage === index ? 'step' : undefined"
-        @click="goToPage(index)"><span>{{ String(index + 1).padStart(2, '0') }}</span><b>{{ page.title }}</b></button>
-      <small>{{ String(activePage + 1).padStart(2, '0') }} / {{ String(pages.length).padStart(2, '0') }}</small>
+      <button class="film-nav-login" type="button" @click="openLogin('login',$event)">登录 / 注册 <ArrowRight aria-hidden="true"/></button>
     </nav>
     <span id="chapter-top" class="story-anchor" aria-hidden="true"></span>
-    <div id="top" class="hero-wrap story-page" :class="{ 'is-current': activePage === 0, 'is-tall': tallPages.includes('top') }">
-      <nav class="site-nav" aria-label="主导航">
-        <a class="brand" href="/" aria-label="Campus AI 首页">
-          <CampMark />
-          <span>Campthink<span class="brand-period">.</span></span>
-        </a>
-        <div class="nav-links">
-          <a href="#experience" @click.prevent="goToPage(1)">探索能力</a>
-          <a href="#canteen" @click.prevent="goToPage(2)">校园生活</a>
-          <RouterLink to="/privacy">隐私说明</RouterLink>
-          <button type="button" @click="openContact">提交意见</button>
+    <section id="top" ref="filmHero" class="film-hero" aria-labelledby="hero-title">
+      <div class="film-shot">
+        <div class="film-atmosphere" aria-hidden="true"></div>
+        <div class="film-world">
+          <CampusCinemaScene :active="filmActive" :progress="filmProgress" :reduced="reducedMotion" :compact="mobileAuth"/>
         </div>
-        <button class="nav-action" type="button" @click="openLogin('login', $event)">
-          登录 / 注册 <ArrowRight aria-hidden="true" />
-        </button>
-      </nav>
+        <div class="film-hero-copy">
+          <h1 id="hero-title">你的校园<br/>在这里展开</h1>
+          <p>问校园，查课表，记考勤</p>
+          <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
+        </div>
+        <div class="film-hero-foot">
+          <span>校园助手与教学考勤</span>
+          <button type="button" class="explore-cue" @click="goToPage(1)"><span>向下探索</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
+        </div>
+      </div>
+    </section>
 
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <div class="hero-intro">
-          <h1 id="hero-title">把好奇心，<br /><em>变成下一步。</em></h1>
-          <p class="hero-subtitle">校园问答 · 论文 · 代码</p>
-          </div>
-          <div class="hero-actions">
-            <button class="hero-cta" type="button" @click="openLogin('login', $event)">
-              开始体验 <span class="action-circle"><ArrowRight aria-hidden="true" /></span>
-            </button>
-            <button class="explore-cue" type="button" @click="goToPage(1)">
-              <span>探索更多</span>
-              <span class="explore-cue-arrow" aria-hidden="true"><ArrowRight /></span>
-            </button>
-          </div>
-        </div>
-        <div class="hero-visual" :data-mode="entryMode">
-          <span class="orb-ambient orb-ambient-blue" aria-hidden="true"></span>
-          <span class="orb-ambient orb-ambient-pink" aria-hidden="true"></span>
-          <span class="orb-orbit orb-orbit-outer" aria-hidden="true"></span>
-          <span class="orb-orbit orb-orbit-inner" aria-hidden="true"></span>
-          <div class="hero-orb-stage" aria-hidden="true"><span class="intelligence-orb"><span class="orb-light"></span></span></div>
-        </div>
+    <span id="chapter-experience" class="story-anchor" aria-hidden="true"></span>
+    <section id="experience" class="film-assistant" aria-labelledby="experience-title">
+      <div class="film-section-heading">
+        <span class="film-section-symbol"><WorkspaceIcon mode="standard"/></span>
+        <h2 id="experience-title">校园里的事<br/>问一句就好</h2>
+        <p>今天去哪间教室，考勤有没有异常。<br/>先给你清楚的答案，再把事情接着办好。</p>
+        <button class="film-text-link" type="button" @click="openLogin('login',$event,'/chat')">打开校园助手 <ArrowRight aria-hidden="true"/></button>
+      </div>
+      <div class="film-assistant-display">
+        <div class="film-display-caption"><CampMark/><strong>你的校园助手</strong></div>
           <div ref="heroDemo" class="hero-demo" :class="{ 'demo-playing': demoPlaying }">
             <div class="hero-demo-choice">
               <div class="hero-demo-toolbar">
               <div class="hero-example-modes" role="group" aria-label="选择使用示例" aria-describedby="home-example-note">
                 <button v-for="item in heroExamples" :key="item.key" type="button" :aria-pressed="entryMode === item.key" @click="selectExample(item.key)">{{ item.label }}</button>
               </div>
-              <button v-if="!reducedMotion" type="button" class="hero-demo-play" :aria-pressed="demoPlaying" :aria-label="demoPlaying ? '暂停示例演示' : '播放一次三种能力演示'" @click="demoPlayback.toggle()">
+              <button v-if="!reducedMotion" type="button" class="hero-demo-play" :aria-pressed="demoPlaying" :aria-label="demoPlaying ? '暂停示例演示' : '播放一次使用演示'" @click="demoPlayback.toggle()">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path v-if="demoPlaying" d="M7 5v10M13 5v10" /><path v-else d="m7 4 9 6-9 6Z" /></svg>{{ demoPlaying ? '暂停' : '播放演示' }}
               </button>
               </div>
-              <div class="hero-question-stage"><Transition name="hero-question"><p :key="heroExample.key" class="hero-example-question"><WorkspaceIcon :mode="heroExample.key" /><span>{{ heroExample.question }}</span></p></Transition></div>
+              <div class="hero-question-stage"><Transition name="hero-question"><p :key="heroExample.key" class="hero-example-question"><NavigationIcon :name="heroExample.icon" /><span>{{ heroExample.question }}</span></p></Transition></div>
               <small id="home-example-note" class="hero-demo-note">使用示例 · 非实时回答</small>
             </div>
             <div class="hero-demo-answer" :aria-live="demoPlaying ? 'off' : 'polite'" aria-atomic="true">
@@ -570,74 +556,106 @@ onBeforeUnmount(() => {
             </div>
             <div v-if="demoPlaying" :key="entryMode" class="hero-demo-progress" aria-hidden="true"><span></span></div>
           </div>
-      </section>
-    </div>
 
-    <span id="chapter-experience" class="story-anchor" aria-hidden="true"></span>
-    <section id="experience" class="experience story-page" :class="{ 'is-current': activePage === 1, 'is-tall': tallPages.includes('experience') }" aria-labelledby="experience-title">
-      <div class="section-intro">
-        <h2 id="experience-title">不止一个答案。<br />是让想法向前的工作台。</h2>
       </div>
-      <div class="capability-grid">
-        <article v-for="item in capabilities" :key="item.number" class="capability-card" :data-kind="item.number">
-          <div class="capability-preview" aria-hidden="true">
-            <template v-if="item.number === '01'">
-              <div class="preview-toolbar"><CampMark /><span>校园问答</span></div>
-              <p class="preview-question">图书馆周末几点关门？</p>
-              <div class="preview-answer"><WorkspaceIcon mode="standard" /><p>先核对公开资料，<br /><strong>再给你有来源的回答。</strong></p></div>
-              <div class="preview-source"><NavigationIcon name="study" /><span>学校公开资料</span><ArrowRight /></div>
-            </template>
-            <template v-else-if="item.number === '02'">
-              <div class="preview-toolbar"><WorkspaceIcon mode="kimi" /><span>从问题到提纲</span></div>
-              <div class="preview-paper"><span class="paper-heading">让研究，先有结构。</span><ol><li>明确研究问题</li><li>搭建章节结构</li><li>整理依据与来源</li></ol><span class="paper-rule"></span><span class="paper-rule short"></span></div>
-            </template>
-            <template v-else>
-              <div class="preview-toolbar"><WorkspaceIcon mode="glm" /><span>沿着逻辑，找到答案</span></div>
-              <div class="preview-code"><span class="code-file">hello.js</span><pre><code><span class="code-purple">async function</span> nextStep() {
-  <span class="code-purple">const</span> idea = <span class="code-green">'Hello, world'</span>
-  <span class="code-purple">return</span> <span class="code-blue">explore</span>(idea)
-}</code></pre><div class="code-result"><svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" /></svg>读懂报错，再验证修改</div></div>
-            </template>
-          </div>
-          <div class="capability-caption"><h3>{{ item.title }}</h3><button type="button" :aria-label="`登录后使用${item.title}功能`" @click="openWorkspace(item.number === '01' ? 'standard' : item.number === '02' ? 'kimi' : 'glm', $event)"><ArrowRight aria-hidden="true" /></button></div>
-        </article>
-      </div>
-      <p class="showcase-note">功能示意 · 不会自动发送问题</p>
-      <div class="campus-tools" aria-label="更多校园工具">
-        <div class="campus-tool-links">
-          <button v-for="tool in campusTools" :key="tool.route" type="button" @click="openLogin('login', $event, tool.route)">
-            <NavigationIcon :name="tool.icon" /><span><strong>{{ tool.title }}</strong></span><ArrowRight aria-hidden="true" />
-          </button>
-        </div>
+      <div class="film-entry-line" aria-label="功能入口">
+        <button v-for="item in capabilities" :key="item.number" type="button" @click="openLogin('login',$event,item.route)">
+          <NavigationIcon :name="item.number==='01'?'sources':item.number==='02'?'timetable':'attendance'"/><span>{{ item.title }}</span><ArrowRight aria-hidden="true"/>
+        </button>
       </div>
     </section>
 
-    <span id="chapter-canteen" class="story-anchor" aria-hidden="true"></span>
-    <section id="canteen" class="life-section story-page" :class="{ 'is-current': activePage === 2, 'is-tall': tallPages.includes('canteen') }" aria-labelledby="life-title">
-      <HomeLifeScene />
-      <div class="life-content">
-        <h2 id="life-title">认真学习。<br /><i>也好好生活。</i></h2>
-        <button type="button" @click="openLogin('login', $event, '/canteens')">
-          看看食堂 <ArrowRight aria-hidden="true" />
-        </button>
-        <button class="life-secondary" type="button" @click="openLogin('login', $event, '/wall')">逛校园墙 <ArrowRight aria-hidden="true" /></button>
+    <span id="chapter-campus-life" class="story-anchor" aria-hidden="true"></span>
+    <section id="campus-life" class="film-attendance" aria-labelledby="life-title">
+      <div class="film-attendance-heading">
+        <div><span class="film-section-symbol"><NavigationIcon name="attendance"/></span><h2 id="life-title">每一堂课<br/>都有清楚的记录</h2></div>
+        <p>点名、请假、统计，连在一起。<br/>每个人打开后，都能找到自己的事。</p>
+      </div>
+      <div class="film-role-nav" role="group" aria-label="查看各角色功能示意">
+        <button v-for="role in filmRoles" :key="role.key" type="button" :aria-pressed="demoRole===role.key" @click="demoRole=role.key">{{ role.label }}</button>
+      </div>
+      <div class="film-attendance-stage" :class="{ 'shows-video': attendanceDemoOpen }" :data-role="demoRole">
+        <div class="film-role-copy">
+          <template v-if="demoRole==='teacher'"><h3>打开就点名<br/>点一次就记好</h3><p>名单按班级分类，未到课与请假一眼分清。已获批的请假自动同步，不用反复登记。</p></template>
+          <template v-else-if="demoRole==='student'"><h3>自己的考勤<br/>自己看得明白</h3><p>按学期查看考勤，按课程或日期请假，提交后可查审批进度。</p></template>
+          <template v-else-if="demoRole==='counselor'"><h3>该你审批的<br/>都在这里</h3><p>审批所带班级的课程请假和 3 天以内的请假。获批课次自动更新考勤。</p></template>
+          <template v-else><h3>从学院概况<br/>看到具体一堂课</h3><p>查看授权范围内的考勤，或直接问 AI。超过 3 天的请假由书记审批。</p></template>
+          <div class="film-role-actions">
+            <button class="film-text-link" type="button" @click="openLogin('login',$event,'/zhongde-attendance')">进入考勤 <ArrowRight aria-hidden="true"/></button>
+            <button
+              v-if="demoRole === 'teacher'"
+              class="film-text-link"
+              type="button"
+              aria-controls="intro-attendance-example"
+              :aria-expanded="attendanceDemoOpen"
+              @click="toggleAttendanceDemo"
+            >{{ attendanceDemoOpen ? '收起演示' : '查看点名演示' }}</button>
+          </div>
+          <p v-if="attendanceDemoError" role="status">演示暂时无法播放，仍可查看下方的点名示意。</p>
+        </div>
+        <div v-if="demoRole === 'teacher' && attendanceDemoOpen" id="intro-attendance-example" class="film-attendance-video">
+          <video
+            ref="attendanceDemoVideo"
+            src="/intro/teacher-roll-call.mp4"
+            poster="/intro/teacher-roll-call.webp"
+            width="1280"
+            height="720"
+            controls
+            playsinline
+            muted
+            :autoplay="!reducedMotion"
+            loading="lazy"
+            preload="none"
+            aria-label="模拟名单演示，选择班级、批量点名并确认保存"
+            @error="closeFailedAttendanceDemo"
+          ></video>
+        </div>
+        <div v-else id="intro-attendance-example" class="film-register" aria-live="polite" aria-atomic="true">
+          <div class="film-register-header"><span>{{ demoRole==='teacher'?'课堂点名':demoRole==='student'?'我的考勤':demoRole==='counselor'?'班级请假':'学期考勤' }}</span><small>功能示意</small></div>
+          <template v-if="demoRole==='teacher'">
+            <h4>程序设计 <small>第 1—4 节</small></h4>
+            <div class="film-sample-row"><span><b>同学 A</b><small>本班学生</small></span><span class="film-sample-status is-present">✓ 按时</span></div>
+            <div class="film-sample-row is-approved"><span><b>同学 B</b><small>辅导员已批准</small></span><span class="film-sample-status">病假</span></div>
+            <div class="film-sample-row"><span><b>同学 C</b><small>待点名</small></span><span class="film-sample-status is-pending">尚未登记</span></div>
+            <p class="film-register-note"><i></i>每次选择，直接保存</p>
+          </template>
+          <template v-else-if="demoRole==='student'">
+            <div class="film-student-result"><span>本学期</span><strong>考勤清清楚楚</strong><small>按时、迟到、缺勤、请假，逐课查看。</small></div>
+            <div class="film-sample-row"><b>程序设计</b><span class="film-sample-status is-present">✓ 按时</span></div>
+            <div class="film-sample-row"><b>大学英语</b><span class="film-sample-status is-present">✓ 按时</span></div>
+            <div class="film-sample-row is-approved"><b>大学体育</b><span class="film-sample-status">请假已获批</span></div>
+          </template>
+          <template v-else-if="demoRole==='counselor'">
+            <h4>请假申请 <small>所属班级</small></h4>
+            <div class="film-sample-row"><span><b>同学 B</b><small>程序设计 · 第 1—4 节</small></span><span class="film-sample-status is-pending">病假</span></div>
+            <div class="film-approval-result"><span>✓</span><strong>已批准</strong><p>学生已收到结果<br/>任课教师点名页已同步</p></div>
+          </template>
+          <template v-else>
+            <h4>出勤与异常 <small>当前学期</small></h4>
+            <div class="film-trend" role="img" aria-label="考勤趋势功能示意，不代表真实数据"><svg viewBox="0 0 440 150"><path class="film-trend-grid" d="M0 25H440M0 80H440M0 135H440"/><path class="film-trend-line" d="M0 110C35 110 35 64 75 64S123 93 160 87 210 22 255 32 300 64 340 50 400 28 440 30"/></svg></div>
+            <div class="film-stat-labels"><span>班级</span><span>学生</span><span>任课教师</span></div>
+            <p class="film-register-note">查看趋势，也能查明细、导出点名册</p>
+          </template>
+        </div>
+      </div>
+      <div class="film-workflow" aria-label="请假流程">
+        <div><span>01</span><h3>学生提交</h3><p>按课程或日期请假</p></div><ArrowRight aria-hidden="true"/>
+        <div><span>02</span><h3>按范围审批</h3><p>单次课程或 3 天以内由辅导员审批，超过 3 天由书记审批</p></div><ArrowRight aria-hidden="true"/>
+        <div><span>03</span><h3>各端同步</h3><p>学生收结果，教师看状态</p></div>
       </div>
     </section>
 
     <span id="chapter-closing" class="story-anchor" aria-hidden="true"></span>
-    <section id="closing" class="closing story-page" :class="{ 'is-current': activePage === 3, 'is-tall': tallPages.includes('closing') }" aria-labelledby="closing-title">
-      <CampMark class="closing-mark" aria-hidden="true" /><h2 id="closing-title">你的下一步，<br /><i>从这里开始。</i></h2>
-      <button type="button" @click="openLogin('login', $event)">
-        开始我的第一段对话 <ArrowRight aria-hidden="true" />
-      </button>
+    <section id="closing" class="film-closing" aria-labelledby="closing-title">
+      <CampMark class="film-closing-mark" aria-hidden="true"/>
+      <h2 id="closing-title">少一点繁琐<br/>多一点从容</h2>
+      <p>把校园里的日常，交给一个顺手的入口。</p>
+      <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
     </section>
-
-    <footer class="site-footer">
-      <span>© 2026 Campthink / Campus AI</span>
-      <div>
-        <RouterLink to="/privacy">隐私说明</RouterLink
-        ><a href="mailto:contact@campthinkhub.cn">contact@campthinkhub.cn</a><button type="button" @click="openContact">提交意见</button>
-      </div>
+    <footer class="film-footer">
+      <a class="film-brand" href="/"><CampMark/><span>Campthink</span></a>
+      <div><RouterLink to="/privacy">隐私说明</RouterLink><button type="button" @click="openContact">提交意见</button><a href="mailto:contact@campthinkhub.cn">联系邮箱</a></div>
+      <small>© 2026 Campthink / Campus AI</small>
     </footer>
     <LegalNotice />
 
@@ -663,7 +681,7 @@ onBeforeUnmount(() => {
             </button>
             <span class="auth-entry-curtain" aria-hidden="true"></span>
             <div class="auth-art" aria-hidden="true">
-              <span class="art-brand"><CampMark /> Campthink.</span>
+              <span class="art-brand"><CampMark /> Campthink</span>
               <span class="auth-mini-orb"></span>
               <p>好奇心，<br />{{ authMode === 'login' ? '欢迎回来' : '欢迎加入' }}<small>A little clarity. Every day.</small></p>
             </div>
@@ -698,28 +716,31 @@ onBeforeUnmount(() => {
               </div>
               <div class="auth-stage" :class="{ 'is-register': authMode === 'register' }" :style="!mobileAuth && authStageHeight ? { height: `${authStageHeight}px` } : undefined"><Transition name="auth-step" @before-leave="deactivateAuthForm" @before-enter="activateAuthForm">
                 <div v-if="authMode === 'login'" id="auth-panel-login" key="login" class="auth-form" role="tabpanel" aria-labelledby="auth-tab-login">
-                  <h2 id="login-title">欢迎回来</h2>
+                  <h2 id="login-title">{{ loginTitle }}</h2>
                   <el-form :model="form" :disabled="loading" :aria-busy="loading" @submit.prevent="submitLogin">
-                    <label for="login-username">用户名</label>
+                    <label for="login-kind">登录方式</label><SelectField id="login-kind" v-model="identifierType" :disabled="loading" style="min-height:44px;width:100%;margin-bottom:12px;font:inherit"><option value="USERNAME">用户名</option><option value="ACADEMIC">学号</option><option value="EMPLOYEE">工号</option></SelectField><label for="login-username">{{ academicSignIn ? '学号' : identifierType==='EMPLOYEE' ? '工号' : '用户名' }}</label>
                     <el-form-item
                       ><el-input
                         id="login-username"
                         ref="usernameInput"
                         v-model="form.username"
                         size="large"
-                        placeholder="输入用户名"
-                        autocomplete="username"
+                        :placeholder="academicSignIn ? '输入教务系统学号' : identifierType==='EMPLOYEE' ? '输入已核验的工号' : '输入用户名'"
+                        :autocomplete="academicSignIn ? 'off' : 'username'"
+                        autocapitalize="none"
+                        :spellcheck="false"
                         :aria-describedby="loginError ? 'login-error' : undefined"
                     /></el-form-item>
-                    <label for="login-password">密码</label>
+                    <label for="login-password">{{ academicSignIn ? '教务系统密码' : '密码' }}</label>
                     <el-form-item
                       ><el-input
                         id="login-password"
                         v-model="form.password"
                         type="password"
                         size="large"
-                        placeholder="输入密码"
-                        autocomplete="current-password"
+                        :placeholder="academicSignIn ? '输入教务系统密码' : '输入 Campthink 账号密码'"
+                        :autocomplete="academicSignIn ? 'off' : 'current-password'"
+                        :maxlength="academicSignIn ? 128 : 72"
                         :aria-describedby="loginError ? 'login-error' : undefined"
                         show-password
                     /></el-form-item>
@@ -730,6 +751,7 @@ onBeforeUnmount(() => {
                     </button>
                   </el-form>
                   <button
+                    v-if="!academicSignIn"
                     class="text-link"
                     type="button"
                     :disabled="loading"
@@ -737,49 +759,45 @@ onBeforeUnmount(() => {
                   >
                     忘记密码？
                   </button>
+                  <p v-else class="academic-login-help">忘记教务密码请使用学校教务系统。</p>
                 </div>
                 <div v-else id="auth-panel-register" key="register" class="auth-form" role="tabpanel" aria-labelledby="auth-tab-register">
-                  <h2 id="register-title">创建账户</h2>
-                  <el-form :model="registerForm" :disabled="registerLoading" :aria-busy="registerLoading" @submit.prevent="submitRegistration">
-                    <label for="register-school">学校</label>
-                    <el-form-item
-                      ><el-select
-                        id="register-school"
-                        v-model="registerForm.schoolId"
-                        :loading="schoolsLoading"
-                        :teleported="false"
-                        placeholder="选择学校"
-                        size="large"
-                        filterable
-                        no-data-text="暂无可选择的学校"
-                        ><el-option
-                          v-for="school in schools"
-                          :key="school.id"
-                          :label="school.name"
-                          :value="school.id" /></el-select
-                    ></el-form-item>
+                  <h2 id="register-title">创建学生账户</h2>
+                  <el-form :model="registerForm" :disabled="registerLoading" :aria-busy="registerLoading" @submit.prevent="submitRegistration" @input="registrationError = ''">
                     <div v-if="schoolsError" class="school-error" role="alert">
                       <span>{{ schoolsError }}</span>
-                      <button type="button" :disabled="schoolsLoading || registerLoading" @click="loadSchools">{{ schoolsLoading ? '正在重试…' : '重新加载学校' }}</button>
+                      <button type="button" :disabled="schoolsLoading || registerLoading" @click="loadSchools">{{ schoolsLoading ? '正在重试…' : '重试' }}</button>
                     </div>
-                    <label for="register-identity">你的身份</label>
-                    <el-form-item><el-select id="register-identity" v-model="registerForm.teachingIdentity" size="large" :teleported="false" aria-describedby="register-identity-help"><el-option v-for="(label, value) in IDENTITY_ROLES" :key="value" :label="label" :value="value" /></el-select></el-form-item>
-                    <p id="register-identity-help" class="identity-registration-help">{{ registerForm.teachingIdentity === 'STUDENT' ? '基础功能可用；教学课表需另行绑定。' : '身份需审核；课程与管理范围另行授权。' }}</p>
+                    <fieldset class="registration-academic" aria-describedby="registration-academic-help">
+                      <legend>教务核验</legend>
+                      <div class="form-columns">
+                        <div><label for="register-academic-username">学号</label>
+                          <el-form-item><el-input id="register-academic-username" ref="registrationStudentInput" v-model="registerForm.academicUsername" maxlength="100"
+                            size="large" autocomplete="off" autocapitalize="none" :spellcheck="false" required /></el-form-item></div>
+                        <div><label for="register-academic-password">教务系统密码</label>
+                          <el-form-item><el-input id="register-academic-password" v-model="registerForm.academicPassword" type="password"
+                            maxlength="128" size="large" autocomplete="off" show-password required /></el-form-item></div>
+                      </div>
+                      <p id="registration-academic-help">核验成功后自动关联学籍。</p>
+                    </fieldset>
                     <div class="form-columns">
                       <div>
                         <label for="register-username">用户名</label
                         ><el-form-item
                           ><el-input
                             id="register-username"
-                            ref="registerUsernameInput"
                             v-model="registerForm.username"
                             size="large"
-                            placeholder="3–50 个字符"
+                            placeholder="3–50 位英文、数字或下划线"
+                            pattern="[A-Za-z0-9_]{3,50}"
+                            maxlength="50"
+                            autocapitalize="none"
+                            :spellcheck="false"
                             autocomplete="username"
                         /></el-form-item>
                       </div>
                       <div>
-                        <label for="register-nickname">昵称</label
+                        <label for="register-nickname">昵称（选填）</label
                         ><el-form-item
                           ><el-input
                             id="register-nickname"
@@ -790,34 +808,12 @@ onBeforeUnmount(() => {
                         /></el-form-item>
                       </div>
                     </div>
-                    <div class="form-columns">
-                      <div>
-                        <label for="register-password">密码</label
-                        ><el-form-item
-                          ><el-input
-                            id="register-password"
-                            v-model="registerForm.password"
-                            type="password"
-                            size="large"
-                            placeholder="6–72 个字符"
-                            autocomplete="new-password"
-                            show-password
-                        /></el-form-item>
-                      </div>
-                      <div>
-                        <label for="register-confirm">确认密码</label
-                        ><el-form-item
-                          ><el-input
-                            id="register-confirm"
-                            v-model="registerForm.confirmPassword"
-                            type="password"
-                            size="large"
-                            placeholder="再次输入"
-                            autocomplete="new-password"
-                            show-password
-                        /></el-form-item>
-                      </div>
-                    </div>
+                    <label for="register-password">Campthink 密码</label>
+                    <el-form-item><el-input id="register-password" v-model="registerForm.password" type="password" size="large"
+                      placeholder="至少 8 个字符" maxlength="72" autocomplete="new-password" show-password required /></el-form-item>
+                    <label for="register-recovery-email">绑定找回邮箱（选填）</label>
+                    <el-form-item><el-input id="register-recovery-email" v-model.trim="registerForm.recoveryEmail" type="email" size="large"
+                      maxlength="254" autocomplete="email" :spellcheck="false" placeholder="打开邮件链接后完成绑定" /></el-form-item>
                     <label class="consent"
                       ><input v-model="registerForm.privacyAccepted" :disabled="registerLoading" type="checkbox" /><span
                         >我已阅读并同意
@@ -826,8 +822,9 @@ onBeforeUnmount(() => {
                         ></span
                       ></label
                     >
-                    <button class="form-submit" type="submit" :disabled="registerLoading">
-                      <span>{{ registerLoading ? '正在创建…' : '创建账户' }}</span
+                    <p v-if="registrationError" class="login-error" role="alert">{{ registrationError }}</p>
+                    <button class="form-submit" type="submit" :disabled="registerLoading || !registrationSchool">
+                      <span>{{ registerLoading ? '正在核验…' : '核验并注册' }}</span
                       ><ArrowRight aria-hidden="true" />
                     </button>
                   </el-form>
@@ -921,7 +918,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.identity-registration-help{font-size:13px;line-height:1.65;margin:-4px 0 18px;color:#59646f;max-width:65ch}
+.registration-academic { margin: 0 0 16px; padding: 0; min-inline-size: 0; border: 0; }
+.registration-academic legend { margin-bottom: 9px; padding: 0; font-weight: 650; }
+.registration-academic p { margin: 0; color: var(--page-muted, #525b69); font-size: 13px; }
+.registration-academic :deep(input) { font-size: max(1rem, 16px); }
+@media (max-width: 520px) { .registration-academic .form-columns { grid-template-columns: 1fr; } }
+.academic-login-help { margin: 14px 0 0; color: #59646f; font-size: 13px; line-height: 1.65; }
 /* The longer registration form scrolls independently; the existing close control
    and animated art stay inside the viewport instead of scrolling out of reach. */
 .auth-dialog.is-register { overflow:hidden; }
@@ -2131,17 +2133,7 @@ a:focus-visible {
 }
 
 /* Opening sequence and four connected chapters. */
-.intro-curtain { position:fixed; inset:0; z-index:2000; display:grid; place-items:center; background:#111113; }
-.intro-brand { display:flex; align-items:center; gap:12px; color:#fff; font-size:20px; font-weight:650; letter-spacing:-.03em; transition:opacity .32s ease,transform .52s cubic-bezier(.22,1,.36,1); }
-.intro-brand img { width:30px; height:30px; object-fit:contain; }
-.intro-status { position:absolute; bottom:36px; color:#ffffff80; font-size:10px; font-weight:650; letter-spacing:.2em; transition:opacity .22s ease; }
-.intro-line { position:absolute; bottom:0; left:0; width:100%; height:2px; background:linear-gradient(90deg,#0a84ff,#bf5af2,#ff375f,#ff9f0a); transform-origin:left; animation:intro-progress 1.35s ease-in-out infinite; }
-.intro-curtain.is-ready .intro-brand { opacity:0; transform:translateY(-14px) scale(.98); }
-.intro-curtain.is-ready .intro-status { opacity:0; }
-.intro-curtain.is-ready .intro-line { animation:none; transform:scaleX(1); }
-.intro-leave-active { transition:opacity .5s ease,transform .7s cubic-bezier(.76,0,.24,1); }
-.intro-leave-to { opacity:0; transform:translateY(-100%); }
-@keyframes intro-progress { 0% { transform:scaleX(.08); } 55% { transform:scaleX(.68); } 100% { transform:scaleX(.97); } }
+
 .page-index { position:fixed; top:auto; right:24px; bottom:18px; z-index:40; display:flex; align-items:center; gap:12px; padding:5px 13px; border:1px solid #ffffffd9; border-radius:999px; background:#ffffffda; box-shadow:0 10px 28px #2538581a; backdrop-filter:blur(18px); transform:none; }
 .page-index button { display:flex; align-items:center; justify-content:flex-end; gap:6px; border:0; padding:8px 0; color:#66758b; background:none; cursor:pointer; font-size:11px; transition:color .3s ease,transform .3s ease; }
 .page-index button span { font-variant-numeric:tabular-nums; }
@@ -2219,5 +2211,5 @@ a:focus-visible {
 .auth-step-leave-to { opacity:0; transform:translateX(calc(-12px * var(--auth-direction,1))); }
 @media (max-width:900px) { .page-index { right:16px; bottom:18px; gap:8px; padding:8px 10px; border-radius:16px; }.page-index button b,.page-index button.active b { display:none; }.page-index small { display:none; } }
 @media (max-width:760px) { .auth-stage { height:360px; }.auth-stage.is-register { height:575px; }.auth-dialog.is-register .auth-art { min-height:170px; }.auth-dialog,.auth-dialog.is-register { max-height:95svh; } }
-@media (prefers-reduced-motion:reduce) { .intro-curtain,.intro-brand,.intro-line,.story-page *,.page-index *,.auth-dialog,.auth-art,.auth-mini-orb,.auth-stage,.auth-step-enter-active,.auth-step-leave-active { animation:none!important; transition:none!important; } }
+@media (prefers-reduced-motion:reduce) { .story-page *,.page-index *,.auth-dialog,.auth-art,.auth-mini-orb,.auth-stage,.auth-step-enter-active,.auth-step-leave-active { animation:none!important; transition:none!important; } }
 </style>

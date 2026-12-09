@@ -184,6 +184,7 @@ test(
         publishedAt: null,
         effectiveAt: null,
         expiresAt: null,
+        reviewedAt: null, reviewAfter: null, reviewNote: null, expectedRevisionTag: null,
         content: '正文',
       },
     })
@@ -366,7 +367,7 @@ test(
       /watch\(editorOwner,[\s\S]*?editorScope\.invalidate\(\)[\s\S]*?resetImportForm\(\)[\s\S]*?flush: 'sync'/,
     )
     assert.match(view, /onBeforeUnmount\(editorScope\.dispose\)/)
-    assert.match(http, /onExpired: \(\) => \{\s*userSessionGeneration\.value\+\+/)
+    assert.match(http, /onExpired: \(reason, principal\) => \{[\s\S]*?prepareCheckInReauthentication\(principal\)[\s\S]*?userSessionGeneration\.value\+\+/)
     assert.match(http, /session\.setToken\(token, user\)\s*userSessionGeneration\.value\+\+/)
   },
 )
@@ -404,12 +405,13 @@ test(
   options,
   () => {
     const api = readFileSync(new URL('../src/api/admin.js', import.meta.url), 'utf8')
-    assert.equal((view.match(/capture\(\{ abortable: true \}\)/g) || []).length, 8)
+    assert.equal((view.match(/capture\(\{ abortable: true \}\)/g) || []).length, 9)
     assert.match(
       view,
       /reviseKnowledgeDocument\(editingId, payload, \{ signal: ticket\.signal \}\)/,
     )
     assert.match(view, /importKnowledgeDocument\(payload, \{ signal: ticket\.signal \}\)/)
+    assert.match(view, /getKnowledgeSourceChecks\(batch\.map\(item => item\.jobId\), \{ signal: ticket\.signal \}\)/)
     for (const name of [
       'importKnowledgeDocument',
       'previewKnowledgeUrl',

@@ -1,0 +1,135 @@
+/* Shared compact record controls. Keep a 44px touch target; constrain width instead. */
+html:root body #app .workspace .teaching-page .staff-shortcuts {
+  gap: 6px;
+  margin: 0 0 16px;
+}
+html:root body #app .workspace .teaching-page .staff-shortcuts :is(a,button) {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--assistant-muted,#586c64);
+  font-size: 14px;
+  text-decoration: none;
+}
+html:root body #app .workspace .teaching-page .staff-shortcuts a[aria-current=page] {
+  color: var(--assistant-accent,#187765);
+  background: var(--assistant-soft,#edf4ee);
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+html:root body #app .workspace .teaching-page .teacher-export-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--assistant-accent,#187765);
+}
+html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters)>label {
+  flex: 1 1 180px;
+  max-width: 280px;
+  min-width: 0;
+  gap: 5px;
+  font-size: 12px;
+}
+html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters)>label:has(.date-field) {
+  flex: 0 1 172px;
+  min-width: 144px;
+  max-width: 184px;
+}
+html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters)>button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  width: auto;
+  padding: 9px 18px;
+  font-size: 14px;
+}
+html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters) .date-field {
+  min-height: 44px;
+  height: 46px;
+  border-radius: 10px;
+}
+html:root body #app .workspace .record-query-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.record-query-toolbar>span { min-width: 0; overflow-wrap: anywhere; }
+.record-query-toolbar small { display: block; margin-top: 4px; font-size: 12px; color: var(--night-muted); }
+.record-query-toolbar button { flex: none; }
+html:root body #app .workspace .admin-workbench .stage-title { margin-bottom: 12px; }
+html:root body #app .workspace .admin-workbench .record-kind { margin-block: 12px; }
+html:root body #app .workspace .admin-workbench .audit-records li { padding: 14px 16px; margin-block: 8px; border-radius: 12px; }
+html:root body #app .workspace .admin-workbench .audit-records li>div { margin-block: 10px; }
+html:root body #app .workspace :is(.staff-shortcuts,.teacher-export-link,.record-query-toolbar) :focus-visible {
+  outline: 2px solid var(--assistant-accent,#187765);
+  outline-offset: 3px;
+}
+@media(max-width:760px) {
+  html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters)>label {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  html:root body #app .workspace :is(.teacher-range-filters,.analytics-filters,.admin-workbench .filters)>label:has(.date-field) {
+    flex: 1 1 144px;
+    max-width: 100%;
+  }
+  html:root body #app .workspace .admin-workbench .role-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+  html:root body #app .workspace .admin-workbench .role-navigation button {
+    min-width: 0;
+    flex-direction: row;
+    min-height: 44px;
+    gap: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  html:root body #app .workspace .admin-workbench .role-navigation button svg { width: 17px; height: 17px; }
+}
+html:root body #app .workspace .teaching-page .teacher-desk-heading {
+  display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;
+}
+html:root body #app .workspace .teaching-page .teacher-desk-heading .teacher-export-link { margin:0; flex-basis:auto; }
+html:root body #app .workspace .attendance-register .register-compact-heading { padding-block:12px 8px; }
+html:root body #app .workspace .attendance-register .register-compact-heading h2 { font-size:14px; color:var(--assistant-muted); font-weight:500; }
+html:root body #app .workspace .attendance-register .register-result-heading { margin-top:8px; }
+html:root body #app .workspace .attendance-register .register-date-panel { padding:10px; }
+html:root body #app .workspace .attendance-register .register-date-fields label { min-width:160px; flex:1 1 160px; max-width:184px; }
+@media(max-width:600px) {
+  html:root body #app .workspace .attendance-register .register-date-fields label { max-width:100%; }
+  html:root body #app .workspace .attendance-register .register-table tbody tr {
+    grid-template-areas:"person status" "course action" "type action"; gap:4px 8px; padding:12px 0;
+  }
+  html:root body #app .workspace .attendance-register .register-table td:nth-child(5) { align-self:center; }
+  html:root body #app .workspace .attendance-register .register-table .register-leave-type.empty { display:none; }
+}
+html:root body #app .workspace :is(.staff-shortcuts a,.teacher-export-link)[aria-disabled=true] { opacity:.55; cursor:wait; pointer-events:none; }
+/* Keep the moving selection indicator inside its navigation during viewport changes. */
+html:root body #app .workspace .admin-workbench .role-navigation { min-width:0; max-width:100%; overflow:hidden; }
+@media(max-width:760px){
+  html:root body #app .workspace .admin-workbench .role-navigation button span { min-width:0; white-space:normal; }
+  html:root body #app .workspace .admin-workbench .role-navigation .publication-state { grid-column:1 / -1; }
+}

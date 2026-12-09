@@ -207,6 +207,6 @@ test(
     const chat = readFileSync(new URL('../src/views/ChatView.vue', import.meta.url), 'utf8')
     assert.match(chat, /message\.scheduleQuery\?\.scope===scheduleScope && message\.scheduleResult/)
     assert.match(chat, /message\.scheduleResult=null/)
-    assert.match(chat, /scheduleOwner: scope/)
+    assert.match(chat, /message\.scheduleOwner = message\.localSchedule \? scope : undefined/)
   },
 )

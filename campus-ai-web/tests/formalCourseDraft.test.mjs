@@ -22,7 +22,8 @@ test('target resolution reads the actual administrator-scoped pages and never pi
   await assert.rejects(()=>resolveFormalTarget('TEACHER','10',read),/唯一|核实/);await assert.rejects(()=>resolveFormalTarget('CLASS','物联网',read),/唯一/)
   f.setActor(2);await assert.rejects(()=>resolveFormalTarget('TEACHER','4',read),e=>e.response.status===403)
 })
-test('real DEV creation materializes selected weeks, readback verifies the original fingerprint, old courses remain',opts,async()=>{
+test('real DEV creation materializes selected weeks, readback verifies the original fingerprint, old courses remain',opts,async t=>{
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-11-23T02:00:00Z')})
   const s=setup(),draft=form();assert.equal(await s.r.prepare(draft),true);assert.equal(s.writes(),0);assert.equal(s.state.preview.members,3);assert.equal(await s.r.execute(),true);assert.equal(s.writes(),1);assert.equal(s.state.phase,'saved')
   const stored=(await s.api.read(draft.course.id)).data;assert.deepEqual(stored.course.weeks,[1,2,3]);s.f.setActor(4);const dates=(await s.f.adapter({url:'/api/teaching/lessons',method:'get',params:{view:'TEACHER',from:'2026-10-12',to:'2026-11-30'}})).data;assert.ok(dates.filter(x=>x.course===draft.course.name).length===3);assert.ok(dates.some(x=>x.course!==draft.course.name));s.r.dispose()
 })

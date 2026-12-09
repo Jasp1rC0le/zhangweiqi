@@ -436,14 +436,14 @@ defineExpose({
                   required
                   :disabled="busy"  /></label
               ><label
-                >开始钟点<input
+                >开始钟点<TimeField
                   v-model="form.startTime"
-                  type="time"
+                  
                   required
-                  :disabled="busy" /></label
+                  :disabled="busy"  /></label
               ><label
-                >结束钟点<input v-model="form.endTime" type="time" required :disabled="busy"
-              /></label>
+                >结束钟点<TimeField v-model="form.endTime"  required :disabled="busy"
+               /></label>
               <details
                 class="wide"
                 :open="changingTeacher"

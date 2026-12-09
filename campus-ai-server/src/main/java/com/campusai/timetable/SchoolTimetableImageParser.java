@@ -11,7 +11,7 @@ import static com.campusai.timetable.LocalOcrEngine.*;
 
 /** Geometry and transcription for the supplied seven-day, numbered-period school screenshot. */
 public class SchoolTimetableImageParser {
-    public record Header(double left,double columnWidth,double weekdayY,String semester,Integer week,List<Integer> years,List<String> dates){}
+    public record Header(double left,double columnWidth,double weekdayY,String semester,Integer week,List<Integer> years,List<String> dates,boolean ambiguous){}
     public record Grid(double top,double periodHeight,int maxPeriod){}
     public record Card(int weekday,Region region,Integer startPeriod,Integer endPeriod){}
     public record Row(String name,Integer weekday,String startTime,String endTime,Integer startPeriod,Integer endPeriod,List<Integer> weeks,String room,String teacher,String reviewNote){}
@@ -19,6 +19,7 @@ public class SchoolTimetableImageParser {
     private static final Pattern SEMESTER=Pattern.compile("(20\\d{2})[-–—~](20\\d{2})学年第?([12])学期");
     private static final Pattern WEEK=Pattern.compile("第(\\d{1,2})周");
     private static final Pattern ROOM=Pattern.compile("教学楼|教学馆|工业中心|综合楼|实验楼|体育馆|实验室|机房|教室|操场|[（(]?[A-Z]\\d?座|[A-Z]\\d?[-—]\\d{2,4}");
+    private static final Pattern SPORTS_ROOM_LINE=Pattern.compile("(?:羽毛球|篮球|排球|足球|网球|乒乓球|匹克球|田径|游泳)(?:场|馆|池)(?:[一二三四五六七八九十\\d]+号?)?");
     public Header header(BufferedImage image,List<Line> lines){
         List<Line> weekdays=weekdayAnchors(lines).stream().filter(l->l.width()<image.getWidth()*.2).toList();
         Line[] selected=null;
@@ -34,17 +35,91 @@ public class SchoolTimetableImageParser {
         double width=median(gaps),left=selected[0].centerX()-width/2,y=Arrays.stream(selected).mapToDouble(Line::centerY).average().orElseThrow();
         if(width<24||left<-width*.15||left+7*width>image.getWidth()+width*.3||gaps.stream().anyMatch(g->Math.abs(g-width)>width*.22))throw unsupported();
         left=Math.max(0,left);
-        String semester=null;List<Integer> years=List.of();Set<Integer> weeks=new TreeSet<>();
+        String semester=null;List<Integer> years=List.of();Set<Integer> weeks=new TreeSet<>(),starts=new TreeSet<>();Set<String> semesters=new TreeSet<>();
         for(Line line:lines)if(line.centerY()<y){
             String text=compact(line.text());Matcher m=SEMESTER.matcher(text);
-            if(m.find()&&Integer.parseInt(m.group(2))==Integer.parseInt(m.group(1))+1){semester=m.group(1)+"-"+m.group(2)+"学年第"+m.group(3)+"学期";years=List.of(Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2)));}
+            if(m.find()&&Integer.parseInt(m.group(2))==Integer.parseInt(m.group(1))+1){semesters.add(m.group(1)+"-"+m.group(2)+"学年第"+m.group(3)+"学期");starts.add(Integer.parseInt(m.group(1)));}
             m=WEEK.matcher(text);if(m.find()){int n=Integer.parseInt(m.group(1));if(n>=1&&n<=30)weeks.add(n);}
         }
         List<String> dates=new ArrayList<>(Collections.nCopies(7,""));
         for(Line l:lines){String text=compact(l.text());if(l.centerY()<=y+10||l.centerY()>y+image.getHeight()*.06||!text.matches("\\d{1,2}[-/]\\d{1,2}"))continue;
             int i=(int)Math.floor((l.centerX()-left)/width);if(i>=0&&i<7&&Math.abs(l.centerX()-(left+(i+.5)*width))<width*.45)dates.set(i,text.replace('/','-'));
         }
-        return new Header(left,width,y,semester,weeks.size()==1?weeks.iterator().next():null,years,List.copyOf(dates));
+        if(semesters.size()==1){semester=semesters.iterator().next();int year=starts.iterator().next();years=List.of(year,year+1);}
+        return new Header(left,width,y,semester,weeks.size()==1?weeks.iterator().next():null,years,List.copyOf(dates),semesters.size()>1||weeks.size()>1);
+    }
+    boolean complete(Header h){return h!=null&&!h.ambiguous()&&h.semester()!=null&&h.week()!=null&&resolveMonday(h)!=null;}
+    List<Region> headerRecoveryRegions(BufferedImage image,List<Line> facts){
+        // Partial weekday observations locate crops only. They never supply a missing
+        // weekday/date: the recovery pass must actually read all seven labels again.
+        var anchors=weekdayAnchors(facts).stream().filter(l->l.confidence()>=.5&&l.width()<image.getWidth()*.2&&l.centerY()<image.getHeight()*.6).toList();
+        List<Line> best=List.of();double left=0,width=0,y=0,height=0;
+        for(var anchor:anchors){
+            var group=new TreeMap<Integer,Line>();
+            for(var line:anchors)if(Math.abs(line.centerY()-anchor.centerY())<Math.max(15,image.getHeight()*.012))
+                group.merge(weekday(line.text()),line,(a,b)->a.confidence()>=b.confidence()?a:b);
+            if(group.size()<3||group.lastKey()-group.firstKey()<3||group.size()<=best.size())continue;
+            var slopes=new ArrayList<Double>();
+            for(var a:group.entrySet())for(var b:group.entrySet())if(b.getKey()>a.getKey())slopes.add((b.getValue().centerX()-a.getValue().centerX())/(b.getKey()-a.getKey()));
+            double step=median(slopes),edge=median(group.entrySet().stream().map(e->e.getValue().centerX()-(e.getKey()-.5)*step).toList());
+            if(step<24||edge<-step*.15||edge+7*step>image.getWidth()+step*.3||group.entrySet().stream().anyMatch(e->Math.abs(e.getValue().centerX()-(edge+(e.getKey()-.5)*step))>step*.15))continue;
+            best=List.copyOf(group.values());left=Math.max(0,edge);width=step;y=median(best.stream().map(Line::centerY).toList());height=median(best.stream().map(Line::height).toList());
+        }
+        if(best.isEmpty())return List.of();
+        int top=Math.max(0,(int)Math.floor(y-height/2-5)),bottom=Math.min(image.getHeight(),(int)Math.ceil(y+Math.max(height*3,image.getHeight()*.035)));
+        var regions=new ArrayList<Region>();
+        for(int day=0;day<7;day++){
+            int x=Math.max(0,(int)Math.floor(left+day*width)+1),right=Math.min(image.getWidth(),(int)Math.ceil(left+(day+1)*width)-1);
+            if(right-x<16||bottom-top<16)return List.of();regions.add(new Region(x,top,right-x,bottom-top,true));
+        }
+        return List.copyOf(regions);
+    }
+    Header recoveredHeader(BufferedImage image,List<Region> regions,List<RegionText> readings,List<Line> prior){
+        if(regions.size()!=7||readings.size()!=7)throw unsupported();
+        var facts=new ArrayList<Line>();
+        for(int i=0;i<7;i++){
+            var r=regions.get(i);var reading=readings.get(i);if(reading.index()!=i)throw unsupported();
+            for(var l:reading.lines())if(l.confidence()>=.85&&l.height()>=10&&l.x()>=0&&l.y()>=0&&l.x()+l.width()<=r.width()&&l.y()+l.height()<=r.height())
+                facts.add(new Line(l.text(),l.confidence(),l.x()+r.x(),l.y()+r.y(),l.width(),l.height()));
+        }
+        // Original semester/week evidence remains binding, including contradictions.
+        return supplement(header(image,facts),prior);
+    }
+    Header supplement(Header h,List<Line> facts){
+        if(h==null||h.ambiguous()||facts==null||facts.isEmpty())return h;
+        var semesters=new TreeSet<String>();var weeks=new TreeSet<Integer>();
+        if(h.semester()!=null)semesters.add(h.semester());if(h.week()!=null)weeks.add(h.week());
+        for(var l:facts)if(l.confidence()>=.60&&l.centerY()<h.weekdayY()){
+            var m=SEMESTER.matcher(compact(l.text()));
+            if(m.find()&&Integer.parseInt(m.group(2))==Integer.parseInt(m.group(1))+1)semesters.add(m.group(1)+"-"+m.group(2)+"学年第"+m.group(3)+"学期");
+            m=WEEK.matcher(compact(l.text()));if(m.find()){int n=Integer.parseInt(m.group(1));if(n>=1&&n<=30)weeks.add(n);}
+        }
+        String semester=semesters.size()==1?semesters.first():null;
+        List<Integer> years=semester==null?List.of():List.of(Integer.parseInt(semester.substring(0,4)),Integer.parseInt(semester.substring(5,9)));
+        return new Header(h.left(),h.columnWidth(),h.weekdayY(),semester,weeks.size()==1?weeks.first():null,years,h.dates(),semesters.size()>1||weeks.size()>1);
+    }
+    Header reconcile(Header first,Header second){
+        if(first==null)return second;
+        boolean conflict=first.ambiguous()||second.ambiguous()
+                ||Math.abs(first.left()-second.left())>first.columnWidth()*.2
+                ||Math.abs(first.columnWidth()-second.columnWidth())>first.columnWidth()*.15
+                ||Math.abs(first.weekdayY()-second.weekdayY())>first.columnWidth()*.3;
+        var semesters=new HashSet<String>();var weeks=new HashSet<Integer>();
+        for(var h:List.of(first,second)){if(h.semester()!=null)semesters.add(h.semester());if(h.week()!=null)weeks.add(h.week());}
+        conflict|=semesters.size()>1||weeks.size()>1;
+        String semester=semesters.size()==1?semesters.iterator().next():null;
+        Integer week=weeks.size()==1?weeks.iterator().next():null;
+        List<Integer> years=semester==null?List.of():first.semester()!=null?first.years():second.years();
+        // Use only a complete, observed seven-date row. Never fill a missing digit
+        // from neighboring days, today's date, or the account's existing timetable.
+        var rows=new LinkedHashMap<String,List<String>>();
+        for(var h:List.of(first,second)){
+            var candidate=new Header(first.left(),first.columnWidth(),first.weekdayY(),semester,week,years,h.dates(),conflict);
+            String monday=resolveMonday(candidate);if(monday!=null)rows.put(monday,h.dates());
+        }
+        conflict|=rows.size()>1;
+        var dates=rows.size()==1?rows.values().iterator().next():first.dates();
+        return new Header(first.left(),first.columnWidth(),first.weekdayY(),semester,week,years,dates,conflict);
     }
     public Region periodStrip(BufferedImage image,Header h){
         int width=(int)Math.floor(h.left()),top=(int)Math.max(0,h.weekdayY()+35),bottom=(int)Math.min(image.getHeight(),image.getHeight()*.91);
@@ -64,27 +139,35 @@ public class SchoolTimetableImageParser {
     }
     private void addPeriod(List<double[]> values,Line line,Header h){String s=compact(line.text());if(s.matches("(?:[1-9]|1[0-6])")&&line.x()+line.width()<=h.left()+4&&line.centerY()>h.weekdayY()+35)values.add(new double[]{Integer.parseInt(s),line.centerY()});}
     public List<Card> cards(BufferedImage image,Header h,Grid grid){
-        var result=new ArrayList<Card>();int first=Math.max(0,(int)Math.floor(grid.top())),bottom=Math.min(image.getHeight(),(int)Math.ceil(grid.top()+grid.maxPeriod()*grid.periodHeight()));
+        // This school's screenshot has twelve slots, including practice-only 11–12.
+        // OCR's last readable number is a lower bound, never a course's bottom edge.
+        // Only visible colored boundaries determine courses; clocks are not inferred.
+        var result=new ArrayList<Card>();int first=Math.max(0,(int)Math.floor(grid.top())),bottom=Math.min(image.getHeight(),(int)Math.ceil(grid.top()+Math.max(12,grid.maxPeriod())*grid.periodHeight())+2);
         for(int day=0;day<7;day++){
             int x=Math.max(0,(int)Math.round(h.left()+day*h.columnWidth())),right=Math.min(image.getWidth(),(int)Math.round(h.left()+(day+1)*h.columnWidth()));
             int start=-1,last=-1;double[] previous=null;
             for(int y=first;y<=bottom;y++){
-                double[] color=y<bottom?colorRow(image,x,right,y):new double[]{0,0,0,0};boolean strong=color[0]>=.18;
+                double[] color=y<image.getHeight()?colorRow(image,x,right,y):new double[]{0,0,0,0};boolean strong=color[0]>=.18;
                 boolean different=strong&&previous!=null&&distance(previous,color)>55;
-                boolean blank=color[0]<.015;
-                if(start>=0&&(different||blank||y-last>4)){
-                    addCard(result,image,day+1,x,right,start,last+1,grid);start=-1;previous=null;
+                boolean blank=y<image.getHeight()&&color[0]<.015;
+                boolean clipped=y==bottom&&!different&&!blank;
+                if(start>=0&&(different||blank||y-last>4||y==bottom)){
+                    addCard(result,image,day+1,x,right,start,last+1,grid,clipped);start=-1;previous=null;
                 }
-                if(strong){if(start<0)start=y;last=y;previous=color;}
+                if(strong&&y<bottom){if(start<0)start=y;last=y;previous=color;}
             }
         }
         result.sort(Comparator.comparingInt(Card::weekday).thenComparingInt(c->c.region().y()));
         if(result.isEmpty()||result.size()>120)throw unsupported();return List.copyOf(result);
     }
-    private void addCard(List<Card> result,BufferedImage image,int day,int left,int right,int top,int bottom,Grid g){
+    private void addCard(List<Card> result,BufferedImage image,int day,int left,int right,int top,int bottom,Grid g,boolean clipped){
         if(bottom-top<g.periodHeight()*.55||right-left<16)return;
+        // Floating circular navigation buttons occupy only part of a weekday.
+        // A real template card has an observed band spanning nearly its whole column.
+        boolean wide=false;for(int y=top;y<bottom&&!wide;y++)wide=colorRow(image,left,right,y)[0]>=.78;
+        if(!wide)return;
         int start=(int)Math.round((top-g.top())/g.periodHeight())+1,end=(int)Math.round((bottom-g.top())/g.periodHeight());
-        boolean aligned=start>=1&&end>=start&&end<=16&&Math.abs(top-(g.top()+(start-1)*g.periodHeight()))<g.periodHeight()*.23&&Math.abs(bottom-(g.top()+end*g.periodHeight()))<g.periodHeight()*.23;
+        boolean aligned=!clipped&&start>=1&&end>=start&&end<=16&&Math.abs(top-(g.top()+(start-1)*g.periodHeight()))<g.periodHeight()*.23&&Math.abs(bottom-(g.top()+end*g.periodHeight()))<g.periodHeight()*.23;
         int y=Math.max(0,top-1),last=Math.min(image.getHeight(),bottom+1);
         result.add(new Card(day,new Region(left,y,right-left,last-y,true),aligned?start:null,aligned?end:null));
     }
@@ -107,6 +190,14 @@ public class SchoolTimetableImageParser {
             if(split>=2&&(text.substring(split-2,split).equals("公共")||text.substring(split-2,split).equals("综合")))split-=2;
             String name=split<0?text:text.substring(0,split),place=split<0?"":text.substring(split);
             if(teacher.isEmpty()&&recognized.title()!=null&&recognized.room()!=null){name=normalize(recognized.title());place=normalize(recognized.room());}
+            else if(split<0&&teacher.isEmpty()&&recognized.lines()!=null&&recognized.lines().size()>1){
+                var last=Collections.max(recognized.lines(),Comparator.comparingDouble(Line::centerY));
+                String venue=normalize(last.text());
+                if(SPORTS_ROOM_LINE.matcher(venue).matches()&&text.endsWith(venue)&&text.length()>venue.length()){
+                    name=text.substring(0,text.length()-venue.length()).stripTrailing();
+                    place=venue;
+                }
+            }
             String note="";if(name.isBlank())note="课程名称需补充";
             if(Boolean.FALSE.equals(recognized.reliable()))note="课程文字未读清";
             else if(name.matches(".*[川W|]+(?:[（(].*)?$"))note="名称中的符号需对照原图核对";
@@ -123,6 +214,7 @@ public class SchoolTimetableImageParser {
         return new Parsed(h.semester(),first,h.week(),weekMonday,List.copyOf(rows),List.copyOf(warnings.stream().limit(20).toList()));
     }
     private String resolveMonday(Header h){
+        if(h.ambiguous())return null;
         if(h.dates().stream().anyMatch(String::isEmpty))return null;var matches=new ArrayList<LocalDate>();
         for(int year:h.years())try{
             String[] p=h.dates().get(0).split("-");LocalDate monday=LocalDate.of(year,Integer.parseInt(p[0]),Integer.parseInt(p[1]));if(monday.getDayOfWeek()!=DayOfWeek.MONDAY)continue;

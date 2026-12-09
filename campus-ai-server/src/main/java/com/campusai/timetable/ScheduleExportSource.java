@@ -26,6 +26,17 @@ public class ScheduleExportSource {
     public record Row(String id,LocalDate date,String name,String room,String teacher,String className,String startTime,String endTime,String timeLabel,List<String> sources,boolean cancelled){}
     public record Access(List<String> sources,List<String> teachingViews,List<String> personalViews,List<String> formats,LocalDate defaultFrom,LocalDate defaultTo,int maxDays,int maxRows,int expiresSeconds){}
     public record Snapshot(Filter filter,String scopeLabel,List<Row> entries,List<String> warnings){}
+    public record CalendarRange(LocalDate from,LocalDate to){}
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public CalendarRange personalCalendarRange(long user,LocalDate fallback){
+        school(user);var saved=personal.get(user).schedule();LocalDate first=null,last=null;
+        if(saved!=null&&saved.courses()!=null&&!saved.courses().isEmpty())for(var course:CourseScheduleService.validate(new CourseScheduleService.Input(saved.revision(),saved.semester(),saved.firstMonday(),saved.remindDays(),saved.courses())))
+            for(int week:course.weeks()){
+                var date=saved.firstMonday().plusWeeks(week-1L).plusDays(course.weekday()-1L);
+                if(first==null||date.isBefore(first))first=date;if(last==null||date.isAfter(last))last=date;
+            }
+        return first==null?new CalendarRange(fallback,fallback.plusDays(27)):new CalendarRange(first,last);
+    }
     static ResponseStatusException error(int code,String message){return new ResponseStatusException(HttpStatus.valueOf(code),message);}
     private long school(long user){var rows=db.queryForList("SELECT school_id FROM users WHERE id=? AND status=1",Long.class,user);if(rows.isEmpty()||rows.get(0)==null||rows.get(0)<1)throw error(403,"账号不可用，未导出课表");return rows.get(0);}
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -53,7 +64,7 @@ public class ScheduleExportSource {
         }else{if(!rights.personalViews.contains(f.view))throw error(403,"没有此本人课表身份");label="PERSONAL".equals(f.source)?"本人已保存的个人导入":"本人统一课表（个人导入与已授权教学合并）";}
         var rows=new ArrayList<Row>();var seen=new HashSet<String>();var warnings=new LinkedHashSet<String>();int scanned=0;
         if("PERSONAL".equals(f.source)){
-            var saved=personal.get(user).schedule();if(saved!=null){label+=" · "+saved.semester();var courses=CourseScheduleService.validate(new CourseScheduleService.Input(saved.revision(),saved.semester(),saved.firstMonday(),saved.remindDays(),saved.courses()));int index=0;
+            var saved=personal.get(user).schedule();if(saved!=null){label+=" · "+saved.semester();var courses=saved.courses()==null||saved.courses().isEmpty()?List.<CourseScheduleService.Course>of():CourseScheduleService.validate(new CourseScheduleService.Input(saved.revision(),saved.semester(),saved.firstMonday(),saved.remindDays(),saved.courses()));int index=0;
                 for(var c:courses){var span=school==bellSchool?CampusBellSchedule.span(c.startPeriod(),c.endPeriod()):null;String start=c.startPeriod()==null?c.startTime():span==null?null:span.start(),end=c.startPeriod()==null?c.endTime():span==null?null:span.end(),time=start==null?"第"+c.startPeriod()+"-"+c.endPeriod()+"节（钟点待配置）":start+"-"+end;
                     for(int week:c.weeks()){var date=saved.firstMonday().plusWeeks(week-1).plusDays(c.weekday()-1);String id=UUID.nameUUIDFromBytes((user+":"+saved.revision()+":"+index+":"+date).getBytes(StandardCharsets.UTF_8)).toString();add(rows,seen,new Row(id,date,c.name(),c.room(),c.teacher(),"",start,end,time,List.of("PERSONAL"),false),f);}index++;}
             }

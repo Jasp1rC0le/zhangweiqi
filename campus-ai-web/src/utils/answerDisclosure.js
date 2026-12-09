@@ -1,12 +1,15 @@
-export function answerDisclosure(message) {
-  if (message?.role !== 'assistant') return ''
-  if (message.localSchedule) return message.scheduleNarration?.mode === 'model' ? 'AI辅助表述' : '课表查询'
-  if (message.localAction || message.action || message.academic || message.workflow) return '业务工具'
-  return 'AI生成'
-}
+import { answerReferences } from './answerSource.js'
+import { answerDisclosure, plainDisclosedAnswerText, referenceLabel, safeExternalUrl } from './answerPresentation.js'
+
+export { answerDisclosure }
 
 export function disclosedAnswerText(message) {
-  const disclosure = answerDisclosure(message)
-  const marker = disclosure.startsWith('AI') ? 'Campthink AI 生成内容，请核实' : 'Campthink 业务查询结果'
-  return `【${marker}】\n\n${message.content || ''}`
+  const answer = plainDisclosedAnswerText(message)
+  const references = answerReferences(message).flatMap(reference => {
+    const { kind, source } = reference
+    const url = safeExternalUrl(kind === '资料' ? source.sourceUrl : source.url)
+    const title = String(source.title || '').replace(/\s+/g, ' ').trim()
+    return url ? [`[${referenceLabel(reference)}] ${title ? `${title} ` : ''}${url}`] : []
+  })
+  return references.length ? `${answer}\n\n参考来源\n${references.join('\n')}` : answer
 }

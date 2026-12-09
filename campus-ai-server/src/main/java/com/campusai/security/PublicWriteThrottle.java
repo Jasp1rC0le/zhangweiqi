@@ -12,8 +12,11 @@ public class PublicWriteThrottle implements HandlerInterceptor {
     public PublicWriteThrottle(LoginThrottle throttle) { this.throttle = throttle; }
     @Override public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if ("POST".equals(request.getMethod())) {
-            String path = request.getRequestURI().substring(request.getContextPath().length());
-            if ("/api/users".equals(path)) throttle.checkPublic("register", 30, request);
+            String raw = request.getRequestURI();
+            String ctx = request.getContextPath();
+            String sub = (raw != null && ctx != null && !ctx.isEmpty() && raw.startsWith(ctx)) ? raw.substring(ctx.length()) : (raw == null ? "" : raw);
+            String path = sub.replaceAll(";[^/]*", "");
+            if ("/api/users".equals(path) || "/api/users/registration".equals(path)) throttle.checkPublic("register", 30, request);
             if ("/api/contact-messages".equals(path)) throttle.checkPublic("contact", 60, request);
         }
         return true;

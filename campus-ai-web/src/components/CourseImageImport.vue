@@ -53,12 +53,12 @@ onMounted(loadCapability);onBeforeUnmount(()=>{disposed=true;reset();capControll
   <section class="course-image-import" aria-label="批量截图导入" :aria-busy="busy||loading">
     <div class="image-actions">
       <label class="image-picker work-button primary" :class="{'image-picker-disabled':disabled||busy||uncertain||!capability?.available}">
-        <NavigationIcon name="timetable"/><span>导入</span>
+        <NavigationIcon name="timetable"/><span>{{ error && !uncertain && capability?.available ? '重选截图' : '导入截图' }}</span>
         <input type="file" multiple accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="选择课表截图，可多选" :disabled="disabled||busy||uncertain||!capability?.available" @change="choose"/>
       </label>
       <button v-if="busy" class="work-button" type="button" @click="cancel">停止等待</button>
-      <button v-if="!capability&&!loading" class="work-button" type="button" @click="loadCapability">重试</button>
-      <button v-if="uncertain||error" class="work-button" type="button" :disabled="disabled||busy" @click="emit('refresh')">刷新课表</button>
+      <button v-if="!loading&&!capability?.available" class="work-button" type="button" @click="loadCapability">重试</button>
+      <button v-if="uncertain" class="work-button" type="button" :disabled="disabled||busy" @click="emit('refresh')">刷新课表</button>
     </div>
     <p v-if="loading||notice" class="image-status" role="status">{{loading?'正在准备…':notice}}</p>
     <p v-if="capability&&!capability.available" class="image-status" role="status">截图导入暂不可用</p>

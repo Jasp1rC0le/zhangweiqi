@@ -9,7 +9,7 @@ const source = readFileSync(new URL('../src/router/index.js', import.meta.url), 
 const start = source.indexOf('children: [')
 assert.ok(start > 0)
 const childBlock = source.slice(start, source.indexOf('],', start))
-const paths = [...childBlock.matchAll(/path:\s*'([^']*)'/g)].map(match => match[1])
+const paths = [...childBlock.matchAll(/(?:path|alias):\s*'([^']*)'/g)].map(match => match[1])
 const routerForTest = () => createRouter({history: createMemoryHistory(), routes: [
   {path: '/chat', name: 'workspace', meta: {requiresAuth: true}, component: {},
     children: paths.map((path, index) => ({path, name: `test-child-${index}`, component: {}}))},
@@ -20,7 +20,7 @@ const routerForTest = () => createRouter({history: createMemoryHistory(), routes
 
 test('retry recognizes every current production workspace destination', () => {
   const router = routerForTest()
-  assert.ok(paths.includes('/timetable') && paths.includes('/teaching'))
+  assert.ok(paths.includes('/timetable') && paths.includes('/teaching') && paths.includes('/zhongde-attendance'))
   for (const path of paths) {
     const requested = (path || '/chat').replace(/:id\??/g, 'synthetic-id')
     assert.equal(workspaceRetryTarget(requested, value => router.resolve(value)), requested)

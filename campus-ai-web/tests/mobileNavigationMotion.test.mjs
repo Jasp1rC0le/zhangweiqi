@@ -5,7 +5,7 @@ import vm from 'node:vm'
 import { parse as parseSfc } from '@vue/compiler-sfc'
 import { parse } from '@babel/parser'
 import { createSelectionIndicator } from '../src/utils/selectionIndicator.js'
-import { merchantPhotoShape, rememberMerchantPhotoShape } from '../src/utils/merchantPhotoShape.js'
+import { installMobileDrawerSwipe } from '../src/utils/mobileDrawerSwipe.js'
 
 function indicatorScenario() {
   let selected = { offsetLeft: 116, offsetTop: 4, offsetWidth: 88, offsetHeight: 44 }
@@ -49,42 +49,46 @@ test('unmount cancels queued geometry reads, observers and listeners', () => {
   assert.equal(s.frames.size, 0); assert.equal(s.measures.length, 0)
   assert.equal(s.listeners.size, 0); assert.equal(s.disconnects(), 1)
 })
-test('new menu slots reserve a wide layout and measurements survive route remounts without local storage', () => {
-  assert.equal(merchantPhotoShape('/new-menu'), 'wide')
-  assert.equal(rememberMerchantPhotoShape('/square-menu', 900, 1000), 'square')
-  assert.equal(merchantPhotoShape('/square-menu'), 'square')
-  assert.equal(rememberMerchantPhotoShape('/square-menu', 0, 0), null)
-  assert.equal(merchantPhotoShape('/square-menu'), 'square')
-  assert.equal(rememberMerchantPhotoShape('/square-menu', 1200, 400), 'wide')
-  assert.equal(merchantPhotoShape('/square-menu'), 'wide')
-})
-
 const script = parseSfc(fs.readFileSync(new URL('../src/views/ChatView.vue', import.meta.url), 'utf8')).descriptor.scriptSetup.content
 const ast = parse(script, { sourceType: 'module' })
 const routeWatch = ast.program.body.find(n => n.expression?.callee?.name === 'watch'
   && n.expression.arguments[0]?.body?.object?.name === 'route'
   && n.expression.arguments[0]?.body?.property?.name === 'name').expression.arguments[1]
+
 function routeScenario({ phone = true, drawer = true, chat = false } = {}) {
   const effects = [], ticks = []
-  const context = { mobileLayout: { value: phone }, mobileSidebarOpen: { value: drawer },
+  let drawerCancels = 0
+  const context = { mobileLayout: { value: phone }, mobileSidebarOpen: { value: drawer }, mobileTabTransition: null,
+    drawerSwipe: { cancel: () => { drawerCancels++ } },
     isChatRoute: { value: chat }, closeChatTools() {}, chatAttachment: { value: { reset() {} } },
-    routeReadSequence: 0, disposed: false, cancelAnswer() {}, historyRequests: { cancel: () => false },
+    routeReadSequence: 0, disposed: false, cancelAnswer() {}, cancelInterruptedReplyCheck() {}, historyRequests: { cancel: () => false },
     historyNeedsReload: { value: false }, profileMenuOpen: { value: false },
     nextTick: () => new Promise(resolve => ticks.push(resolve)),
     animateContentChange: (...args) => effects.push(args), workspaceScene: { value: 'chat-scene' }, workspaceContent: { value: 'work-content' }, window: {},
     resizeComposer() {}, loadConversationList: async () => {}, activeConversationId: { value: null } }
   const change = vm.runInNewContext(script.slice(routeWatch.start, routeWatch.end), context)
-  return { context, effects, change, flush: () => ticks.splice(0).forEach(resolve => resolve()) }
+  return { context, effects, change, drawerCancels: () => drawerCancels, flush: () => ticks.splice(0).forEach(resolve => resolve()) }
 }
 test('phone route handoff closes the drawer and bridges into real destination content', async () => {
   for (const chat of [false, true]) {
     const s = routeScenario({ chat }); const done = s.change()
+    assert.equal(s.drawerCancels(), 1)
     assert.equal(s.context.mobileSidebarOpen.value, false)
     s.flush(); await done
     assert.equal(s.effects.length, 1)
     assert.equal(s.effects[0][0], chat ? 'chat-scene' : 'work-content')
-    assert.equal(s.effects[0][2].delay, 80)
+    assert.equal(s.effects[0][2].delay, 40)
+    assert.equal(s.effects[0][2].opacity, .96)
+    assert.equal(s.effects[0][2].duration, 340)
   }
+})
+test('native tab transitions do not stack a second incoming animation', async () => {
+  const s = routeScenario()
+  s.context.mobileTabTransition = {}
+  const done = s.change()
+  s.flush()
+  await done
+  assert.equal(s.effects.length, 0)
 })
 test('rapid navigation discards old pending motion, and disposal prevents late effects', async () => {
   const s = routeScenario(); const old = s.change(), current = s.change()
@@ -95,4 +99,150 @@ test('rapid navigation discards old pending motion, and disposal prevents late e
 test('desktop routes retain their existing transition and do not run mobile pane effects', async () => {
   const s = routeScenario({ phone: false }); const done = s.change(); s.flush(); await done
   assert.equal(s.effects.length, 0)
+})
+
+function drawerSwipes({ open = true, conversation = false, button = false } = {}) {
+  class TouchTarget {
+    closest(selector) {
+      if (conversation && selector === '[data-conversation-hold]') return this
+      return button && selector.startsWith('button,') ? this : null
+    }
+  }
+  const target = new TouchTarget()
+  const listeners = new Map(), documentListeners = new Map(), frames = new Map(), previews = [], settled = [], held = [], pulses = []
+  let time = 0, sequence = 0
+  const win = {
+    Element: TouchTarget, innerWidth: 393,
+    requestAnimationFrame(callback) { frames.set(++sequence, callback); return sequence },
+    cancelAnimationFrame: id => frames.delete(id),
+    getSelection: () => ({ isCollapsed: true }), performance: { now: () => time },
+    navigator: { vibrate: duration => pulses.push(duration) },
+  }
+  const doc = {
+    defaultView: win,
+    addEventListener: (type, handler) => documentListeners.set(type, handler),
+    removeEventListener: type => documentListeners.delete(type),
+  }
+  const surface = {
+    ownerDocument: doc,
+    addEventListener: (type, handler, options) => listeners.set(type, { handler, options }),
+    removeEventListener: type => listeners.delete(type),
+  }
+  const drawer = installMobileDrawerSwipe(surface, {
+    enabled: () => true, isOpen: () => open, preview: value => previews.push(value),
+    settle: value => settled.push(value), hold: value => held.push(value),
+  })
+  function touch(type, x, y, cancelable = true) {
+    if (type === 'touchstart') documentListeners.get('touchstart')?.()
+    let canceled = false
+    const finger = { clientX: x, clientY: y, identifier: 1 }
+    const { handler, options } = listeners.get(type)
+    handler({
+      target, touches: type === 'touchend' ? [] : [finger], changedTouches: [finger],
+      cancelable, preventDefault() { assert.equal(options.passive, false); canceled = true },
+    })
+    return canceled
+  }
+  function click(x, y) {
+    let blocked = false
+    documentListeners.get('click')?.({
+      clientX: x, clientY: y, detail: 1, preventDefault() {}, stopImmediatePropagation() { blocked = true },
+    })
+    return blocked
+  }
+  function paint(elapsed) {
+    time += elapsed
+    const pending = [...frames.values()]
+    frames.clear()
+    pending.forEach(callback => callback(time))
+  }
+  return { drawer, listeners, documentListeners, settled, held, pulses, previews, touch, click, paint, advance: elapsed => { time += elapsed } }
+}
+
+test('a short horizontal drawer drag consumes the release without closing or tapping a row', () => {
+  const s = drawerSwipes()
+  s.touch('touchstart', 236, 290)
+  assert.equal(s.touch('touchmove', 220, 293), false)
+  assert.equal(s.touch('touchend', 212, 295), true)
+  assert.deepEqual(s.settled, [true])
+  s.drawer.dispose()
+  assert.equal(s.listeners.size, 0)
+  assert.equal(s.documentListeners.size, 0)
+})
+
+test('tap and vertical releases stay native, and a 25px left swipe works at slow or fast speeds', () => {
+  for (const open of [false, true]) {
+    const s = drawerSwipes({ open })
+    s.touch('touchstart', 338, 290)
+    assert.equal(s.touch('touchend', 336, 291), false)
+    s.touch('touchstart', 230, 290)
+    s.touch('touchmove', 219, 335)
+    assert.equal(s.touch('touchend', 210, 420), false)
+    assert.deepEqual(s.settled, [])
+    for (const elapsed of [4, 300]) {
+      s.touch('touchstart', 338, 290)
+      for (let step = 1; step <= 5; step++) {
+        s.advance(elapsed)
+        s.touch('touchmove', 338 - step * 5, 290)
+      }
+      assert.equal(s.touch('touchend', 313, 290), true)
+    }
+    assert.deepEqual(s.settled, [!open, !open])
+    s.drawer.dispose()
+  }
+})
+
+test('a noncancelable drag release blocks only the associated compatibility click', () => {
+  const s = drawerSwipes()
+  s.touch('touchstart', 330, 320)
+  assert.equal(s.touch('touchend', 312, 321, false), false)
+  assert.equal(s.click(312, 321), true)
+  s.touch('touchstart', 330, 320)
+  s.touch('touchend', 312, 321, false)
+  s.touch('touchstart', 312, 321)
+  s.touch('touchend', 312, 321)
+  assert.equal(s.click(312, 321), false)
+  s.drawer.dispose()
+})
+
+test('a fast drag limits the visual advance and still eases the last part after release', () => {
+  const s = drawerSwipes({ open: false })
+  s.touch('touchstart', 330, 290)
+  s.touch('touchmove', 100, 290)
+  for (let frame = 0; frame < 15; frame++) s.paint(16)
+  assert.ok(s.previews[0] > 0 && s.previews[0] <= .067)
+  assert.ok(s.previews.slice(1).every((value, index) => value - s.previews[index] <= .067))
+  assert.equal(s.previews.at(-1), .75)
+  s.touch('touchend', 100, 290)
+  assert.deepEqual(s.settled, [true])
+  s.drawer.dispose()
+})
+
+test('a left swipe beginning on a button cancels its click and emits one haptic pulse', () => {
+  const s = drawerSwipes({ open: false, button: true })
+  s.touch('touchstart', 236, 290)
+  assert.equal(s.touch('touchend', 235, 290), false)
+  assert.equal(s.click(235, 290), false)
+  s.touch('touchstart', 236, 290)
+  s.touch('touchmove', 219, 290)
+  assert.equal(s.touch('touchend', 211, 290), true)
+  assert.equal(s.click(211, 290), true)
+  assert.deepEqual(s.settled, [true])
+  assert.deepEqual(s.pulses, [12])
+  s.drawer.dispose()
+})
+
+test('a held conversation requests confirmation on release and a moved finger cancels the hold', () => {
+  const s = drawerSwipes({ conversation: true })
+  s.touch('touchstart', 100, 390)
+  s.advance(550)
+  assert.equal(s.touch('touchend', 101, 391), true)
+  assert.equal(s.held.length, 1)
+  assert.equal(s.click(101, 391), true)
+  s.touch('touchstart', 100, 390)
+  s.touch('touchmove', 110, 396)
+  s.advance(550)
+  assert.equal(s.touch('touchend', 103, 391), false)
+  assert.equal(s.held.length, 1)
+  s.drawer.dispose()
 })

@@ -36,6 +36,9 @@
                document.source_department,
                document.source_url,
                document.published_at,
+               document.effective_at, document.expires_at,
+               document.reviewed_at, document.review_after, document.review_note,
+               document.status as document_status,
                chunk.content,
                match(chunk.content)
                      against(
@@ -88,6 +91,9 @@
                document.source_department,
                document.source_url,
                document.published_at,
+               document.effective_at, document.expires_at,
+               document.reviewed_at, document.review_after, document.review_note,
+               document.status as document_status,
                chunk.content,
                (
                    case when document.title like concat('%', #{keyword}, '%') then 6 else 0 end

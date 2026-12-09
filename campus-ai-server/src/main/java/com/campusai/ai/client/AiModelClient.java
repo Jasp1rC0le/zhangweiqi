@@ -14,6 +14,11 @@ public interface AiModelClient {
             AiModelProfile profile
     );
 
+    /** Structured callers must receive the provider payload without presentation notices. */
+    default AiModelResult chatStructured(List<AiChatMessage> messages, AiModelProfile profile) {
+        return chat(messages, profile);
+    }
+
     AiModelResult streamChat(
             List<AiChatMessage> messages,
             AiModelProfile profile,

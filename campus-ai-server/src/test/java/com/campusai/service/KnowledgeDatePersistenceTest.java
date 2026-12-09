@@ -18,7 +18,7 @@ class KnowledgeDatePersistenceTest {
     @BeforeEach void setup() throws Exception {
         var source = new DriverManagerDataSource("jdbc:h2:mem:dates_"+java.util.UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         jdbc = new JdbcTemplate(source);
-        jdbc.execute("create table knowledge_documents(id bigint primary key, school_id bigint, status varchar(20), content_hash varchar(64), published_at timestamp, effective_at timestamp, expires_at timestamp)");
+        jdbc.execute("create table knowledge_documents(id bigint primary key, school_id bigint, status varchar(20), content_hash varchar(64), published_at timestamp, effective_at timestamp, expires_at timestamp, reviewed_at timestamp, review_after timestamp, review_note varchar(1000))");
         jdbc.execute("create table knowledge_document_versions(document_id bigint primary key,supersedes_document_id bigint)");
         jdbc.update("insert into knowledge_documents(id,school_id,status,content_hash) values(93,1,'PUBLISHED','abc')");
         var config = new Configuration(new Environment("test",new JdbcTransactionFactory(),source));
@@ -55,5 +55,12 @@ class KnowledgeDatePersistenceTest {
         assertThat(locked.getId()).isEqualTo(93L);
         assertThat(locked.getContentHash()).isEqualTo("abc");
         assertThat(mapper.findLockedByIdAndSchoolId(93L, 2L)).isNull();
+    }
+    @Test void reviewOnlyConcurrentCorrectionInvalidatesMetadataCas() {
+        var before=mapper.findByIdAndSchoolId(93L,1L); var after=mapper.findByIdAndSchoolId(93L,1L);
+        after.setPublishedAt(LocalDateTime.of(2025,10,13,0,0));
+        jdbc.update("update knowledge_documents set review_note='concurrent review' where id=93");
+        assertThat(mapper.updateDates(before,after)).isZero();
+        assertThat(mapper.findByIdAndSchoolId(93L,1L).getReviewNote()).isEqualTo("concurrent review");
     }
 }

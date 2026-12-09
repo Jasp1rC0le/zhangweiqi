@@ -38,14 +38,20 @@ test('document expiry retains the year across calendar boundaries', { timeout: 1
   assert.doesNotMatch(formatAdminDate(date), /2027/)
   for (const value of ['', null, undefined, 'not-a-date']) assert.equal(formatAdminDate(value, true), '时间未知')
   const source = readFileSync(new URL('../src/views/AdminView.vue', import.meta.url), 'utf8')
-  assert.match(source, /有效至 \{\{ formatDate\(item\.expiresAt, true\) \}\}/)
+  assert.match(source, /formatDate\(item\.expiresAt, true\)/)
+  assert.match(source, /本站引用截止.*收录期限待核/)
 })
 
 test('admin actions wrap as complete touch-sized labels instead of splitting characters', { timeout: 1000 }, () => {
   const source = readFileSync(new URL('../src/views/AdminView.vue', import.meta.url), 'utf8')
+  const sharedStyles = readFileSync(new URL('../src/styles/workspace-navigation.css', import.meta.url), 'utf8')
   assert.match(source, /\.card-actions \{[^}]*flex-wrap: wrap;/)
   assert.match(source, /\.card-actions button \{[^}]*flex: 0 0 auto;[^}]*min-height: 44px;[^}]*white-space: nowrap;/)
   assert.match(source, /\.card-actions button \{\s*width: 100%;/)
+  assert.match(source, /<nav aria-label="后台模块">/)
+  assert.match(source, /:aria-pressed="activeTab === item\.id"/)
+  assert.match(source, /<SelectField v-model="activeTab" aria-label="切换后台模块">/)
+  assert.match(sharedStyles, /\.admin-sidebar nav \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*overflow: visible;/)
 })
 
 test('admin panels load independently and distinguish unavailable from empty', async () => {
@@ -118,9 +124,9 @@ test('editor keeps pending work on navigation and locks controls during writes',
 })
 test('source changes stay collapsed so a document search remains usable', () => {
   const source = readFileSync(new URL('../src/views/AdminView.vue', import.meta.url), 'utf8')
-  assert.match(source, /<details v-if="updateCandidates.length" class="source-update-section">/)
+  assert.match(source, /<details v-if="updateCandidates.length"[^>]*class="source-update-section">/)
   assert.match(source, /<summary class="source-update-heading">/)
-  assert.match(source, /项候选 · 尚未确认正文变化/)
+  assert.match(source, /<small>\{\{ updateCandidates\.length \}\} 项<\/small>/)
   assert.doesNotMatch(source, /<details[^>]*class="source-update-section"[^>]*\bopen\b/)
 })
 
@@ -131,7 +137,7 @@ test('source comparison is read-only and tied to the live account and candidate 
   assert.match(handler, /ticket.current\(\).*sourceReads.get\(id\) === operation/)
   assert.match(handler, /entry.id === id && entry.documentId === item.documentId && entry.sourceUrl === item.sourceUrl/)
   assert.match(handler, /document.sourceUrl !== item.sourceUrl/)
-  assert.match(handler, /document.status !== 'PUBLISHED'/)
+  assert.match(handler, /!\['PUBLISHED', 'SOURCE_WITHDRAWN'\]\.includes\(document.status\)/)
   assert.match(handler, /getKnowledgeDocument\(item.documentId, \{ signal: ticket.signal \}\)/)
   assert.doesNotMatch(handler, /applyKnowledgeUpdate|dismissKnowledgeUpdate|reviseKnowledgeDocument|importKnowledgeDocument/)
   assert.match(source, /sourceReads\.clear\(\)/)

@@ -30,7 +30,7 @@ class TeachingLessonChangeWorkflowTest {
         f.context.registerBean(TeachingLessonChangeService.class,()->new TeachingLessonChangeService(f.db,f.service,f.json,true,f.clock));changes=f.context.getBean(TeachingLessonChangeService.class);assertTrue(AopUtils.isAopProxy(changes));
         f.db.update("UPDATE users SET role='ADMIN' WHERE id=11");byte[] key=new byte[64];new java.security.SecureRandom().nextBytes(key);var jwt=new JwtService(Base64.getEncoder().encodeToString(key),3600000);var sessions=mock(AuthSessionService.class);
         for(long i=1;i<=11;i++){User u=new User();u.setId(i);u.setUsername("change-demo-"+i);u.setRole(i==1||i==11?"ADMIN":"STUDENT");f.tokens.put(i,jwt.generateToken(u,"change-demo-"+i));when(sessions.active("change-demo-"+i,i,u.getRole())).thenReturn(true);}
-        f.mvc=MockMvcBuilders.standaloneSetup(new TeachingLessonChangeController(changes,f.json),new AdminTeachingController(f.service,f.json),new TeachingController(f.service,f.json)).setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
+        f.mvc=MockMvcBuilders.standaloneSetup(new TeachingLessonChangeController(changes,f.json),new AdminTeachingController(f.service,f.json),new TeachingController(f.service,f.json,new TeacherAttendanceWrite(sessions))).setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
     }
     @AfterEach void close(){if(f!=null)f.close();}
     int code(Runnable action){return assertThrows(ResponseStatusException.class,action::run).getStatusCode().value();}

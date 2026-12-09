@@ -18,7 +18,8 @@ bounded 60 npx eslint . --no-cache
 bounded 60 npx oxlint . --deny-warnings
 bounded 60 npm run build
 # Production bundles must not contain design fixtures or source maps.
-if find dist -type f \( -name '*.map' -o -name 'design-review.html' \) | read -r unwanted; then
+unwanted=$(find dist -type f \( -name '*.map' -o -name 'design-review.html' \) -print -quit)
+if [[ -n "$unwanted" ]]; then
   echo 'Refusing a bundle containing debug assets' >&2; exit 1
 fi
 mkdir -p "$repo_root/releases"
@@ -27,7 +28,7 @@ cp "$repo_root/campus-ai-server/target/campus-ai-server-0.0.1-SNAPSHOT.jar" "$re
 cp -R "$repo_root/campus-ai-web/dist" "$release_dir/web"
 mkdir -p "$release_dir/deploy/migrations"
 # Allowlist deployment assets; never recursively package a directory that may later contain credentials.
-for asset in Caddyfile.example caddy-policy.test.mjs campthink.service backup-common.sh backup-db.sh restore-drill.sh offsite-copy.sh app-backup.mjs app-backup.md app-backup.test.mjs multipart-admission.test.mjs release-preflight.mjs release-preflight.test.mjs reconcile-costs.mjs reconcile-costs.test.mjs schema-contract.test.mjs launch-doctor.mjs tls-smoke.mjs build-release.sh local-smoke.mjs reliability-smoke.mjs smoke-contract.mjs smoke-contract.test.mjs; do
+for asset in Caddyfile.example caddy-policy.test.mjs campthink.service campthink-operations-alert.service campthink-operations-alert.timer operations-alert.py backup-common.sh backup-db.sh restore-drill.sh offsite-copy.sh app-backup.mjs app-backup.md app-backup.test.mjs multipart-admission.test.mjs release-preflight.mjs release-preflight.test.mjs reconcile-costs.mjs reconcile-costs.test.mjs schema-contract.test.mjs launch-doctor.mjs tls-smoke.mjs build-release.sh local-smoke.mjs reliability-smoke.mjs smoke-contract.mjs smoke-contract.test.mjs; do
   cp "$repo_root/deploy/$asset" "$release_dir/deploy/"
 done
 # Reviewed source inventory only. Presence in the package never authorizes applying
@@ -40,7 +41,31 @@ for migration in V20261004__ai_spend.sql V20261009__contact_submission_keys.sql 
   2026-10-17-teaching-evidence-index.sql 2026-10-17-teaching-management-audit-index.sql \
   2026-10-17-teaching-roster-query-index.sql 2026-10-17-teaching-responsibilities.sql \
   2026-10-18-teaching-lesson-changes.sql V20261019__material_receipts.sql \
-  V20261019__private_materials.sql V20261019__personal_schedule_history.sql; do
+  V20261019__private_materials.sql V20261019__personal_schedule_history.sql \
+  2026-10-31-merchant-gallery.sql \
+  2026-11-03-attendance-corrections.sql 2026-11-03-zhongde-corrections.sql \
+  2026-11-03-zhongde-intake.sql 2026-11-03-zhongde-selection.sql \
+  2026-11-03-zhongde-source-catalog.sql 2026-11-03-zhongde-source-checks.sql \
+  2026-11-04-attendance-leave.sql 2026-11-04-staff-activation-scopes.sql \
+  2026-11-04-student-claim-names.sql 2026-11-04-teacher-activation.sql \
+  2026-11-06-attendance-leave-types.sql \
+  2026-11-09-attendance-absence-periods.sql 2026-11-09-attendance-leave-lifecycle.sql \
+  2026-11-09-private-material-deletions.sql 2026-11-09-close-inactive-attendance-requests.sql \
+  2026-11-09-password-reset-dispatch.sql 2026-11-13-knowledge-review-dates.sql \
+  2026-11-13-knowledge-maintenance-audit.sql 2026-11-13-day-leave-applications.sql \
+  2026-11-13-roll-call-segments.sql 2026-11-14-chat-web-source-snapshots.sql \
+  2026-11-16-teaching-check-in-devices.sql 2026-11-17-teaching-check-in-rounds.sql \
+  2026-11-17-teaching-leave-attachments.sql 2026-11-19-teaching-check-in-results.sql \
+  2026-11-20-account-username-changes.sql 2026-11-20-check-in-browser-keys.sql \
+  2026-11-20-teaching-bulk-attendance-receipts.sql 2026-11-20-unique-check-in-browser-marker.sql \
+  2026-11-21-check-in-receipt-location.sql 2026-11-22-teaching-bulk-attendance-undo.sql \
+  2026-11-22-ai-chat-request-receipts.sql 2026-11-22-attendance-check-in-origin.sql \
+  2026-11-27-attendance-offline-leave-review.sql 2026-11-27-classroom-check-in-device-review.sql \
+  2026-11-27-night-roll-call.sql 2026-11-28-bulk-attendance-preview-scope.sql \
+  2026-11-28-bulk-attendance-write-provenance.sql 2026-11-28-check-in-review-browser-locks.sql \
+  2026-11-28-device-review-receipts.sql 2026-11-28-night-roll-call-responsibilities.sql \
+  2026-11-28-night-roll-call-settlement.sql 2026-11-29-unique-check-in-device-owner.sql \
+  2026-12-09-night-roll-call-excused-snapshot.sql 2026-12-09-student-academic-exams-grades.sql; do
   cp "$repo_root/deploy/migrations/$migration" "$release_dir/deploy/migrations/"
 done
 cp "$repo_root/campus-ai-server/src/main/resources/schema.sql" "$release_dir/schema-new-database-only.sql"

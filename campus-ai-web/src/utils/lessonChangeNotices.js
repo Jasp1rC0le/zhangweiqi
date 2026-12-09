@@ -26,7 +26,7 @@ const noticeKey=n=>JSON.stringify([n.id,n.requestId,n.action,n.course,arrangemen
 export function changeNoticeDestination(notice,allowedViews){
   try{validatedChangeNotice(notice)}catch{return null}
   if(notice.outdated||!notice.targetLessonId||!Array.isArray(allowedViews)||!allowedViews.includes(notice.view))return null
-  return{path:'/teaching',query:{lesson:notice.targetLessonId,view:notice.view,date:notice.proposed?.date||notice.original.date,return:'timetable'}}
+  return{path:'/zhongde-attendance',query:{lesson:notice.targetLessonId,view:notice.view,date:notice.proposed?.date||notice.original.date,return:'timetable'}}
 }
 export function createChangeNoticeResource({owner,state,read,mark,onNew=()=>{}}){
   let epoch=0,controller,disposed=false

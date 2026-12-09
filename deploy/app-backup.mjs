@@ -11,7 +11,8 @@ import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 
 const MAGIC = Buffer.from('CTBACK01')
-const OMIT_DATA = new Set(['auth_sessions', 'account_action_tokens'])
+const OMIT_DATA = new Set(['auth_sessions', 'account_action_tokens', 'password_reset_dispatch'])
+const excludedDataFor = tables => [...OMIT_DATA].filter(table => tables.includes(table))
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const HASH = /^[a-f0-9]{64}$/
 const children = new Set()
@@ -135,7 +136,7 @@ async function readLock(options, tables) {
 }
 async function* dump(options, tables) {
   const args = [`--defaults-file=${options.config}`, '--skip-lock-tables', '--single-transaction', '--no-tablespaces', '--set-gtid-purged=OFF', '--column-statistics=0', '--hex-blob', '--skip-add-drop-table']
-  // Keep session/token table definitions, but never revive their rows on restore.
+  // Keep session, token and delivery queue definitions without reviving their rows.
   for (const suffix of [['--no-data', options.db], ['--no-create-info', '--skip-triggers', options.db, ...tables.filter(t => !OMIT_DATA.has(t))]]) {
     const {child, done} = command(options.mysqldump || 'mysqldump', [...args, ...suffix], 120000)
     child.stdin.end()
@@ -156,7 +157,7 @@ export async function backup(options) {
     // Optional caller-owned synchronization hook for isolated concurrency tests.
     // It does not replace the real MySQL locks and is not exposed by the CLI.
     await options.onLocked?.()
-    const manifest = {version: 1, createdAt: new Date().toISOString(), tables, counts: {}, excludedData: [...OMIT_DATA], originals: []}
+    const manifest = {version: 1, createdAt: new Date().toISOString(), tables, counts: {}, excludedData: excludedDataFor(tables), originals: []}
     for (const table of tables) manifest.counts[table] = OMIT_DATA.has(table) ? 0 : Number(await query(options, `SELECT COUNT(*) FROM ${identifier(table)}`))
     const metadata = await query(options, "SELECT JSON_OBJECT('id',id,'bytes',byte_size,'sha256',sha256) FROM private_material_files ORDER BY id LIMIT 100001")
     const originals = metadata ? metadata.split('\n').map(line => JSON.parse(line)) : []
@@ -180,19 +181,18 @@ export async function backup(options) {
     await encrypt(Readable.from([JSON.stringify(manifest)]), path.join(options.out, 'manifest.ctenc'), key)
     // COMPLETE is last; no partial backup can look complete. It contains no private data.
     await writeFile(path.join(options.out, 'COMPLETE'), 'Campthink application snapshot v1\n', {flag: 'wx', mode: 0o600})
-    return {tables: tables.length, originals: originals.length, excludedData: [...OMIT_DATA], encrypted: 'AES-256-GCM', destination: options.out}
+    return {tables: tables.length, originals: originals.length, excludedData: manifest.excludedData, encrypted: 'AES-256-GCM', destination: options.out}
   } finally { await release() }
 }
-export async function restore(options) {
-  if (!/^campthink_restore_[A-Za-z0-9_]{1,46}$/.test(options.db || '')) throw new Error('Restore requires a new campthink_restore_ schema')
-  identifier(options.db); await privateFile(options.config); await directory(options.from)
+async function checkedSnapshot(options) {
+  await directory(options.from)
   if ((await readFile(path.join(options.from, 'COMPLETE'), 'utf8')) !== 'Campthink application snapshot v1\n') throw new Error('Incomplete snapshot')
   const key = await loadKey(options.key), chunks = []
   await decrypt(path.join(options.from, 'manifest.ctenc'), key, new Writable({write(chunk, encoding, done) { chunks.push(chunk); done() }}))
   const manifest = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   if (manifest.version !== 1 || !Array.isArray(manifest.tables) || !manifest.tables.length || manifest.tables.length > 1000 || !Array.isArray(manifest.originals) || manifest.originals.length > 100000) throw new Error('Invalid snapshot manifest')
   manifest.tables.forEach(identifier); payloadRecord(manifest.database)
-  if (new Set(manifest.tables).size !== manifest.tables.length || JSON.stringify(manifest.excludedData) !== JSON.stringify([...OMIT_DATA])) throw new Error('Invalid table policy')
+  if (new Set(manifest.tables).size !== manifest.tables.length || JSON.stringify(manifest.excludedData) !== JSON.stringify(excludedDataFor(manifest.tables))) throw new Error('Invalid table policy')
   for (const table of manifest.tables) if (!Number.isSafeInteger(manifest.counts[table]) || manifest.counts[table] < 0 || (OMIT_DATA.has(table) && manifest.counts[table] !== 0)) throw new Error('Invalid table count')
   const expectedFiles = new Set(['COMPLETE', 'manifest.ctenc', 'database.sql.gz.ctenc'])
   for (const item of manifest.originals) {
@@ -205,6 +205,18 @@ export async function restore(options) {
   }
   if ((await readdir(options.from)).some(name => !expectedFiles.has(name))) throw new Error('Unexpected backup object')
   await decrypt(path.join(options.from, 'database.sql.gz.ctenc'), key, discard(), manifest.database)
+  return { key, manifest }
+}
+
+export async function verify(options) {
+  const { manifest } = await checkedSnapshot(options)
+  return { tables: manifest.tables.length, originals: manifest.originals.length }
+}
+
+export async function restore(options) {
+  if (!/^campthink_restore_[A-Za-z0-9_]{1,46}$/.test(options.db || '')) throw new Error('Restore requires a new campthink_restore_ schema')
+  identifier(options.db); await privateFile(options.config)
+  const { key, manifest } = await checkedSnapshot(options)
   // Authentication and all payload checks happen before any restore mutation.
   if (await query(options, `SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${options.db}'`, '') !== '0') throw new Error('Refusing to overwrite an existing database')
   await newDirectory(options.materials)
@@ -237,8 +249,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   process.once('SIGTERM', () => { terminateChildren(); process.exit(143) })
   process.once('SIGINT', () => { terminateChildren(); process.exit(130) })
   try {
-    if (!['backup', 'restore'].includes(mode)) throw new Error('Use backup or restore; read deploy/app-backup.md first')
-    console.log(JSON.stringify(await (mode === 'backup' ? backup(options) : restore(options))))
+    const commands = { backup, verify, restore }
+    if (!Object.hasOwn(commands, mode)) throw new Error('Use backup, verify or restore; read deploy/app-backup.md first')
+    console.log(JSON.stringify(await commands[mode](options)))
   } catch (error) { console.error(error.message); process.exitCode = 1 }
   finally { clearTimeout(deadline); terminateChildren() }
 }

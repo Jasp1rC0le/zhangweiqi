@@ -60,7 +60,9 @@ class TeachingMysqlRestoreDrillTest {
             String base="http://127.0.0.1:"+context.getEnvironment().getProperty("local.server.port");
             var json=context.getBean(ObjectMapper.class);var sessions=context.getBean(AuthSessionService.class);var users=context.getBean(UserMapper.class);
             Map<Long,String> tokens=new HashMap<>();
-            for(long id:List.of(2L,4L,20L,100L,1000L))tokens.put(id,sessions.issue(users.findById(id)).accessToken());
+            var issueToken=TeachingMysqlHttpCapacityTest.syntheticSessionIssuer(context,db);
+            for(long id:List.of(2L,4L,20L,100L,1000L))tokens.put(id,issueToken.apply(id));
+            assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM users WHERE password_hash IS NOT NULL",Integer.class));
             var client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).executor(workers).version(HttpClient.Version.HTTP_1_1).build();
             java.util.function.BiFunction<Long,String,Reply> get=(actor,path)->{
                 try {
@@ -99,7 +101,9 @@ class TeachingMysqlRestoreDrillTest {
             evidence.put("ownPrivateAndTeachingItems",3);evidence.put("teacher702Secretary400Counselor100",true);evidence.put("studentCrossView403AndNonmember404",true);
             evidence.put("secretaryCompleteLessons",51);evidence.put("secretaryCompleteCount",5400);evidence.put("attendanceRowsUnchanged",attendance);evidence.put("immutableAuditRowsUnchanged",audits);
             evidence.put("elapsedMillis",(System.nanoTime()-began)/1000000);evidence.put("notPasswordLoginOrSchoolBackupCertification",true);
-            Files.writeString(Path.of("../.local/runtime/teaching-mysql-restored-http-2026-10-17.json"),json.writeValueAsString(evidence));
+            Path output=Path.of("../.local/runtime/teaching-mysql-restored-http-2026-10-17.json");
+            Files.createDirectories(output.getParent());
+            Files.writeString(output,json.writeValueAsString(evidence));
             System.out.println("RESTORED_SYNTHETIC_HTTP "+json.writeValueAsString(evidence));
         } finally {
             if(context!=null)context.close();pool.close();TeachingMysqlHttpCapacityTest.syntheticPool=null;workers.shutdownNow();assertTrue(workers.awaitTermination(5,TimeUnit.SECONDS));

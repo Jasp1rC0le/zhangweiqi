@@ -16,6 +16,10 @@ const timingNote=computed(()=>scheduleTimingNote(props.result))
 const summaryOnly = computed(() =>
   ['COUNT', 'COURSES', 'PERIODS', 'FREE'].includes(props.result.detail),
 )
+const conclusion = computed(() => {
+  if (!['EMPTY','UNRESOLVED'].includes(display.value.state) && props.result.detail === 'COUNT') return `共 ${props.result.count} 次课`
+  return display.value.summary.trimEnd().replace(/。$/, '')
+})
 const range = computed(() => {
   const result = props.result
   const value =
@@ -38,14 +42,12 @@ const clock = (value) => value?.slice(0, 5)
 
 <template>
   <section class="schedule-answer" :aria-label="heading">
-    <header class="schedule-answer-heading">
-      <h3>{{ heading }}</h3>
-      <p>{{ range }}</p>
-      <p v-if="result.queryScope" class="schedule-answer-scope">{{ scheduleScopeLabel(result.queryScope) }}</p>
+    <header class="schedule-answer-heading" :data-state="display.state">
+      <span class="schedule-answer-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4m10-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Zm3 8h3m3 0h2m-8 3h2"/></svg>
+      </span>
+      <div><h3>{{ conclusion }}</h3><p>{{ range }}</p></div>
     </header>
-    <p class="schedule-answer-summary" :class="{ 'needs-review': display.state === 'UNRESOLVED' }">
-      {{ display.summary }}
-    </p>
     <ScheduleCourseChoices
       v-if="result.refinement"
       :refinement="result.refinement"
@@ -71,7 +73,7 @@ const clock = (value) => value?.slice(0, 5)
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        {{ expanded ? '收起' : '展开' }}{{ result.count }}项安排
+        {{ expanded ? '收起课程' : '查看课程' }}
       </button>
       <div v-if="!summaryOnly || expanded" class="schedule-answer-agenda">
         <section
@@ -116,11 +118,8 @@ const clock = (value) => value?.slice(0, 5)
     <p v-if="timingNote" class="schedule-answer-context">{{ timingNote }}</p>
     <footer class="schedule-answer-footer">
       <RouterLink :to="ownScheduleDestination(result)">打开完整课表</RouterLink>
-      <span>{{ result.queryScope?.requested === 'TEACHER' ? '已授权授课安排' : '本人保存与授权安排' }} · 非实时教务同步</span>
+      <details><summary>课表来源</summary><span>{{ result.queryScope ? scheduleScopeLabel(result.queryScope) : '本人保存与授权安排' }}</span></details>
     </footer>
-    <p v-if="display.state === 'EMPTY' && result.detail !== 'FREE'" class="schedule-answer-context">
-      {{ result.queryScope?.requested === 'TEACHER' ? '没有安排不代表学校停课；请核对任课绑定与调课通知，个人导入不会建立授课权限。' : '没有已保存安排不代表学校停课；可在课表中导入或核对来源。' }}
-    </p>
   </section>
 </template>
 
@@ -140,6 +139,11 @@ const clock = (value) => value?.slice(0, 5)
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+.schedule-answer-heading{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;border:1px solid #e9dbe4;background:linear-gradient(135deg,#f8ebf1,#fff 75%);color:#753c57}
+.schedule-answer-heading[data-state=EMPTY]{background:linear-gradient(135deg,#e6f2ec,#fff 75%);border-color:#d7e6de;color:#285c4a}
+.schedule-answer-heading[data-state=UNRESOLVED]{background:linear-gradient(135deg,#fbf0db,#fff 75%);border-color:#ebdfc5;color:#71511e}
+.schedule-answer-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:11px;background:#ffffffb8;color:inherit}
+.schedule-answer-icon svg{width:23px;height:23px}
 .schedule-answer-heading p {
   margin: 7px 0 0;
   color: var(--assistant-muted, #5d6876);

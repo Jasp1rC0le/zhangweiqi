@@ -1,0 +1,326 @@
+/* Hallmark · Campthink · redesign: restyle · genre: atmospheric · ink and champagne · v2.0.0 */
+/* Light grazes the bevel of the brand mark. The title and primary action sit in the quiet half of the frame. */
+:root{
+ --film-dark:#0a111f;
+ --film-paper:#f6f4ef;
+ --film-ink:#1c2c44;
+ --film-muted:#58677b;
+ --film-line:#dae2ed;
+ --film-link:#305a98;
+ --film-light:#f3f6fd;
+ --film-cool:#bdd0ed;
+ --film-sand:#ebc89e;
+ --film-sand-light:#ffead0;
+ --film-sand-rim:#f4d7b2;
+ --film-on-sand:#28202a;
+ --film-steel-line:#7c91b4;
+ --film-glass:#1b2a42;
+ --film-glass-hover:#2a3e5d;
+ --film-deep-blue:#172946;
+ --film-key-glow:#4969a863;
+ --film-warm-glow:#bf743957;
+ --film-beam-cool:#b5d1ff18;
+ --film-beam-warm:#fad7b21d;
+ --film-shadow:#060b18a8;
+ --film-light-edge:#ffffff30;
+ --film-brand-light:#b5d0fa;
+ --film-mask:#000;
+ --film-face:#fefdfa;
+ --film-focus:#b8d3ff;
+ --film-paper-line:#dcd5c9;
+ --film-field:#eef3fb;
+ --film-selected:#e5eeff;
+ --film-control-ink:#284c86;
+ --film-rose:#9a3b58;
+ --film-light-icon:#426a9e;
+ --film-arrow:#94aed2;
+ --film-stage-blue:#273f66;
+ --film-shade-top:#141f32;
+ --film-edge-shade:#101a2b;
+ --film-blue-wash:#456da84a;
+ --film-amber-wash:#c3906530;
+ --film-plate-edge:#9db8e44a;
+ --film-plate-top:#a6c5ff13;
+ --film-plate-mid:#6b8db82b;
+ --film-plate-warm:#dab28d25;
+ --film-glass-wash:#9ebde626;
+ --film-steel-edge:#5c759b;
+ --film-steel-soft:#7185a0;
+ --film-shadow-soft:#142a5345;
+ --film-shadow-back:#090f1ec4;
+ --film-present:#23724f;
+ --film-present-soft:#e1f0e6;
+ --film-pending:#78531e;
+ --film-pending-soft:#f8efd9;
+ --film-font:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+}
+html:has(.landing.is-cinematic),
+body:has(.landing.is-cinematic){overflow-x:clip}
+html:root body #app .landing.apple-home.depth-home.is-cinematic{
+ background:var(--film-dark);color:var(--film-light);overflow:clip;font-family:var(--film-font);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav{position:absolute;z-index:8;top:20px;left:max(5%,calc((100% - 1440px)/2));right:max(5%,calc((100% - 1440px)/2));height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 22px;border:1px solid var(--film-light-edge);border-radius:14px;background:var(--film-dark);box-shadow:0 9px 32px -18px var(--film-shadow)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand{display:inline-flex;align-items:center;gap:9px;min-height:44px;color:var(--film-light);text-decoration:none;font-size:25px;font-weight:650;letter-spacing:-1px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand svg{width:32px;height:32px;color:var(--film-brand-light)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links{display:flex;align-items:center;gap:32px;margin-left:auto;margin-right:50px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;color:var(--film-cool);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:44px;padding:10px 19px;border:1px solid var(--film-steel-line);border-radius:8px;background:var(--film-glass);color:var(--film-light);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login svg{width:15px;height:15px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero{position:relative;height:137svh;min-height:860px;background:var(--film-dark)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-shot{position:sticky;top:0;height:100svh;min-height:650px;isolation:isolate;overflow:clip}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-atmosphere{
+ position:absolute;
+ z-index:-2;
+ inset:0;
+ background:
+   radial-gradient(ellipse at 73% 24%, var(--film-key-glow), transparent 43%),
+   radial-gradient(ellipse at 83% 77%, var(--film-warm-glow), transparent 35%),
+   linear-gradient(128deg, var(--film-dark) 28%, var(--film-deep-blue) 76%, var(--film-dark));
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-atmosphere::after{
+ position:absolute;
+ inset:-22% -12% -12%;
+ content:"";
+ background:linear-gradient(119deg,transparent 43%,var(--film-beam-cool) 49%,var(--film-beam-warm) 52%,transparent 63%);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-world{position:absolute;z-index:-1;left:34%;top:4%;width:66%;height:86%;pointer-events:none;mask-image:linear-gradient(to right,transparent,var(--film-mask) 12%)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy{position:absolute;z-index:2;left:max(8%,calc((100% - 1280px)/2));top:48%;transform:translateY(-50%);max-width:min(48%,640px);min-width:0;pointer-events:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy h1{margin:0;color:var(--film-light);font-size:clamp(58px,6.1vw,102px);line-height:1.14;font-weight:630;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:break-word}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy>p{margin:32px 0;color:var(--film-cool);font-size:18px;letter-spacing:.03em}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary{display:inline-flex;align-items:center;gap:35px;min-height:52px;padding:14px 22px;background:linear-gradient(158deg,var(--film-sand-light),var(--film-sand));color:var(--film-on-sand);border:1px solid var(--film-sand-rim);border-radius:9px;font:inherit;font-size:15px;font-weight:650;cursor:pointer;pointer-events:auto;box-shadow:inset 0 1px 0 var(--film-light-edge),0 8px 26px -12px var(--film-shadow)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary svg{width:18px;height:18px}
+body:has(.landing-first-paint){margin:0;background:var(--film-dark)}
+.landing-first-paint{position:relative}
+html:root body #app .landing.apple-home.depth-home.is-cinematic.landing-first-paint .film-hero{height:100svh;min-height:0}
+.landing-first-paint :is(.film-nav-login,.film-primary){box-sizing:border-box;text-decoration:none}
+.landing-first-paint .film-hero-foot a{color:inherit}
+.film-first-image{display:block;width:100%;height:100%;object-fit:contain}
+@media (hover: hover) {
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary:hover{background:var(--film-sand-light)}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login:hover{background:var(--film-glass-hover)}
+}
+@media (prefers-reduced-motion: no-preference) {
+ html:root body #app .landing.apple-home.depth-home.is-cinematic :is(.film-primary,.film-nav-login){transition:transform 130ms ease-out}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic :is(.film-primary,.film-nav-login):active{transform:translateY(1px)}
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot{position:absolute;bottom:34px;left:max(8%,calc((100% - 1280px)/2));right:max(8%,calc((100% - 1280px)/2));display:flex;justify-content:space-between;align-items:center;padding-top:22px;border-top:1px solid var(--film-light-edge);color:var(--film-cool);font-size:12px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding:0;background:transparent;border:0;color:var(--film-cool);font-size:13px;cursor:pointer;transform:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue-arrow{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--film-arrow);border-radius:50%;transform:none;animation:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant{position:relative;z-index:2;display:grid;grid-template-columns:.9fr 1.1fr;column-gap:8%;padding:130px 8% 50px;background:var(--film-paper);color:var(--film-ink)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-symbol{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:28px;color:var(--film-link)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-symbol svg{width:32px;height:32px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading h2,html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance h2{margin:0;font-size:clamp(38px,4.1vw,64px);font-weight:570;line-height:1.24;letter-spacing:-.045em;text-wrap:balance}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading>p{margin:28px 0;color:var(--film-muted);font-size:16px;line-height:1.9}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-text-link{display:inline-flex;align-items:center;justify-content:flex-start;gap:24px;min-height:44px;padding:0;color:inherit;border:0;background:transparent;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-text-link svg{width:16px;height:16px;transition:translate .18s}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-text-link:hover svg{translate:4px 0}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant-display{align-self:center;position:relative;min-width:0;padding:32px 36px;background:var(--film-face);border:1px solid var(--film-line);border-radius:18px;box-shadow:0 35px 60px -40px var(--film-shadow-soft)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-display-caption{display:flex;align-items:center;gap:12px;padding-bottom:22px;border-bottom:1px solid var(--film-line);color:var(--film-ink);font-size:15px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-display-caption svg{width:28px;height:28px;color:var(--film-light-icon)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo{position:relative;inset:auto;display:block;width:100%;max-width:none;margin:0;padding:24px 0 0;border:0;border-radius:0;background:transparent;color:var(--film-ink);box-shadow:none;transform:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes{display:flex;flex-wrap:wrap;gap:4px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes button{min-height:44px;min-width:48px;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--film-muted);font-size:13px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes button[aria-pressed=true]{background:var(--film-selected);color:var(--film-control-ink);box-shadow:none}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-question{margin-top:12px;padding:16px 18px;background:var(--film-field);color:var(--film-ink);border-radius:10px;font-size:15px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-question svg{color:var(--film-light-icon)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo :is(.hero-demo-note,.hero-demo-play){color:var(--film-muted);font-size:11px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-answer{margin-top:18px;padding-top:18px;border-top:1px solid var(--film-line)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-content{min-height:98px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-result{font-size:21px;line-height:1.7;font-weight:500;color:var(--film-ink)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);margin-top:96px;border-top:1px solid var(--film-paper-line)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button{display:flex;align-items:center;gap:16px;min-height:84px;padding:18px 8px;color:var(--film-ink);background:transparent;border:0;border-bottom:1px solid var(--film-paper-line);font:inherit;font-size:15px;cursor:pointer}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button>svg:first-child{width:24px;height:24px;color:var(--film-link)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button>svg:last-child{width:16px;height:16px;margin-left:auto;margin-right:24px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button:nth-child(2){color:var(--film-rose)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button:nth-child(2)>svg:first-child{color:var(--film-rose)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance{
+ position:relative;
+ padding:110px 8% 80px;
+ background:
+   radial-gradient(ellipse at 91% 0%, var(--film-stage-blue) 0%, transparent 48%),
+   linear-gradient(154deg, var(--film-shade-top) 4%, var(--film-edge-shade) 64%, var(--film-shade-top));
+ color:var(--film-light);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-heading{display:flex;align-items:end;justify-content:space-between;gap:40px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance .film-section-symbol{color:var(--film-sand)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-heading>p{margin:0 0 8px;max-width:32ch;color:var(--film-cool);font-size:16px;line-height:1.9}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav{display:flex;gap:6px;margin:44px 0 24px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button{position:relative;min-height:44px;min-width:82px;padding:10px 18px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--film-cool);font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button[aria-pressed=true]{background:var(--film-sand);color:var(--film-on-sand);border-color:var(--film-sand-rim)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage{
+ display:grid;
+ position:relative;
+ isolation:isolate;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+ align-items:center;
+ gap:8%;
+ min-height:450px;
+ padding:50px 5%;
+ overflow:clip;
+ perspective:900px;
+ border:1px solid var(--film-steel-edge);
+ border-radius:18px;
+ background:
+   radial-gradient(ellipse at 83% 22%, var(--film-blue-wash), transparent 54%),
+   radial-gradient(ellipse at 100% 93%, var(--film-amber-wash), transparent 60%),
+   linear-gradient(155deg, var(--film-stage-blue), var(--film-edge-shade));
+ box-shadow:inset 0 1px 0 var(--film-light-edge),0 20px 46px -28px var(--film-shadow);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage::before {
+ position:absolute;
+ z-index:-1;
+ right:-7%;
+ bottom:-33%;
+ width:77%;
+ aspect-ratio:1.95;
+ content:"";
+ pointer-events:none;
+ border:1px solid var(--film-plate-edge);
+ border-radius:18%;
+ background:linear-gradient(145deg,var(--film-plate-top),var(--film-plate-mid) 62%,var(--film-plate-warm));
+ box-shadow:0 14px 0 -2px var(--film-edge-shade),0 26px 48px var(--film-shadow-back);
+ transform:rotateX(62deg) rotateZ(-13deg);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button:not([aria-pressed=true]) {
+ border-color:var(--film-steel-line);
+}
+@media (hover:hover) {
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button:not([aria-pressed=true]):hover {
+   color:var(--film-light);
+   background:var(--film-glass-wash);
+ }
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-actions button[aria-expanded] {
+ min-height:44px;
+ padding:0 13px;
+ border:1px solid var(--film-steel-line);
+ border-radius:8px;
+ color:var(--film-light);
+ background:var(--film-glass);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-actions button[aria-expanded=true] {
+ background:var(--film-selected);
+ border-color:var(--film-selected);
+ color:var(--film-control-ink);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy h3{margin:0;font-size:32px;line-height:1.35;font-weight:500;letter-spacing:-.03em}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-video {
+  min-inline-size: 0;
+  margin-block: 16px;
+  border: 1px solid var(--film-steel-line);
+  border-radius: 13px;
+  background: var(--film-edge-shade);
+  box-shadow: 3px 6px 0 -1px var(--film-steel-edge), 0 22px 38px -17px var(--film-shadow-back);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-video video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+@media (max-width: 760px) {
+  html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage.shows-video {
+    min-height: 0;
+  }
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy>p{max-width:26ch;min-height:80px;margin:22px 0 24px;font-size:15px;line-height:1.9;color:var(--film-cool)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register{
+ min-width:0;
+ min-height:350px;
+ padding:27px 30px;
+ border:1px solid var(--film-line);
+ border-radius:12px;
+ background:linear-gradient(157deg,var(--film-face) 42%,var(--film-field));
+ color:var(--film-ink);
+ box-shadow:inset 0 1px 0 var(--film-face),4px 8px 0 -2px var(--film-steel-soft),7px 13px 0 -3px var(--film-steel-edge),0 27px 45px -20px var(--film-shadow-back);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--film-line);font-size:12px;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register-header small{color:var(--film-muted);font-size:11px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 8px;font-size:20px;font-weight:600}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register h4 small{font-size:12px;font-weight:400;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:66px;padding:12px 0;border-bottom:1px solid var(--film-line);font-size:14px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row b{font-weight:500}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row small{display:block;margin-top:5px;color:var(--film-muted);font-size:11px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status{padding:7px 11px;border-radius:6px;background:var(--film-field);color:var(--film-muted);font-size:12px;white-space:nowrap}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status.is-present{color:var(--film-present);background:var(--film-present-soft)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status.is-pending{color:var(--film-pending);background:var(--film-pending-soft)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row.is-approved{color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register-note{display:flex;align-items:center;gap:8px;margin:22px 0 0;font-size:11px;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register-note i{width:5px;height:5px;border-radius:50%;background:var(--film-link)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-result{display:grid;gap:10px;margin:20px 0;color:var(--film-link)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-result span{font-size:12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-result strong{font-size:23px;font-weight:500}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-student-result small{font-size:12px;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-approval-result{display:grid;justify-items:center;gap:8px;padding:26px 0 8px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-approval-result>span{display:grid;place-items:center;width:44px;height:44px;background:var(--film-present-soft);color:var(--film-present);border-radius:50%;font-size:24px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-approval-result strong{font-size:19px;font-weight:500}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-approval-result p{margin:0;text-align:center;font-size:12px;line-height:1.9;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-trend{margin-top:38px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-trend svg{width:100%;height:140px;overflow:visible}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-trend-grid{fill:none;stroke:var(--film-line);stroke-dasharray:4 6}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-trend-line{fill:none;stroke:var(--film-light-icon);stroke-width:3;stroke-linecap:round}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-stat-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--film-muted)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;gap:20px;margin-top:64px;padding-top:38px;border-top:1px solid var(--film-plate-edge)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow>div{position:relative;padding-left:42px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow>div>span{position:absolute;left:0;top:4px;font-size:12px;color:var(--film-sand);font-variant-numeric:tabular-nums}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow h3{margin:0;font-size:20px;font-weight:500}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow p{margin:10px 0 0;font-size:13px;color:var(--film-cool)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow>svg{width:20px;height:20px;color:var(--film-arrow)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing{position:relative;isolation:isolate;overflow:clip;min-height:650px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:100px 8%;background:var(--film-dark);text-align:center}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing-mark{position:absolute;z-index:-1;width:600px;height:600px;right:-60px;top:5%;color:var(--film-link);opacity:.22;transform:rotate(-12deg)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing h2{margin:0;font-size:clamp(40px,5vw,76px);font-weight:550;line-height:1.24;letter-spacing:-.04em;color:var(--film-light)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing p{margin:0 0 12px;font-size:15px;line-height:1.8;color:var(--film-cool)}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:26px;padding:28px 8%;border-top:1px solid var(--film-light-edge);background:var(--film-dark);color:var(--film-cool);font-size:12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer>div{display:flex;gap:24px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0;background:none;color:inherit;border:0;text-decoration:none;font:inherit;cursor:pointer}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer .film-brand{font-size:21px;color:var(--film-light)}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer .film-brand svg{width:26px;height:26px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic :is(button,a):focus-visible{outline:2px solid var(--film-link);outline-offset:5px}
+html:root body #app .landing.apple-home.depth-home.is-cinematic :is(.film-hero,.film-attendance,.film-nav,.film-closing,.film-footer) :is(button,a):focus-visible{outline-color:var(--film-focus)}
+@media(min-width:1800px){html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy h1{font-size:102px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-world{left:38%;width:57%}}
+@media(max-width:1100px){html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links{margin-right:20px;gap:20px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant{column-gap:5%;padding-inline:6%}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance{padding-inline:6%}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant-display{padding:26px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage{gap:6%;padding:35px 4%}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register{padding:24px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy h3{font-size:28px}}
+@media(max-width:767px){
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav{top:12px;left:16px;right:16px;height:58px;padding:0 12px;gap:10px;border-radius:10px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand{font-size:20px;gap:7px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand svg{width:26px;height:26px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links{display:none}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login{min-height:44px;padding:8px 12px;gap:8px;font-size:12px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero{height:117svh;min-height:736px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-shot{
+   --film-mobile-gutter:26px;
+   display:grid;
+   grid-template-rows:auto minmax(200px,1fr) auto;
+   height:100svh;
+   min-height:620px;
+   padding:clamp(90px,13svh,116px) var(--film-mobile-gutter) 16px;
+   box-sizing:border-box;
+ }
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy{position:relative;inset:auto;grid-row:1;max-width:none;transform:none}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy h1{font-size:clamp(40px,11.2vw,66px);line-height:1.14;letter-spacing:-.045em}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy>p{margin:20px 0 22px;font-size:14px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary{min-height:48px;padding:12px 18px;font-size:13px;gap:25px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-world{
+   position:relative;
+   inset:auto;
+   grid-row:2;
+   min-height:0;
+   width:auto;
+   height:auto;
+   margin-inline:calc(-1 * var(--film-mobile-gutter));
+   mask-image:linear-gradient(to bottom,transparent,var(--film-mask) 10%,var(--film-mask) 94%,transparent);
+ }
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot{position:relative;inset:auto;grid-row:3;padding-top:10px;font-size:11px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue{gap:8px;font-size:11px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant{display:block;padding:70px 24px 36px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-symbol{margin-bottom:20px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading h2,html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance h2{font-size:37px;line-height:1.28}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading>p{margin:22px 0 20px;font-size:14px;line-height:1.9}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant-display{margin-top:36px;padding:23px 20px;border-radius:12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-display-caption{font-size:13px;padding-bottom:16px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo{padding-top:16px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-result{font-size:19px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-content{min-height:130px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-question{font-size:13px;padding:14px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-example-modes button{padding-inline:9px;font-size:12px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line{margin-top:42px;grid-template-columns:1fr}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button{min-height:66px;padding:14px 4px;font-size:14px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button>svg:last-child{margin-right:0}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance{padding:68px 24px 56px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-heading{display:block}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-heading>p{margin:22px 0 0;font-size:14px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav{margin-top:30px;gap:4px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button{flex:1;min-width:0;padding:10px 7px;font-size:13px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage{display:block;min-height:0;padding:26px 18px 36px;border-radius:12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy h3{font-size:26px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy>p{max-width:none;min-height:0;margin:18px 0 12px;font-size:13px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy .film-text-link{font-size:13px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register{min-height:0;margin-top:24px;padding:20px 16px;border-radius:8px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register h4{font-size:17px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row{font-size:13px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-status{font-size:11px;padding:7px 8px}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow{grid-template-columns:1fr;gap:20px;margin-top:38px;padding-top:32px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow>div{padding-left:38px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow h3{font-size:18px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow p{margin-top:8px;font-size:12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow>svg{width:16px;height:16px;margin-left:38px;transform:rotate(90deg)}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing{min-height:480px;padding:76px 24px;gap:24px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing h2{font-size:43px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing p{max-width:22ch;font-size:13px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing-mark{width:420px;height:420px;right:-190px;top:14%}
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer{padding:24px;gap:18px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer>div{gap:20px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer small{width:100%;font-size:11px}
+}
+@media(max-width:359px){html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav{left:10px;right:10px;padding-inline:10px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand{font-size:18px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand svg{width:23px;height:23px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login{font-size:11px;padding-inline:9px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-shot{--film-mobile-gutter:22px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant,html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance{padding-inline:20px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-heading h2,html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance h2{font-size:32px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant-display{padding:19px 14px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage{padding:24px 14px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-register{padding:18px 12px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-sample-row{gap:8px}}
+@media(prefers-reduced-motion:reduce){html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero{height:100svh;min-height:650px}html:root body #app .landing.apple-home.depth-home.is-cinematic .film-shot{position:relative}html:root body #app .landing.apple-home.depth-home.is-cinematic :is(.film-primary,.film-text-link svg,.film-role-nav button){transition:none}}
+
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue-arrow svg{width:14px;height:14px;rotate:90deg}
+
+@media (forced-colors:active) {
+ html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button[aria-pressed=true] {
+   outline:2px solid Highlight;
+   outline-offset:-4px;
+ }
+}

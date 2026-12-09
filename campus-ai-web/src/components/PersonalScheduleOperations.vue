@@ -1,5 +1,6 @@
 <script setup>
 import DateField from '@/components/DateField.vue'
+import { userSessionGeneration } from '@/api/http'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
   readPersonalTerms,
@@ -14,14 +15,16 @@ import { planPersonalOperation, planPersonalRestore } from '@/utils/personalSche
 import { useUnsavedChanges } from '@/utils/useUnsavedChanges'
 import { useScopedConfirmation } from '@/utils/useScopedConfirmation'
 import { captureAuditFocusIntent } from '@/utils/teachingAdministrativeAudit'
-import { personalCourseMatches, personalCourseSelection, requiredPersonalTerm } from '@/utils/personalCourseSelection'
+import { personalCourseMatches, personalCourseSelection, requiredPersonalTerm, resolvedPersonalCourses } from '@/utils/personalCourseSelection'
 import { captureDraftFields, hasDraftFieldChanges } from '@/utils/formDraft'
 
 const props = defineProps({ scope: String, disabled: Boolean })
 const emit = defineEmits(['changed', 'state'])
 const root = ref(),
   previewHeading = ref(), termSelector = ref(), errorTarget = ref(), courseList = ref()
-defineExpose({ openPanel })
+defineExpose({ openPanel, closePanel })
+const quickTarget = ref(null), quickName = ref(), sourceChoices = ref([])
+const scopeToken = computed(() => `${props.scope}:${userSessionGeneration.value}`)
 const open = ref(false),
   busy = ref(false),
   error = ref(''),
@@ -40,6 +43,7 @@ const open = ref(false),
   sourceIntent = ref(null),
   page = ref(0)
 const defaultForm = Object.freeze({
+  name: '',
   operation: 'DATE',
   fromDate: '',
   toDate: '',
@@ -58,6 +62,14 @@ const defaultForm = Object.freeze({
 const form = reactive({ ...defaultForm })
 const fieldBaseline = captureDraftFields(defaultForm, Object.keys(defaultForm).filter(key => !['operation', 'destination'].includes(key)))
 const fieldsDirty = computed(() => hasDraftFieldChanges(form, fieldBaseline))
+const quickChanged = computed(() => {
+  const target = quickTarget.value
+  if (!target) return false
+  const course = target.course, entry = target.entry
+  return form.name.trim() !== course.name || form.room.trim() !== course.room || form.teacher.trim() !== (course.teacher || '') ||
+    (form.operation === 'DATE' ? form.toDate !== entry.date : Number(form.weekday) !== course.weekday) ||
+    form.startTime !== (entry.startTime || '') || form.endTime !== (entry.endTime || '')
+})
 function resetForm() { Object.assign(form, defaultForm) }
 let generation = 0,
   focusIntent,
@@ -70,10 +82,10 @@ const source = computed(() => terms.value.find((t) => t.firstMonday === sourceId
   rows = computed(() => matches.value.slice(page.value * 25, (page.value + 1) * 25)),
   locked = computed(() => busy.value || props.disabled || !!pending.value || !!preview.value)
 const { confirm, confirming } = useScopedConfirmation(
-  () => `${props.scope}:${preview.value?.requestId || ''}`,
+  () => `${scopeToken.value}:${preview.value?.requestId || ''}`,
   () => open.value && !disposed,
 )
-const dirty = computed(() => fieldsDirty.value || keys.value.length > 0 || !!preview.value || !!pending.value)
+const dirty = computed(() => (quickTarget.value ? quickChanged.value : fieldsDirty.value || keys.value.length > 0) || !!preview.value || !!pending.value)
 useUnsavedChanges(
   () => open.value && dirty.value,
   () => busy.value || confirming.value,
@@ -98,7 +110,7 @@ watch(sourceId, () => {
   preview.value = null
 })
 watch(
-  () => props.scope,
+  scopeToken,
   () => {
     generation++
     controller?.abort()
@@ -112,7 +124,9 @@ watch(
     query.value = ''
     missingTeachersOnly.value = false
     sourceIntent.value = null
+    sourceChoices.value = []
     sourceId.value = ''
+    quickTarget.value = null
     resetForm()
   },
   { flush: 'sync' },
@@ -139,8 +153,8 @@ async function run(work) {
     if (op.current()) busy.value = false
   }
 }
-async function load(op) {
-  const value = await readPersonalTerms(op.signal)
+async function load(op, entry) {
+  const value = await readPersonalTerms(op.signal, entry)
   if (!op.current()) return
   if (!Array.isArray(value.terms) || value.terms.length > 24)
     throw new Error('学期列表异常，没有使用不完整来源。')
@@ -148,6 +162,22 @@ async function load(op) {
   enabled.value = value.historyEnabled === true
   if (!terms.value.some((t) => t.firstMonday === sourceId.value))
     sourceId.value = sourceIntent.value ? '' : terms.value[0]?.firstMonday || ''
+  return value.matches
+}
+async function chooseOrigin(target, requested = sourceIntent.value) {
+  if (!requested || requested.owner !== props.scope || !requested.entry) return
+  sourceId.value = target.term.firstMonday
+  await nextTick()
+  if (disposed || sourceIntent.value !== requested || requested.owner !== props.scope) return
+  query.value = ''; missingTeachersOnly.value = false
+  keys.value = [courseKey(target.course)]
+  const {entry} = requested
+  quickTarget.value = {...target,entry}
+  Object.assign(form, {name:target.course.name,room:target.course.room,teacher:target.course.teacher || '',
+    startTime:entry.startTime || '',endTime:entry.endTime || '',operation:'DATE',
+    fromDate:entry.date,toDate:entry.date,weekday:String(target.course.weekday),reason:'本人修改课程安排'})
+  sourceChoices.value = []
+  sourceIntent.value = null
 }
 async function openPanel(options = {}) {
   if (!props.scope || props.disabled || busy.value || disposed || dirty.value) return
@@ -155,7 +185,21 @@ async function openPanel(options = {}) {
   focusIntent?.dispose()
   const intent = (focusIntent = captureAuditFocusIntent(document))
   try {
-    if (options.firstMonday != null) {
+    if (options.entry) {
+      notice.value = ''; resetForm(); quickTarget.value = null; sourceChoices.value = []
+      sourceIntent.value = { owner, entry: { ...options.entry, sources: [...(options.entry.sources || [])] } }
+      sourceId.value = ''; open.value = true
+      await run(async op => {
+        const requested = sourceIntent.value
+        const raw = await load(op, requested.entry)
+        if (!op.current() || sourceIntent.value !== requested) return
+        const matches = resolvedPersonalCourses(terms.value, requested.entry, raw)
+        if (!matches.length) throw new Error('原个人安排已更新。请返回课表重新打开本段，或手动选择保存学期')
+        if (matches.length === 1) await chooseOrigin(matches[0], requested)
+        else sourceChoices.value = matches
+      })
+    } else if (options.firstMonday != null) {
+      sourceChoices.value = []
       notice.value = ''
       resetForm()
       sourceIntent.value = { owner, firstMonday: options.firstMonday, missingTeachersOnly: options.missingTeachersOnly === true, operation: options.operation }
@@ -179,7 +223,7 @@ async function openPanel(options = {}) {
     await nextTick()
     if (owner === props.scope && open.value && !disposed && intent.current()) {
       root.value?.scrollIntoView({ block: 'start', behavior: 'auto' })
-      ;(error.value ? errorTarget : termSelector).value?.focus({ preventScroll: true })
+      ;(error.value ? errorTarget : quickTarget.value ? quickName : termSelector).value?.focus({ preventScroll: true })
     }
   } finally { intent.dispose() }
 }
@@ -187,7 +231,7 @@ async function retrySourceIntent() {
   const intent = sourceIntent.value
   if (intent?.owner === props.scope) await openPanel(intent)
 }
-function manualSource() { sourceIntent.value = null; error.value = '' }
+function manualSource() { sourceChoices.value = []; sourceIntent.value = null; quickTarget.value = null; error.value = '' }
 function resetFilters() { query.value = ''; missingTeachersOnly.value = false }
 function clearHiddenSelection() { keys.value = selection.value.inside }
 async function toggle() {
@@ -207,13 +251,26 @@ async function toggle() {
     }
     keys.value = []
     preview.value = null
+    sourceChoices.value = []
     sourceIntent.value = null
     resetForm()
+    quickTarget.value = null
     open.value = false
     return
   }
   open.value = true
   await run(load)
+}
+async function closePanel() {
+  if (busy.value || confirming.value || props.disabled) return false
+  if (pending.value) { error.value = '先核对保存结果，再返回课表'; return false }
+  if (open.value) await toggle()
+  return !open.value
+}
+async function saveQuick() {
+  if (!quickTarget.value || !quickChanged.value || locked.value) return
+  await prepare()
+  if (quickTarget.value && preview.value) await commit()
 }
 async function prepare() {
   if (selection.value.hidden.length) return
@@ -224,14 +281,23 @@ async function prepare() {
       const before = JSON.stringify(terms.value)
       await load(op)
       if (!op.current()) return
-      if (before !== JSON.stringify(terms.value))
+      const target = quickTarget.value
+      if (target) {
+        if (source.value?.firstMonday !== target.term.firstMonday || source.value.revision !== target.term.revision ||
+            !source.value.courses.some(course => courseKey(course) === courseKey(target.course)))
+          throw new Error('这份个人课表已更新。草稿仍保留，请返回课表重新打开本段后核对')
+      } else if (before !== JSON.stringify(terms.value)) {
         throw new Error('学期版本已变化，请重新核对选择。')
+      }
       if (!enabled.value) throw new Error('服务器尚未启用个人课表历史和可靠回执。')
       const destination = terms.value.find((t) => t.firstMonday === form.destination) || null
-      const plan = planPersonalOperation(source.value, keys.value, { ...form }, destination)
-      preview.value = { ...plan, requestId: crypto.randomUUID(), until: Date.now() + 300000 }
+      if (target && (target.entry.startTime || target.entry.endTime) && (!form.startTime || !form.endTime))
+        throw new Error('请填写完整的开始和结束时间')
+      const sameTime = target && form.startTime === (target.entry.startTime || '') && form.endTime === (target.entry.endTime || '')
+      const plan = planPersonalOperation(source.value, keys.value, { ...form, ...(sameTime ? { startTime: '', endTime: '' } : {}), replaceFields: !!target }, destination, target?.segment)
+      preview.value = { ...plan, quick: !!quickTarget.value, focusDate: quickTarget.value ? form.operation === 'DATE' ? form.toDate : quickTarget.value.entry.date : null, requestId: crypto.randomUUID(), until: Date.now() + 300000 }
       await nextTick()
-      if (op.current() && intent.current()) {
+      if (op.current() && intent.current() && !quickTarget.value) {
         previewHeading.value?.focus({ preventScroll: true })
         previewHeading.value?.scrollIntoView({ block: 'start', behavior: 'auto' })
       }
@@ -284,7 +350,7 @@ async function commit() {
     owner = props.scope
   if (!plan || (locked.value && busy.value)) return
   if (
-    !(await confirm(plan.lines.join('\n'), {
+    !plan.quick && !(await confirm(plan.lines.join('\n'), {
       title: '确认修改本人课表？',
       confirmText: '确认保存新版本',
       cancelText: '返回核对',
@@ -311,11 +377,12 @@ async function commit() {
       keys.value = []
       resetForm()
       notice.value = '新版本已保存并重新读取。原版本保留；正式教学和考勤未修改。'
-      emit('changed')
+      if (plan.quick) { quickTarget.value = null; open.value = false }
+      emit('changed', { quick: !!plan.quick, date: plan.focusDate })
     } catch (e) {
       if (op.current() && [400, 401, 403, 409, 422].includes(e.response?.status)) {
         pending.value = null
-        preview.value = plan
+        preview.value = plan.quick ? null : plan
       }
       throw e
     }
@@ -335,7 +402,8 @@ async function reconcile() {
     keys.value = []
     resetForm()
     notice.value = '已找到原保存回执并读取最新学期；没有重复提交。'
-    emit('changed')
+    if (plan.quick) { quickTarget.value = null; open.value = false }
+    emit('changed', { quick: !!plan.quick, date: plan.focusDate })
   })
 }
 onBeforeUnmount(() => {
@@ -348,7 +416,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="root" class="personal-operations" aria-label="个人课表修改与历史">
     <button
-      class="work-button"
+      v-if="!quickTarget" class="work-button"
       type="button"
       :disabled="disabled || busy"
       :aria-expanded="open"
@@ -357,17 +425,17 @@ onBeforeUnmount(() => {
       {{ open ? '收起' : '修改安排与历史' }}
     </button>
     <div v-if="open">
-      <p>仅修改个人副本，原版本保留。</p>
-      <p v-if="busy" role="status">正在核对本人课表…</p>
-      <p v-if="error" ref="errorTarget" class="failure" role="alert" tabindex="-1">{{ error }} <button v-if="sourceIntent" type="button" :disabled="locked" @click="retrySourceIntent">重试当前学期核对</button></p>
+      <p v-if="!quickTarget">仅修改个人副本，原版本保留。</p>
+      <p v-if="busy&&!quickTarget" role="status">正在核对本人课表…</p>
+      <p v-if="error" ref="errorTarget" class="failure" role="alert" tabindex="-1">{{ error }} <button v-if="sourceIntent" type="button" :disabled="locked" @click="retrySourceIntent">{{ sourceIntent.entry ? '重新核对课程来源' : '重试当前学期核对' }}</button></p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <p v-if="fieldsDirty && !preview && !pending" class="course-filter-hint" role="status">未保存字段仍保留，清除选择不会放弃字段。开始另一项任务前，请先收起并确认放弃，或完成当前修改。</p>
+      <p v-if="!quickTarget && fieldsDirty && !preview && !pending" class="course-filter-hint" role="status">未保存字段仍保留，清除选择不会放弃字段。开始另一项任务前，请先收起并确认放弃，或完成当前修改。</p>
       <p v-if="!enabled && !busy && !error">当前服务器尚未启用这组操作，请先完成版本与历史存储更新。</p>
-      <div v-if="pending">
+      <div v-if="pending&&(!quickTarget||!busy)">
         <p>结果尚待核对，已锁定原请求，不会按新内容重复保存。</p>
         <button type="button" :disabled="busy" @click="reconcile">核对原保存回执</button>
       </div>
-      <template v-else-if="preview"
+      <template v-else-if="preview&&!preview.quick"
         ><h3 ref="previewHeading" tabindex="-1">确认修改范围</h3>
         <ul>
           <li v-for="line in preview.lines" :key="line">{{ line }}</li>
@@ -379,13 +447,31 @@ onBeforeUnmount(() => {
         </div></template
       >
       <template v-else-if="enabled">
+        <fieldset v-if="sourceChoices.length" class="course-origin-choices">
+          <legend>这段课对应多份个人安排，请选择要修改的一项</legend>
+          <button v-for="choice in sourceChoices" :key="choice.term.firstMonday + courseKey(choice.course)" type="button"
+            :disabled="locked" @click="chooseOrigin(choice)">{{ choice.term.semester }}（{{ choice.term.firstMonday }} 起） · {{ choice.course.name }} · {{ courseTimeLabel(choice.course) }} · {{ choice.course.room || '教室未填写' }} · {{ choice.course.teacher || '教师未填写' }} · 第{{ choice.course.weeks.join('、') }}周</button>
+        </fieldset>
+        <form v-else-if="quickTarget" class="course-quick-edit" @submit.prevent="saveQuick">
+          <fieldset :disabled="locked">
+            <label>课程<input ref="quickName" v-model="form.name" required maxlength="100" /></label>
+            <label>修改范围<SelectField v-model="form.operation"><option value="DATE">仅本次</option><option value="BATCH">每周安排</option></SelectField></label>
+            <label v-if="form.operation==='DATE'">日期<DateField v-model="form.toDate" required /></label>
+            <label v-else>星期<SelectField v-model="form.weekday"><option v-for="n in 7" :key="n" :value="String(n)">周{{'一二三四五六日'[n-1]}}</option></SelectField></label>
+            <div class="fields"><label>开始时间<TimeField v-model="form.startTime" :required="!!quickTarget.entry.startTime" /></label><label>结束时间<TimeField v-model="form.endTime" :required="!!quickTarget.entry.endTime" /></label></div>
+            <label>教室<input v-model="form.room" maxlength="100" placeholder="未填写" /></label>
+            <label>教师<input v-model="form.teacher" maxlength="100" placeholder="未填写" /></label>
+            <button class="primary" :disabled="locked||!quickChanged">{{busy?'处理中…':'保存修改'}}</button>
+          </fieldset>
+        </form>
+        <template v-else>
         <label
-          >选择保存学期<select ref="termSelector" v-model="sourceId" :disabled="locked" @change="manualSource">
+          >选择保存学期<SelectField ref="termSelector" v-model="sourceId" :disabled="locked" @change="manualSource">
             <option v-if="!sourceId" value="" disabled>请核对并选择保存学期</option>
             <option v-for="term in terms" :key="term.firstMonday" :value="term.firstMonday">
               {{ term.semester }} · {{ term.firstMonday }}起 · {{ term.courses.length }}项
             </option>
-          </select></label
+          </SelectField></label
         >
         <p v-if="!terms.length">尚无个人课表，请先从上方导入。</p>
         <template v-if="source">
@@ -433,13 +519,13 @@ onBeforeUnmount(() => {
           <form @submit.prevent="prepare">
             <fieldset :disabled="locked">
               <label
-                >如何处理已选{{ keys.length }}项<select v-model="form.operation" :disabled="locked">
+                >如何处理已选{{ keys.length }}项<SelectField v-model="form.operation" :disabled="locked">
                   <option value="DATE">仅修改某一天</option>
                   <option value="BATCH">批量修改共同字段</option>
                   <option value="DELETE">删除所选安排，保留历史</option>
                   <option value="MOVE_TERM">移动到另一个学期</option>
                   <option value="COPY_TERM">复制到另一个学期</option>
-                </select></label
+                </SelectField></label
               >
               <div v-if="form.operation === 'DATE'" class="fields">
                 <label>原上课日期<DateField v-model="form.fromDate" required  :disabled="locked" /></label
@@ -454,19 +540,19 @@ onBeforeUnmount(() => {
                     maxlength="160"
                     placeholder="例如2;4或2-6" /></label
                 ><label v-if="form.operation === 'BATCH'"
-                  >新星期<select v-model="form.weekday">
+                  >新星期<SelectField v-model="form.weekday">
                     <option value="">保持原星期</option>
                     <option v-for="n in 7" :key="n" :value="n">
                       周{{ '一二三四五六日'[n - 1] }}
                     </option>
-                  </select></label
-                ><label>新开始钟点，留空不改<input v-model="form.startTime" type="time" /></label
-                ><label>新结束钟点<input v-model="form.endTime" type="time" /></label>
+                  </SelectField></label
+                ><label>新开始钟点，留空不改<TimeField v-model="form.startTime"   /></label
+                ><label>新结束钟点<TimeField v-model="form.endTime"   /></label>
               </div>
               <p v-if="form.operation === 'BATCH' && keys.length > 1 && form.teacher.trim()" class="selection-warning">将同一教师姓名用于所选{{ keys.length }}项安排。请先确认这些安排确属同一任课教师，再核对预览。</p>
               <div v-if="form.operation.endsWith('_TERM')" class="fields">
                 <label
-                  >目标学期<select v-model="form.destination">
+                  >目标学期<SelectField v-model="form.destination">
                     <option value="new">新增明确学期</option>
                     <option
                       v-for="term in terms.filter((t) => t.firstMonday !== sourceId)"
@@ -475,7 +561,7 @@ onBeforeUnmount(() => {
                     >
                       {{ term.semester }} · {{ term.firstMonday }}
                     </option>
-                  </select></label
+                  </SelectField></label
                 ><template v-if="form.destination === 'new'"
                   ><label
                     >新学期名称<input v-model="form.semester" required maxlength="100" /></label
@@ -529,6 +615,7 @@ onBeforeUnmount(() => {
             </button>
           </nav>
         </section>
+        </template>
       </template>
     </div>
   </section>
@@ -668,4 +755,18 @@ form > button {
     max-width: 7em;
   }
 }
+</style>
+
+<style scoped>
+.course-quick-edit{max-width:640px;margin:0;animation:quick-course-in 180ms cubic-bezier(.16,1,.3,1)}
+.course-quick-edit fieldset{display:grid;gap:16px;min-width:0;margin:0;padding:0;border:0}
+.course-quick-edit label{margin:0;min-width:0}
+.course-quick-edit .fields{margin:0;gap:12px}
+.course-quick-edit input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+.course-quick-edit .primary{min-height:48px;margin-top:6px}
+@keyframes quick-course-in{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.course-quick-edit{animation:none}}
+.course-origin-choices { display: grid; gap: 8px; min-width: 0; padding: 0; margin: 12px 0; border: 0; }
+.course-origin-choices legend { margin-bottom: 8px; }
+.course-origin-choices button { min-height: 44px; text-align: start; overflow-wrap: anywhere; }
 </style>

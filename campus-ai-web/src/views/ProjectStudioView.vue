@@ -360,9 +360,9 @@ async function deleteCurrent() {
             <FolderOpened /><span><strong>{{ project.title }}</strong><small>{{ project.archived ? '已归档' : trackName(project.track) }} · v{{ project.revision }}</small></span>
           </RouterLink>
         </div>
-        <select class="mobile-project-picker" aria-label="选择已有项目" :value="route.params.id || ''" :disabled="busy" @change="router.push($event.target.value ? `/projects/${$event.target.value}` : '/projects')">
+        <SelectField class="mobile-project-picker" aria-label="选择已有项目" :value="route.params.id || ''" :disabled="busy" @change="router.push($event.target.value ? `/projects/${$event.target.value}` : '/projects')">
           <option value="">新项目</option><option v-for="project in visibleProjects" :key="project.id" :value="project.id">{{ project.title }}{{ project.archived ? '（归档）' : '' }}</option>
-        </select>
+        </SelectField>
         <div class="directory-foot"><DocumentChecked /><p>基础整理与缺项检查免费<br /><span>不调用AI，不消耗 Token</span></p></div>
       </aside>
       <main class="studio-main" :aria-busy="busy">
@@ -384,7 +384,7 @@ async function deleteCurrent() {
           <div class="studio-toolbar"><div><strong>{{ current ? `v${current.revision}` : '新项目' }}</strong><span>{{ dirty ? '有未保存修改' : current ? `已保存 · ${formatted(current.updatedAt)}` : '填写后保存到账户' }}</span></div><div class="studio-actions"><button :disabled="busy" @click="download"><Download />导出</button><button class="primary" :disabled="busy || (current && !dirty)" @click="persist">{{ busy ? '处理中…' : '保存版本' }}</button></div></div>
           <fieldset class="project-meta" :disabled="busy">
             <label class="title-field">项目名称<input id="project-title" v-model="draft.title" maxlength="100" :placeholder="hints.title" aria-label="项目名称" /></label>
-            <label>任务方向<select v-model="draft.track"><option v-for="track in tracks" :key="track.id" :value="track.id">{{ track.name }}</option></select></label>
+            <label>任务方向<SelectField v-model="draft.track"><option v-for="track in tracks" :key="track.id" :value="track.id">{{ track.name }}</option></SelectField></label>
             <label>截止日期（选填）<DateField v-model="draft.deadline"  :disabled="busy" /></label>
           </fieldset>
           <div class="studio-next-action"><div><strong>下一步：{{ nextAction.label }}</strong><p>{{ nextAction.detail }}</p></div><button :disabled="busy" @click="followNextAction">{{ nextAction.label }}<ArrowRight /></button></div>
@@ -413,7 +413,7 @@ async function deleteCurrent() {
             <section v-else-if="section === 'materials'">
               <div class="section-heading"><div><h2>材料和要求，对得上才放心</h2><p>支持 PDF、Word 正文与 Excel 单元格提取；图片、扫描文字和表格公式不会被当作已验证内容</p></div></div>
               <label class="text-label" for="project-manuscript">你已经做了什么？粘贴现有正文</label><p id="material-help" class="studio-field-help">放入你自己写好的内容，再用鼠标或长按选中对应段落，即可关联到某条要求，不用来回复制粘贴。</p><textarea id="project-manuscript" v-model="draft.manuscript" class="material-editor" rows="12" maxlength="50000" :placeholder="hints.material" aria-describedby="material-help" @select="captureSelection" @keyup="captureSelection" @mouseup="captureSelection" @input="selection = null"></textarea>
-              <div v-if="draft.requirements.length" class="selection-assistant"><strong>{{ selection ? `已选中 ${selection.quote.length} 字` : '选中一段正文，直接关联证据' }}</strong><p v-if="!selection">每段最多2000字。这里只关联原文，不替你判断是否满足要求。</p><blockquote v-else>{{ selection.quote }}</blockquote><label>这段内容对应哪条要求？<select v-model="evidenceTarget"><option value="">选择要求</option><option v-for="(item, i) in draft.requirements" :key="item.id" :value="item.id">{{ i + 1 }}. {{ item.title || '未命名要求' }}</option></select></label><button :disabled="!selection || !evidenceTarget" @click="attachSelection">关联选中原文</button></div>
+              <div v-if="draft.requirements.length" class="selection-assistant"><strong>{{ selection ? `已选中 ${selection.quote.length} 字` : '选中一段正文，直接关联证据' }}</strong><p v-if="!selection">每段最多2000字。这里只关联原文，不替你判断是否满足要求。</p><blockquote v-else>{{ selection.quote }}</blockquote><label>这段内容对应哪条要求？<SelectField v-model="evidenceTarget"><option value="">选择要求</option><option v-for="(item, i) in draft.requirements" :key="item.id" :value="item.id">{{ i + 1 }}. {{ item.title || '未命名要求' }}</option></SelectField></label><button :disabled="!selection || !evidenceTarget" @click="attachSelection">关联选中原文</button></div>
               <div class="field-actions"><span>{{ draft.manuscript.length }} / 50,000 字</span><button @click="requestImport('manuscript')">导入材料附件</button></div>
               <p class="studio-boundary">导入在浏览器中读取；点击保存后，文本上传至你的私有项目。此功能不向模型发送材料，不进入公共知识库。</p>
               <div class="evidence-list"><h3>核对证据，再确认完成</h3><p v-if="!draft.requirements.length">先到任务要求页整理检查清单</p><div v-for="(item, index) in draft.requirements" :key="item.id" class="evidence-item"><label><span>{{ index + 1 }}. {{ item.title || '未命名要求' }}</span><textarea v-model="item.evidence" rows="2" maxlength="2000" placeholder="选中上方正文来关联，或直接粘贴原文片段"></textarea><small>{{ evidenceLine(item, draft.manuscript) ? `材料第 ${evidenceLine(item, draft.manuscript)} 行 · 仅确认片段存在` : '未关联有效文本证据' }}</small></label><label class="evidence-done"><input v-model="item.done" type="checkbox" />我已完成这条要求对应的材料</label></div></div>

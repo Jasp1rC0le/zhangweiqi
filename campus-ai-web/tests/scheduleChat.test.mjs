@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript } from '@vue/compiler-sfc'
 import { chinaDate } from '../src/utils/timetable.js'
-import { previousScheduleQuery, resolveScheduleQuestion, readPrivateSchedule, scopeScheduleHistory } from '../src/utils/scheduleChat.js'
+import { calendarScheduleFollowUp, previousScheduleQuery, resolveScheduleQuestion, readPrivateSchedule, scopeScheduleHistory } from '../src/utils/scheduleChat.js'
 import { createChatRun } from '../src/utils/chatRun.js'
 import { scheduleQuery } from '../src/utils/scheduleIntent.js'
 const opts = { timeout: 3000 }, today = '2026-10-14', scope = '2:1:1:standard:new:true'
@@ -16,6 +16,67 @@ const pair = (date = today, owner = scope) => [
   { role: 'user', content: '我今天课表有啥课', localSchedule: true },
   { role: 'assistant', content: '合成课程', localSchedule: true, scheduleQuery: { date, scope: owner } },
 ]
+const holidaySource = {
+  title: '国务院办公厅关于2027年部分节假日安排的通知',
+  sourceDepartment: '国务院办公厅',
+  sourceUrl: 'https://www.gov.cn/zhengce/content/202611/content_7085101.htm',
+  documentStatus: 'PUBLISHED',
+  reviewStatus: 'CURRENT',
+}
+const publicPair = (content, sources = [holidaySource]) => [
+  { id: 11, conversationId: 5, role: 'user', content },
+  { id: 12, conversationId: 5, role: 'assistant', content: '这里可能有多个日期，不能从回答文字推断用户的日期。', sourcesOnly: true, sources },
+]
+const fromCalendar = (text, messages, options = {}) =>
+  calendarScheduleFollowUp(text, { messages, scope, conversationId: 5, today: '2026-11-29', ...options })
+const studentDay = date => scheduleQuery(date, date, { perspective: 'STUDENT' })
+
+test('a first-person follow-up uses the previously requested day and the cited calendar year', opts, () => {
+  const messages = publicPair('那学校１月１日还上课吗？')
+  assert.deepEqual(fromCalendar('那我那天有课吗？', messages), studentDay('2027-01-01'))
+  assert.deepEqual(fromCalendar('那天我几点上课？', messages), studentDay('2027-01-01'))
+  assert.deepEqual(fromCalendar('我那天有课吗？', publicPair('那学校2026年12月31日还上课吗？', [])),
+    studentDay('2026-12-31'))
+  assert.equal(fromCalendar('那天学校还上课吗？', messages), null)
+  assert.equal(fromCalendar('我同学那天有课吗？', messages), null)
+})
+
+test('a holiday range asks for the date and a short reply uses the same year in that conversation', opts, () => {
+  const messages = publicPair('2027年元旦放几天？')
+  const missing = fromCalendar('我那天的课表？', messages)
+  assert.match(missing.clarification, /2027 年哪一天/)
+  assert.equal(missing.from, undefined)
+  const awaiting = [{ role: 'user', localSchedule: true }, {
+    role: 'assistant', localSchedule: true, conversationId: 5, scheduleOwner: scope,
+    calendarDateReply: missing.calendarDateReply,
+  }]
+  assert.deepEqual(fromCalendar('那就1月2日', awaiting), studentDay('2027-01-02'))
+  assert.deepEqual(fromCalendar('帮我查一下1月2日的课表', awaiting), studentDay('2027-01-02'))
+  assert.deepEqual(fromCalendar('2026-12-31', awaiting), studentDay('2026-12-31'))
+  assert.match(fromCalendar('12月31日', awaiting).clarification, /完整日期/)
+  assert.match(fromCalendar('2月30日', awaiting).clarification, /有效/)
+  assert.equal(fromCalendar('那就1月2日', awaiting, { conversationId: 6 }), null)
+  assert.equal(fromCalendar('那就1月2日', awaiting, { scope: 'other-user' }), null)
+  assert.equal(fromCalendar('图书馆几点关门', awaiting), null)
+})
+
+test('does not use an unreviewed or foreign citation or an incomplete conversation as the date anchor', opts, () => {
+  const question = '那1月1日还上课吗？'
+  for (const source of [
+    { ...holidaySource, reviewStatus: 'DUE' },
+    { ...holidaySource, sourceUrl: 'https://www.gov.cn.example.invalid/' },
+  ]) {
+    const result = fromCalendar('我那天有课吗？', publicPair(question, [source]))
+    assert.equal(result.from, undefined)
+    assert.equal(result.calendarDateReply.year, null)
+  }
+  const messages = publicPair(question)
+  assert.equal(fromCalendar('我那天有课吗？', messages, { conversationId: 6 }).from, undefined)
+  assert.equal(fromCalendar('我那天有课吗？', [messages[0], { ...messages[1], streaming: true }]).from, undefined)
+  const previous = pair('2026-11-20')
+  previous[1].scheduleQuery = { ...studentDay('2026-11-20'), perspective: 'TEACHER', scope }
+  assert.equal(fromCalendar('我那天有课吗？', previous).perspective, 'TEACHER')
+})
 test('today then tomorrow followup uses private data instead of losing context', opts, async () => {
   const messages = [], dates = [], runs = createChatRun()
   for (const content of ['明天什么课', '明天呢', '在哪上', '老师是谁']) {
@@ -146,21 +207,22 @@ test('stopped and replaced request cannot publish the old private result', opts,
 test('actual ChatView routes natural schedule intent through protected model endpoint without public conversation history', opts, () => {
   const source = readFileSync(new URL('../src/views/ChatView.vue', import.meta.url), 'utf8')
   compileScript(parse(source).descriptor, { id: 'private-schedule' })
-  const branch = source.slice(source.indexOf('// Natural language is interpreted'), source.indexOf('sending.value = true\n  answerNotice', source.indexOf('// Natural language is interpreted')))
-  assert.match(branch, /previousScheduleQuery\(messages.value, scheduleScope.value\)/)
-  assert.match(branch, /await runScheduleQuery\(privateQuery, content, routeText\)/)
+  const branch = source.slice(source.indexOf('// Personal schedule answers'), source.indexOf('const run = handoff?.run || startAnswer(content, \'public\')'))
+  assert.match(branch, /handoff.destination === 'schedule'/)
+  assert.match(branch, /await runScheduleQuery\(\{\}, content, routeText, \{ handoff \}\)/)
   const execute = source.slice(source.indexOf('async function runScheduleQuery('), source.indexOf('async function submitPrompt('))
   assert.match(execute, /scope === scheduleScope.value/)
-  assert.match(execute, /draft.value.trim\(\) === content/)
+  assert.match(execute, /if \(!draft.value\) draft.value = content/)
   assert.match(execute, /run.completed = true/)
   assert.match(execute, /finally/)
   assert.match(execute, /refineScheduleQuery\(message, name, scheduleScope.value\)/)
   assert.match(execute, /focusName/)
-  assert.match(execute, /readNaturalSchedule\(interpretText, prior, run.signal, askOwnTimetable\)/)
+  assert.match(execute, /readNaturalSchedule\(interpretText, prior, run.signal, askOwnTimetableStream, \{ onDelta \}\)/)
   assert.match(execute, /scheduleNarration: narration/)
-  assert.match(source, /v-if="message.scheduleNarration\?\.mode==='model'" class="schedule-response-prose answer-markdown" v-html="renderMarkdown\(message.content\)"/)
+  assert.match(source, /<ScheduleAnswerCard[^>]+>[\s\S]*?class="answer-explanation"/)
   assert.doesNotMatch(execute, /ensureConversation\(|sendMessageStream\(|localStorage|sessionStorage/)
   assert.doesNotMatch(branch, /ensureConversation\(|sendMessageStream\(|localStorage|sessionStorage/)
   assert.match(source, /messages.value=scopeScheduleHistory\(result, scheduleScope.value, chinaDate\(\)\)/)
-  assert.match(source, /messages.value = scopeScheduleHistory\(recovered, scheduleScope.value, chinaDate\(\)\)/)
+  const publicRecovery = source.slice(source.indexOf('async function readPublicReceipt('), source.indexOf('function requestLogout('))
+  assert.doesNotMatch(publicRecovery, /getMessages\(|scopeScheduleHistory\(/)
 })

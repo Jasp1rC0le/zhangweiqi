@@ -247,8 +247,8 @@ async function publish() {
         <label for="batch-url">入口链接</label>
         <div class="url-row"><input id="batch-url" v-model="url" type="url" placeholder="https://www.tsguas.edu.cn/…" :disabled="busy || drafts.length >= 20" /><button type="submit" :disabled="busy || drafts.length >= 20 || !url.trim()">{{ parsing ? '解析中…' : (urlMode === 'site' ? '扫描栏目' : '解析链接') }}</button></div>
         <div v-if="urlMode === 'site'" class="crawl-options">
-          <div><label for="batch-max-pages">最多页面</label><select id="batch-max-pages" v-model.number="siteMaxPages" :disabled="busy"><option :value="5">5 页</option><option :value="10">10 页</option><option :value="20">20 页</option></select></div>
-          <div><label for="batch-max-depth">链接深度</label><select id="batch-max-depth" v-model.number="siteMaxDepth" :disabled="busy"><option :value="1">1 层</option><option :value="2">2 层</option><option :value="3">3 层</option></select></div>
+          <div><label for="batch-max-pages">最多页面</label><SelectField id="batch-max-pages" v-model.number="siteMaxPages" :disabled="busy"><option :value="5">5 页</option><option :value="10">10 页</option><option :value="20">20 页</option></SelectField></div>
+          <div><label for="batch-max-depth">链接深度</label><SelectField id="batch-max-depth" v-model.number="siteMaxDepth" :disabled="busy"><option :value="1">1 层</option><option :value="2">2 层</option><option :value="3">3 层</option></SelectField></div>
           <label class="path-limit"><input v-model="restrictToPath" type="checkbox" :disabled="busy" />只扫描入口所在栏目</label>
         </div>
         <p v-if="urlMode === 'site'" class="source-help"><el-icon aria-hidden="true"><OfficeBuilding /></el-icon>仅访问已配置学校域名的 HTTPS 页面，扫描结果不会自动发布。</p>
@@ -267,16 +267,16 @@ async function publish() {
       <p v-for="warning in item.warnings" :key="warning" class="batch-warning" role="status">{{ warning }}</p>
       <p v-if="item.duplicateDocumentId" class="batch-warning">正文与资料 #{{ item.duplicateDocumentId }} 相同；此项不会发布。</p>
       <label v-else-if="item.conflictingDocumentIds.length" class="batch-warning">标题或来源与旧资料冲突，选择要修订的版本
-        <select v-model="item.revisionOf" :disabled="busy"><option value="">请选择</option><option v-for="id in item.conflictingDocumentIds" :key="id" :value="id">资料 #{{ id }}</option></select>
+        <SelectField v-model="item.revisionOf" :disabled="busy"><option value="">请选择</option><option v-for="id in item.conflictingDocumentIds" :key="id" :value="id">资料 #{{ id }}</option></SelectField>
       </label>
       <div class="batch-fields">
         <label>标题<input v-model="item.title" maxlength="200" :disabled="busy" /></label>
         <label>分类<input v-model="item.category" maxlength="50" :disabled="busy" /></label>
         <label>发布部门<input v-model="item.sourceDepartment" maxlength="100" :disabled="busy" /></label>
         <label>原始链接<input v-model="item.sourceUrl" maxlength="1000" :disabled="busy" /></label>
-        <label>发布时间<input v-model="item.publishedAt" type="datetime-local" :disabled="busy" /></label>
-        <label>生效时间<input v-model="item.effectiveAt" type="datetime-local" :disabled="busy" /></label>
-        <label>失效时间<input v-model="item.expiresAt" type="datetime-local" :disabled="busy" /></label>
+        <label>发布时间<DateTimeField v-model="item.publishedAt"  :disabled="busy"  /></label>
+        <label>生效时间<DateTimeField v-model="item.effectiveAt"  :disabled="busy"  /></label>
+        <label>失效时间<DateTimeField v-model="item.expiresAt"  :disabled="busy"  /></label>
       </div>
       <label class="batch-content">解析正文 · {{ item.content.length.toLocaleString('zh-CN') }} 字<textarea v-model="item.content" rows="7" maxlength="100000" :disabled="busy" /></label>
     </div>

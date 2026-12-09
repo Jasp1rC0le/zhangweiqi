@@ -72,10 +72,10 @@ onBeforeUnmount(()=>{disposed=true;generation++;controller?.abort();resource.dis
       <TeachingScopePicker v-model="form.course.teacherId" :owner="scope" label="任课教师账号" kind="TEACHER" :disabled="locked" />
       <label class="wide">课程名称<input v-model="form.course.name" required maxlength="100" :disabled="locked" /></label>
       <label>学期<input v-model="form.course.semester" required maxlength="100" :disabled="locked" /></label><label>第1周周一<DateField v-model="form.course.firstMonday" required :disabled="locked"  monday-only /></label>
-      <label>星期<select v-model="form.course.weekday" aria-label="教学课程星期" required :disabled="locked"><option value="" disabled>选择星期</option><option v-for="(d,i) in ['一','二','三','四','五','六','日']" :key="d" :value="i+1">周{{d}}</option></select></label><label>上课周次<input v-model="form.course.weeks" required maxlength="160" placeholder="例如1-16单，或1;3;5" :disabled="locked" /></label>
-      <label>开始钟点<input v-model="form.course.startTime" type="time" required :disabled="locked" /></label><label>结束钟点<input v-model="form.course.endTime" type="time" required :disabled="locked" /></label>
+      <label>星期<SelectField v-model="form.course.weekday" aria-label="教学课程星期" required :disabled="locked"><option value="" disabled>选择星期</option><option v-for="(d,i) in ['一','二','三','四','五','六','日']" :key="d" :value="i+1">周{{d}}</option></SelectField></label><label>上课周次<input v-model="form.course.weeks" required maxlength="160" placeholder="例如1-16单，或1;3;5" :disabled="locked" /></label>
+      <label>开始钟点<TimeField v-model="form.course.startTime"  required :disabled="locked"  /></label><label>结束钟点<TimeField v-model="form.course.endTime"  required :disabled="locked"  /></label>
       <label class="wide">教室<input v-model="form.course.room" required maxlength="100" :disabled="locked" /></label>
-      <label class="wide">名单方式<select v-model="form.rosterMode" aria-label="教学名单方式" :disabled="locked"><option value="CLASS">整行政班</option><option value="SELECTED" :disabled="!rosterEnabled">选修或合班，逐人核对</option></select></label>
+      <label class="wide">名单方式<SelectField v-model="form.rosterMode" aria-label="教学名单方式" :disabled="locked"><option value="CLASS">整行政班</option><option value="SELECTED" :disabled="!rosterEnabled">选修或合班，逐人核对</option></SelectField></label>
       <template v-if="form.rosterMode==='SELECTED'"><label class="wide">教学组名称<input v-model="form.groupName" required maxlength="100" :disabled="locked" /></label><div class="wide"><TeachingRosterPicker v-model="form.students" :owner="scope" :disabled="locked" /></div></template>
       <p class="hint wide">整班采用保存时的有效名单；选修与合班采用明确勾选的人。不会因同名绑定身份，也不覆盖已创建课程或过去考勤。</p>
       <button class="primary wide" :disabled="locked">核对教学安排并预览</button>

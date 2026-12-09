@@ -22,6 +22,8 @@ public interface KnowledgeDocumentMapper {
 
     KnowledgeDocument findLockedByIdAndSchoolId(@Param("id") Long id, @Param("schoolId") Long schoolId);
 
+    List<KnowledgeDocument> lockCurrentCopiesOfSource(@Param("schoolId") Long schoolId, @Param("sourceUrl") String sourceUrl);
+
     int countEditable(@Param("schoolId") Long schoolId,@Param("pattern") String pattern);
     List<KnowledgeDocument> pageEditable(@Param("schoolId") Long schoolId,@Param("pattern") String pattern,@Param("offset") int offset,@Param("size") int size);
 

@@ -1,0 +1,33 @@
+body.static-privacy { margin: 0; }
+.privacy-page {
+  min-height: 100svh;
+  background: #fafbfc;
+  color: #20242a;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.privacy-page header { height: 74px; border-bottom: 1px solid #e8eaed; display: flex; justify-content: space-between; align-items: center; padding: 0 max(24px, calc((100vw - 880px)/2)); font-size: 14px; color: #747b85; }
+.privacy-page header a { color: #20242a; font-size: 18px; font-weight: 700; text-decoration: none; }
+.privacy-page article { max-width: 760px; margin: auto; padding: 72px 24px 110px; }
+.privacy-page h1 { font-size: clamp(40px, 7vw, 68px); letter-spacing: -.04em; margin: 16px 0; }
+.privacy-page .lead { color: #69727e; font-size: 18px; line-height: 1.7; margin-bottom: 52px; }
+.privacy-page section { border-top: 1px solid #e5e9ee; padding: 24px 0 30px; }
+.privacy-page h2 { font-size: 23px; margin: 0 0 12px; letter-spacing: -.04em; }
+.privacy-page section p { color: #515a67; line-height: 1.9; margin: 0; }
+.privacy-page section p + p { margin-top: 16px; }
+.privacy-page section { scroll-margin-top: 24px; }
+.privacy-page .policy-status { padding: 20px; border: 1px solid #dce2d8; border-radius: 22px; background: #f0f3ed; color: #364435; line-height: 1.8; margin-bottom: 24px; }
+.privacy-page .policy-status p { margin: 8px 0 0; }
+.privacy-page .policy-nav { display: flex; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 36px; }
+.privacy-page .policy-nav a { padding-block: 10px; }
+.privacy-page .provider-list dt { margin-top: 24px; font-weight: 650; }
+.privacy-page .provider-list dd { margin: 8px 0; color: #515a67; line-height: 1.9; }
+.privacy-page .provider-list a { display: block; width: fit-content; }
+.privacy-page li { line-height: 1.9; margin-block: 10px; color: #515a67; }
+.privacy-page article { overflow-wrap: anywhere; font-size: 16px; }
+.privacy-page a { text-underline-offset: 4px; }
+.privacy-page a:focus-visible { outline: 2px solid #3348de; outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 600px) { .privacy-page header { padding: 16px 20px; height: auto; gap: 12px; flex-wrap: wrap; } .privacy-page article { padding: 36px 20px 70px; } }
+.privacy-page a { color: #356db8; }
+.privacy-page .back { display: inline-block; margin-top: 28px; text-decoration: none; }
+.privacy-page header a { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; }
+.privacy-page header .camp-mark { width: 28px; height: 28px; flex: none; color: #252e42; }

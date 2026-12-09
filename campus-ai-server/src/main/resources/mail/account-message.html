@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>{{title}} · Campthink</title>
+</head>
+<body style="margin:0;background:#f4f0eb;color:#2d2832;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:16px;font-size:1rem;line-height:1.6">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f4f0eb">
+    <tr>
+      <td align="center" style="padding:28px 12px">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fffdf9" style="max-width:600px;border:1px solid #e6ddd4;border-radius:18px">
+          <tr>
+            <td style="padding:30px 26px 27px">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" bgcolor="#f7f6f2" style="border-radius:9px">
+                    <img src="cid:campthink-mark" alt="" width="36" height="36" style="display:block;border:0;border-radius:9px">
+                  </td>
+                  <td valign="middle" style="padding-left:11px;color:#2d2832;font-family:Georgia,serif;font-size:22px;font-size:1.375rem;font-weight:bold;letter-spacing:-.025em">Campthink</td>
+                </tr>
+              </table>
+              <h1 style="margin:24px 0 9px;color:#2d2832;font-family:Georgia,'Songti SC','Microsoft YaHei',serif;font-size:29px;font-size:1.8125rem;font-weight:700;line-height:1.3;text-wrap:balance">{{title}}</h1>
+              <p style="margin:0 0 19px;color:#534a57;font-size:16px;font-size:1rem;line-height:1.7;max-width:40ch;text-wrap:pretty">{{description}}</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f5f0f5" style="margin:0 0 19px;border-radius:12px">
+                <tr>
+                  <td style="padding:14px 15px 11px">
+                    <h2 style="margin:0 0 6px;color:#433047;font-size:15px;font-size:.9375rem;line-height:1.45">请求详情</h2>
+                    <table aria-label="请求详情" width="100%" cellspacing="0" cellpadding="0">
+                      {{details}}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              {{action}}
+              {{fallback}}
+              <h2 style="margin:24px 0 6px;padding-top:15px;border-top:1px solid #ebe3d9;color:#433047;font-size:16px;font-size:1rem;line-height:1.45">非本人操作</h2>
+              <p style="margin:0;color:#59505d;font-size:14px;font-size:.875rem;line-height:1.65;text-wrap:pretty">{{security}}</p>
+              <p style="margin:7px 0 0;font-size:14px;font-size:.875rem;line-height:1.6"><a href="{{sessions}}" style="color:#543d5b;text-decoration:underline">查看账户登录会话</a></p>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:12px 0 0;color:#62596a;font-size:13px;font-size:.8125rem;line-height:1.55">此邮件由 Campthink 账户系统自动发送。</p>
+        <p style="margin:4px 0 0;color:#62596a;font-size:13px;font-size:.8125rem;line-height:1.55"><a href="{{website}}" style="color:#543d5b;text-decoration:underline">Campthink 官网</a> <span aria-hidden="true">·</span> <a href="{{help}}" style="color:#543d5b;text-decoration:underline">帮助与反馈</a></p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

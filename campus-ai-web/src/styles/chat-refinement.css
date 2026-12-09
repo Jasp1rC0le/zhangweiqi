@@ -30,6 +30,11 @@ html:root body .workspace.chat-focused .composer-controls { display: flex; flex-
 html:root body .workspace.chat-focused .composer-controls > .hold-talk { order: 2; }
 html:root body .workspace.chat-focused .composer-controls > .hold-talk.compact-entry { width: auto; margin: 0 0 0 auto; }
 html:root body .workspace.chat-focused .composer-controls > .hold-talk:not(.compact-entry) { order: 4; flex-basis: 100%; min-width: 0; margin: 0; max-height: min(300px, calc(var(--chat-viewport-height, 100dvh) - 210px)); overflow: auto; overscroll-behavior: contain; }
+html:root body .workspace.chat-focused .composer-controls > .hold-talk.voice-enabled{overflow:visible;max-height:none}
+html:root body .workspace.chat-focused .composer.composer--voice{min-height:0}
+html:root body .workspace.chat-focused .composer.composer--voice .composer-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+html:root body .workspace.chat-focused .composer.composer--voice .composer-controls>.hold-talk{grid-column:1;grid-row:1;order:0}
+html:root body .workspace.chat-focused .composer.composer--voice .composer-controls>.send-button{grid-column:2;grid-row:1;order:0}
 html:root body .workspace.chat-focused .composer-controls .voice-entry { min-height: 44px; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--assistant-muted); font-size: 14px; }
 html:root body .workspace.chat-focused .composer-controls .voice-entry:hover:not(:disabled) { background: var(--assistant-soft); color: var(--assistant-accent-hover); }
 html:root body .workspace.chat-focused .chat-tools-menu { grid-area: auto; }
@@ -61,3 +66,5 @@ html:root body .workspace.chat-focused .composer-upload-hint { position: absolut
 @media (max-height: 500px) and (pointer: coarse) {
   html:root body .workspace.chat-focused { height: var(--chat-viewport-height, 100dvh); }
 }
+/* A press-and-hold target must not inherit the site's moving button feedback. */
+html:root body .workspace.chat-focused .composer.composer--voice .hold-talk.voice-enabled .hold-button:is(:hover,:active){transform:none;translate:none;scale:1;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease}

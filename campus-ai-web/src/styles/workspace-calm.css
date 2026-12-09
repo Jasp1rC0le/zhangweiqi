@@ -703,8 +703,7 @@ html:root body .calm-workspace .workspace-page .admin-sidebar {
   border-color: var(--assistant-line);
 }
 html:root body .calm-workspace .workspace-page .admin-sidebar nav {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding: 4px 2px 8px;
   gap: 6px;
 }

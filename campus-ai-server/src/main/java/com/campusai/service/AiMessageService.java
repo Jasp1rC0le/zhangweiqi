@@ -1,5 +1,6 @@
 package com.campusai.service;
 
+import com.campusai.dto.ChatReplyReceipt;
 import com.campusai.dto.ChatResponse;
 import com.campusai.dto.CreateMessageRequest;
 import com.campusai.dto.MessageResponse;
@@ -22,6 +23,8 @@ public interface AiMessageService {
             CreateMessageRequest request,
             Consumer<String> onDelta
     );
+
+    ChatReplyReceipt findReceipt(Long userId, Long conversationId, String requestId);
 
     List<MessageResponse> findAllByConversationId(
             Long userId,

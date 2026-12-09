@@ -21,7 +21,7 @@ function actualFunction(name, context) {
 
 test('public landing remains a valid Vue template with isolated Apple root', () => {
   assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: 'LoginView.vue', id: 'landing' }).errors, [])
-  assert.match(descriptor.template.content, /class="landing apple-home"/)
+  assert.match(descriptor.template.content, /class="landing apple-home depth-home is-cinematic is-ready"/)
   assert.match(descriptor.scriptSetup.content, /import '@\/styles\/landing-apple\.css'/)
 })
 
@@ -33,14 +33,12 @@ test('new presentation rules cannot target dialogs, workspace, account or admini
   assert.doesNotMatch(css, /\.auth-dialog|\.campus-overlay|\.workspace(?![-\w])|\.admin-page|\.pro-suite|@import/)
 })
 
-test('actual model-entry handler preserves mode selection and normal sign-in entry', () => {
+test('example choice changes only the demonstration, without selecting a chat model', () => {
   for (const key of ['standard', 'kimi', 'glm']) {
-    const entryMode = { value: 'standard' }
-    const calls = []
-    const event = { currentTarget: {} }
-    actualFunction('openWorkspace', { entryMode, openLogin: (...args) => calls.push(args) })(key, event)
+    const entryMode = { value: 'standard' }; let stopped = 0
+    actualFunction('selectExample', { entryMode, demoPlayback: { stop: () => stopped++ } })(key)
     assert.equal(entryMode.value, key)
-    assert.deepEqual(calls, [['login', event]])
+    assert.equal(stopped, 1)
   }
 })
 
@@ -59,12 +57,17 @@ test('example modes remain interactive and non-live explanations stay accessible
   assert.doesNotMatch(view, /select v-model="entryMode"/)
   assert.match(view, /使用示例 · 非实时回答/)
   assert.match(view, /:aria-live="demoPlaying \? 'off' : 'polite'" aria-atomic="true"/)
-  for (const route of ['/study', '/projects', '/wall', '/canteens']) assert.ok(view.includes(route))
+  for (const route of ['/chat', '/timetable', '/zhongde-attendance']) assert.ok(view.includes(route))
+  for (const route of ['/study', '/projects', '/wall', '/canteens']) assert.ok(!view.includes(route))
 })
 
-test('existing intro, live orb, chapter tracking and dialog transition remain in source', () => {
-  for (const name of ['preparePage', 'goToPage', 'measureChapters', 'finishLoginClose']) assert.ok(ast.program.body.some(node => node.type === 'FunctionDeclaration' && node.id.name === name))
-  assert.match(view, /<Transition name="intro">/)
+test('landing exposes the hero without a timed overlay and retains the dialog transition', () => {
+  for (const name of ['goToPage', 'trackFilm', 'finishLoginClose']) assert.ok(ast.program.body.some(node => node.type === 'FunctionDeclaration' && node.id.name === name))
+  assert.doesNotMatch(descriptor.template.content, /intro-curtain|PREPARING YOUR CAMPUS/)
+  assert.match(descriptor.template.content, /问校园，查课表，记考勤<\/p>/)
+  const headings = [...descriptor.template.content.matchAll(/<h[1-4]\b[^>]*>(.*?)<\/h[1-4]>/gs)]
+  assert.ok(headings.length > 8)
+  assert.ok(headings.every(([, title]) => !title.includes('。')))
   assert.match(view, /<Transition name="campus-modal" :duration="modalDuration"/)
   assert.match(motion, /animation:auth-orb-current 16s linear infinite/)
   assert.match(motion, /\.landing\.motion-paused \.intelligence-orb::before/)
@@ -79,12 +82,12 @@ test('mobile layout keeps actions usable without a nested split demonstration', 
   assert.doesNotMatch(css, /transition:\s*all/)
 })
 
-test('user-identified centered reference keeps the orb intact and avoids a chat canvas', () => {
+test('cinematic reference preserves accessible demonstrations and direct navigation', () => {
   const home = descriptor.template.content.split('<Teleport to="body">')[0]
   assert.doesNotMatch(home, /hero-demo-top|hero-demo-more|hero-entry-tools|hero-demo-question/)
   assert.match(home, /name="hero-example"/)
   assert.match(css, /\.hero-visual \{[\s\S]*?overflow: visible/)
-  assert.match(view, /aria-label="介绍页面"/); assert.match(css, /\.page-index button \{[^}]*background: transparent/)
+  assert.match(home, /aria-label="主导航"/); assert.match(home, /<CampusCinemaScene/); assert.match(home, /href="#experience"/); assert.match(home, /href="#campus-life"/)
 })
 
 test('public scroll cues reuse SVG icons and the closing omits decorative eyebrows', () => {
@@ -106,19 +109,14 @@ test('public text palette has sufficient contrast on the selected light ground',
   assert.ok(contrast(values['home-surface'], values['home-accent']) >= 4.5)
 })
 
-// A short last chapter can never reach the usual35% trigger at maximum scroll.
-test('actual chapter tracker activates the visible last chapter at the real bottom, and restores earlier chapters on scroll-up', () => {
-  const pages = [{id:'top'},{id:'experience'},{id:'canteen'},{id:'closing'}]
-  const activePage = {value:-1}
-  const scroller = {scrollTop:2261,scrollHeight:3277,clientHeight:1016}
-  const tops = {top:-2261,experience:-1393,canteen:-362.5,closing:356.6875}
-  const context = {pages,activePage,pageScrollFrame:null,disposed:false,mobileAuth:{value:false},loginPresent:{value:false},innerHeight:1016,requestAnimationFrame:fn=>{fn();return 1},document:{scrollingElement:scroller,documentElement:scroller,getElementById:id=>({getBoundingClientRect:()=>({top:tops[id.replace('chapter-','')]})})}}
-  actualFunction('trackChapter',context)()
-  assert.equal(activePage.value,3)
-  context.pageScrollFrame=null;scroller.clientHeight=1185;scroller.scrollTop=2092;tops.closing=525.6875
-  actualFunction('trackChapter',context)()
-  assert.equal(activePage.value,3)
-  context.pageScrollFrame=null;scroller.scrollTop=1800;tops.top=-1800;tops.experience=-932;tops.canteen=98.5;tops.closing=817.6875
-  actualFunction('trackChapter',context)()
-  assert.equal(activePage.value,2)
+test('scroll-driven camera ignores changes beyond the hero', () => {
+  let bounds = {top:-150,bottom:1050,height:1200}, callback
+  const progress = {value:0}
+  const context = { disposed:false, filmFrame:null, filmHero:{value:{getBoundingClientRect:()=>bounds}},
+    filmActive:{value:true}, reducedMotion:{value:false}, mobileAuth:{value:true},
+    filmProgress:progress, innerHeight:800, requestAnimationFrame:fn=>{callback=fn;return 1} }
+  const track = actualFunction('trackFilm',context)
+  track(); callback(); assert.equal(progress.value,.375)
+  bounds={top:-1300,bottom:-100,height:1200}
+  track(); callback(); assert.equal(progress.value,.375)
 })

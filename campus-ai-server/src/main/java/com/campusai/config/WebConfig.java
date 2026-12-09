@@ -1,9 +1,12 @@
 package com.campusai.config;
 
 import com.campusai.security.JwtInterceptor;
+import com.campusai.security.TeachingRequestGate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.servlet.config.annotation.CorsRegistration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -41,7 +44,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(publicWriteThrottle).addPathPatterns("/api/users", "/api/contact-messages");
+        registry.addInterceptor(publicWriteThrottle).addPathPatterns("/api/users", "/api/users/registration", "/api/contact-messages");
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
@@ -49,8 +52,11 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/auth/refresh",
                         "/api/auth/logout",
                         "/api/auth/password-reset/request",
+                        "/api/auth/password-reset/check",
                         "/api/auth/password-reset/confirm",
                         "/api/auth/email/verify",
+                        "/api/auth/teacher-activation/preview",
+                        "/api/auth/teacher-activation/activate",
                         "/api/admin/auth/login",
                         "/api/admin/auth/refresh",
                         "/api/admin/auth/logout",
@@ -67,11 +73,15 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**")
+        apiCors(registry, "/api/teaching/check-in/**").exposedHeaders(HttpHeaders.RETRY_AFTER, TeachingRequestGate.ADMISSION_HEADER);
+        apiCors(registry, "/api/**").exposedHeaders("X-Content-SHA256");
+    }
+
+    private CorsRegistration apiCors(CorsRegistry registry, String path) {
+        return registry.addMapping(path)
                 .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                .exposedHeaders("X-Content-SHA256")
                 .allowCredentials(true)
                 .maxAge(3600);
     }

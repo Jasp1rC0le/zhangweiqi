@@ -13,7 +13,7 @@ public final class ScheduleQueryEngine {
     public enum Period { ALL, AM, PM, EVENING }
     public enum Selection { ALL, NEXT, PREVIOUS, CURRENT, REMAINING, FIRST, LAST, AT }
     public enum Detail { SUMMARY, LOCATION, TEACHER, TIME, COUNT, COURSES, PERIODS, FREE, WAIT_START, WAIT_END, DURATION }
-    public enum SourceHint { NONE, IMAGE_ONLY, SAVED_RECORD_WITHOUT_MATCH }
+    public enum SourceHint { NONE, IMAGE_ONLY, SAVED_RECORD_WITHOUT_MATCH, NOT_CONFIGURED }
     public record Query(LocalDate from,LocalDate to,Period period,Selection selection,Detail detail,LocalDateTime anchor,String course) {
         public Query {
             course=course==null?"":course.strip();
@@ -49,6 +49,46 @@ public final class ScheduleQueryEngine {
         try { return e.endTime()==null ? null : e.date().atTime(LocalTime.parse(e.endTime())); }
         catch(DateTimeException ex) { return null; }
     }
+    private static boolean joinsCourse(UnifiedTimetableService.Entry before, UnifiedTimetableService.Entry after) {
+        if (before.conflict() || after.conflict() || before.cancelled() || after.cancelled()
+                || !before.date().equals(after.date()) || !before.name().equals(after.name())
+                || before.room().isBlank() || !before.room().equals(after.room())
+                || before.teacher().isBlank() || !before.teacher().equals(after.teacher())
+                || !before.className().equals(after.className())
+                || before.endPeriod() == null || after.startPeriod() == null
+                || after.startPeriod() != before.endPeriod() + 1
+                || before.startPeriod() == null || after.endPeriod() == null) return false;
+        var firstStart = start(before);
+        var firstEnd = end(before);
+        var nextStart = start(after);
+        var nextEnd = end(after);
+        return firstStart != null && firstEnd != null && nextStart != null && nextEnd != null
+                && firstEnd.isAfter(firstStart) && nextEnd.isAfter(nextStart)
+                && !nextStart.isBefore(firstEnd) && !nextStart.isAfter(firstEnd.plusMinutes(30));
+    }
+
+    private static List<UnifiedTimetableService.Entry> lessonBlocks(List<UnifiedTimetableService.Entry> source,
+                                                                  Map<LocalDateTime, LocalDateTime> segmentStarts) {
+        var sorted = source.stream().sorted(Comparator.comparing(UnifiedTimetableService.Entry::date)
+                .thenComparing(ScheduleQueryEngine::start, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(UnifiedTimetableService.Entry::id)).toList();
+        var blocks = new ArrayList<UnifiedTimetableService.Entry>();
+        for (var next : sorted) {
+            if (blocks.isEmpty() || !joinsCourse(blocks.get(blocks.size() - 1), next)) {
+                blocks.add(next);
+                continue;
+            }
+            var first = blocks.get(blocks.size() - 1);
+            segmentStarts.put(start(next), start(first));
+            var sources = new LinkedHashSet<>(first.sources());
+            sources.addAll(next.sources());
+            blocks.set(blocks.size() - 1, new UnifiedTimetableService.Entry(first.id(), null, first.date(),
+                    first.weekday(), first.name(), first.room(), first.teacher(), first.className(), first.startTime(),
+                    next.endTime(), first.startPeriod(), next.endPeriod(), first.startTime() + "—" + next.endTime(),
+                    List.copyOf(sources), List.of(), false, false, false, null, null));
+        }
+        return blocks.stream().filter(entry -> !entry.cancelled()).toList();
+    }
     private static String normalized(String value) {
         return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}+#]","");
     }
@@ -67,12 +107,16 @@ public final class ScheduleQueryEngine {
         boolean imageOnly=sourceHint==SourceHint.IMAGE_ONLY;
         String sourceNotice=switch(sourceHint){
             case NONE->"";
+            case NOT_CONFIGURED->"还没有关联可查询的课表，先同步或导入一下，我就能帮你查。";
             case IMAGE_ONLY->"如需查询图片中的课程，请在完整课表导入课程数据，或核对图片识别结果后保存。本次未读取图片内容，也未确认它涵盖本次日期。";
             case SAVED_RECORD_WITHOUT_MATCH->"本账号存在已保存的个人课表记录，但本次日期内没有可查询的个人安排。可核对学期、周次或个人课表历史；不会用旧图片自动补课。";
         };
         LocalDateTime current=LocalDateTime.ofInstant(now,TeachingService.ZONE);
-        long excluded=source.stream().filter(e->e.cancelled() && !e.date().isBefore(q.from()) && !e.date().isAfter(q.to())).count();
-        var all=source.stream().filter(e->!e.cancelled() && !e.date().isBefore(q.from()) && !e.date().isAfter(q.to())).toList();
+        var window=source.stream().filter(e->!e.date().isBefore(q.from()) && !e.date().isAfter(q.to())).toList();
+        long excluded=window.stream().filter(UnifiedTimetableService.Entry::cancelled).count();
+        var segmentStarts = new HashMap<LocalDateTime, LocalDateTime>();
+        var all = lessonBlocks(window, segmentStarts);
+        var anchor = q.anchor() == null ? null : segmentStarts.getOrDefault(q.anchor(), q.anchor());
         String hint=normalized(q.course());
         if(!q.course().isBlank() && hint.isEmpty())throw bad("课程名称只有空白或标点，请使用课表中的课程名称");
         boolean equal=!hint.isEmpty() && all.stream().anyMatch(e->normalized(e.name()).equals(hint));
@@ -91,11 +135,11 @@ public final class ScheduleQueryEngine {
                 if(!a.isBefore(e.date().plusDays(high==24?1:0).atTime(high==24?0:high,0)) || !b.isAfter(e.date().atTime(low,0))) continue;
             }
             boolean keep=switch(q.selection()) {
-                case NEXT -> q.anchor()!=null?a.isAfter(q.anchor()):!a.isBefore(current);
-                case PREVIOUS -> q.anchor()!=null?a.isBefore(q.anchor()):!b.isAfter(current);
+                case NEXT -> anchor!=null?a.isAfter(anchor):!a.isBefore(current);
+                case PREVIOUS -> anchor!=null?a.isBefore(anchor):!b.isAfter(current);
                 case CURRENT -> !a.isAfter(current) && b.isAfter(current);
                 case REMAINING -> b.isAfter(current);
-                case AT -> a.equals(q.anchor());
+                case AT -> a.equals(anchor);
                 default -> true;
             };
             if(keep) selected.add(e);
@@ -187,7 +231,12 @@ public final class ScheduleQueryEngine {
         text.append("\n\n来源：").append(sourceLabel).append("；不是实时教务同步，不推断考勤。没有安排不代表学校停课。");
         LocalDateTime focus=!selected.isEmpty() && selected.stream().map(ScheduleQueryEngine::start).distinct().count()==1 &&
                 (selected.size()==1 || q.selection()!=Selection.ALL && q.selection()!=Selection.REMAINING)?start(selected.get(0)):null;
-        var display=display(q,selected,inRange,all,unknown,orderUnknown,uncertain,exact,courseUnmatched,excluded,timing,imageOnly,sourceNotice);
+        var display=display(q,selected,inRange,unknown,orderUnknown,uncertain,exact,courseUnmatched,excluded,timing,imageOnly,sourceNotice);
+        if(sourceHint==SourceHint.NOT_CONFIGURED&&selected.isEmpty())display=new Display(1,"UNRESOLVED",sourceNotice,List.of(),List.of(),List.of());
+        else if(selected.isEmpty()&&!imageOnly&&!orderUnknown&&!courseUnmatched&&excluded==0&&q.course().isBlank()&&q.selection()==Selection.ALL&&q.detail()==Detail.SUMMARY){
+            String simple=q.from().equals(q.to())?(q.from().equals(current.toLocalDate())?"今天没有日程安排。":"这天没有日程安排。"):"这段时间没有日程安排。";
+            display=new Display(1,display.state(),simple,display.entries(),display.notices(),display.freeDates());
+        }
         var choices=courseUnmatched?all.stream().map(UnifiedTimetableService.Entry::name).distinct().sorted().toList():List.<String>of();
         boolean complete=choices.size()<=200;
         CourseRefinement refinement=courseUnmatched?new CourseRefinement(1,complete?List.copyOf(choices):List.of(),all.size(),complete):null;
@@ -229,21 +278,21 @@ public final class ScheduleQueryEngine {
         String text=seconds==0?"已到计划"+label+"时间。":seconds>0?"距离计划"+label+"还有"+durationText(seconds)+"。":"已过计划"+label+"时间"+durationText(seconds)+"。";
         return new TimingText(prefix+text,notice);
     }
-    private static Display display(Query q,List<UnifiedTimetableService.Entry> selected,List<UnifiedTimetableService.Entry> matched,List<UnifiedTimetableService.Entry> all,
+    private static Display display(Query q,List<UnifiedTimetableService.Entry> selected,List<UnifiedTimetableService.Entry> matched,
             int unknown,boolean orderUnknown,long uncertain,boolean exact,boolean courseUnmatched,long excluded,TimingText timing,boolean imageOnly,String sourceNotice) {
         String state=orderUnknown || courseUnmatched || imageOnly && (selected.isEmpty() || q.detail()==Detail.FREE)?"UNRESOLVED":selected.isEmpty()?"EMPTY":"READY";
         String summary;
-        if(courseUnmatched)summary="该日期范围有"+all.size()+"项已保存安排，但没匹配到课程“"+q.course()+"”。请核对课程名称或日期。";
-        else if(orderUnknown) summary="有"+uncertain+"项安排缺少钟点，暂不能准确定位这节课。";
-        else if(imageOnly && q.detail()==Detail.FREE)summary="旧课表图片尚未核对，暂不能确认空闲日期；可改查具体日期的已授权课程。";
-        else if(imageOnly && selected.isEmpty())summary="已保存旧课表图片，但还没有可直接查询的个人课程。";
+        if(courseUnmatched)summary="这段时间没找到“"+q.course()+"”。可以换个日期或核对课名。";
+        else if(orderUnknown) summary="有"+uncertain+"次课还没填时间，暂时确定不了是哪一节。";
+        else if(imageOnly && q.detail()==Detail.FREE)summary="课表图片还没核对，暂时不能确定哪天有空。";
+        else if(imageOnly && selected.isEmpty())summary="课表还是图片，暂时查不到里面的课程。";
         else if(selected.isEmpty()) summary=switch(q.selection()) {
-            case NEXT->"查询范围内没有接下来的已保存课程。";
-            case PREVIOUS->q.anchor()!=null?"查询范围内没有排在所选课程之前的已保存课程。":"查询范围内没有已经结束的已保存课程。";
-            case CURRENT->"当前没有匹配到正在上的已保存课程。";
-            case REMAINING->"查询范围内没有尚未结束的已保存课程。";
-            case AT->"之前定位的课程已变更或不存在，请重新查询。";
-            default->excluded>0?"查询范围内没有匹配的有效安排；已标记取消或待核对的条目未计入。":"查询范围内没有匹配的已保存安排。";
+            case NEXT->"这段时间没查到下一次课。";
+            case PREVIOUS->q.anchor()!=null?"这段时间没查到比这节更早的课。":"这段时间没查到已经结束的课。";
+            case CURRENT->"现在没查到正在上的课。";
+            case REMAINING->"这段时间没查到还在上或待上的课。";
+            case AT->"找不到刚才那节课了。可以重新查一次。";
+            default->excluded>0?"这段时间没有查到有效课程。":"这段时间没查到课程。";
         };
         else if(timing!=null && !timing.summary().isEmpty())summary=timing.summary();
         else if(q.detail()==Detail.COURSES)
@@ -252,7 +301,7 @@ public final class ScheduleQueryEngine {
             int known=0,missing=0;
             for(var e:selected) { if(e.startPeriod()==null || e.endPeriod()==null)missing++;else known+=e.endPeriod()-e.startPeriod()+1; }
             summary=(missing==0?"共":"已知")+known+"节课，"+selected.size()+"项安排"+(missing==0?"。":"；另有"+missing+"项节次未配置，不能当作完整总数。");
-        } else summary="共"+selected.size()+"项安排。";
+        } else summary="查到"+selected.size()+"次课";
         var notices=new ArrayList<String>();
         if(!sourceNotice.isEmpty())notices.add(sourceNotice);
         if(excluded>0)notices.add(excludedNotice(excluded));

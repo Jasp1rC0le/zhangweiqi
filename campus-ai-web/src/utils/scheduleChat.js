@@ -5,6 +5,84 @@ import { validScheduleRefinement } from './scheduleRefinement.js'
 import { validScheduleScope } from './schedulePerspective.js'
 export const resolveScheduleQuestion = planScheduleQuestion
 const focusOrigins = new Set(['ALL','NEXT','PREVIOUS','CURRENT','REMAINING','FIRST','LAST','AT'])
+const holidayHosts = new Set(['www.gov.cn', 'www.beijing.gov.cn', 'chinajob.mohrss.gov.cn'])
+const dayReference = '(?:那(?:一)?天|这(?:一)?天|当天|当日)'
+const ownDayReference = new RegExp('^(?:那(?:么)?|所以)?(?:我(?:本人)?(?:在)?' + dayReference + '|' +
+  dayReference + '我(?:本人)?)(?:还|也)?(?:有没有课|有课|没课|上课|要上课|需要上课|几点上课|上什么课|上哪些课|有什么课|有哪些课|的?课表)(?:吗|没|呢|呀|啊)?$')
+const monthDay = '(?:\\d{1,2}|[一二三四五六七八九十]{1,3})月(?:\\d{1,2}|[一二两三四五六七八九十]{1,3})[日号]'
+const calendarDay = '(?:20\\d{2}[-/]\\d{1,2}[-/]\\d{1,2}|(?:20\\d{2}年)?' + monthDay + ')'
+const schoolScope = '(?:我们学校|学校|本校|校内)'
+const publicDayQuestion = new RegExp('^(?:那(?:么)?|请问)?' + schoolScope + '?(' + calendarDay + ')' + schoolScope +
+  '?(?:(?:当天)?(?:还|也)?(?:要|需要|是|会)?(?:上课|有课|放假|停课|补课|补班)(?:吗|呢|么)?|呢)$')
+const dayReply = new RegExp('^(?:那(?:么|就)?|就)?(?:帮我)?(?:查(?:一下|下)?|看(?:一下|下)?)?(' +
+  calendarDay + ')(?:的课表|有什么课|有课吗|呢|吧)?$')
+const STUDENT_DAY = { period: 'ALL', detail: 'SUMMARY', perspective: 'STUDENT' }
+
+function completedPublicTurn(question, answer, conversationId) {
+  return !!conversationId && question?.role === 'user' && answer?.role === 'assistant'
+    && !question.localSchedule && !answer.localSchedule && !answer.pending && !answer.interrupted && !answer.streaming
+    && Number.isSafeInteger(question.id) && question.id > 0 && Number.isSafeInteger(answer.id) && answer.id > 0
+    && String(question.conversationId) === String(conversationId) && String(answer.conversationId) === String(conversationId)
+}
+
+function holidayNoticeYear(answer) {
+  if (answer.sourcesOnly !== true || !Array.isArray(answer.sources)) return null
+  const years = new Set()
+  for (const source of answer.sources) {
+    const year = /^国务院办公厅关于(20\d{2})年部分节假日安排的通知$/.exec(source.title || '')?.[1]
+    if (!year || source.sourceDepartment !== '国务院办公厅' || source.documentStatus !== 'PUBLISHED'
+        || source.reviewStatus !== 'CURRENT') continue
+    try {
+      const url = new URL(source.sourceUrl)
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.port && holidayHosts.has(url.hostname)) years.add(year)
+    } catch { /* An incomplete citation cannot supply a reference year. */ }
+  }
+  return years.size === 1 ? [...years][0] : null
+}
+
+function calendarDayQuery(token, year, today) {
+  if (!token) return null
+  const explicitYear = /^20\d{2}(?:年|[-/])/.test(token)
+  // A New Year's holiday can include the previous December. Ask for the year in that case.
+  if (!explicitYear && (!year || /^(?:12|十二)月/.test(token))) return null
+  const query = planScheduleQuestion(`查${token}的课表`, { today: year ? `${year}-01-01` : today })
+  return validScheduleQuery(query) && query.from === query.to
+    ? scheduleQuery(query.from, query.to, STUDENT_DAY) : null
+}
+
+export function calendarScheduleFollowUp(text, { messages, scope, conversationId, today }) {
+  if (!scope || typeof text !== 'string' || text.length > 80 || !Array.isArray(messages)) return null
+  const value = text.normalize('NFKC').replace(/\s+/g, '').replace(/[!?。]+$/, '')
+  const answer = messages.at(-1), question = messages.at(-2)
+  const awaiting = answer?.localSchedule && !answer.pending && answer.scheduleOwner === scope
+    && answer.conversationId === conversationId && answer.calendarDateReply
+  const reply = awaiting ? dayReply.exec(value) : null
+  const asksDay = ownDayReference.test(value)
+  if (!asksDay && !reply) return null
+
+  const publicTurn = completedPublicTurn(question, answer, conversationId)
+  const year = awaiting ? answer.calendarDateReply.year : publicTurn ? holidayNoticeYear(answer) : null
+  if (reply) {
+    const query = calendarDayQuery(reply[1], year, today)
+    if (query) return query
+    return { clarification: '请给出有效的完整日期，包括年份、月份和日。', calendarDateReply: { year }, pendingSchedule: STUDENT_DAY }
+  }
+  if (publicTurn && typeof question.content === 'string') {
+    const prompt = question.content.normalize('NFKC').replace(/\s+/g, '').replace(/[!?。]+$/, '')
+    const exact = calendarDayQuery(publicDayQuestion.exec(prompt)?.[1], year, today)
+    if (exact) return exact
+  }
+  const prior = answer?.localSchedule ? previousScheduleQuery(messages, scope) : null
+  if (prior?.from && prior.from === prior.to) {
+    return scheduleQuery(prior.from, prior.to, { ...STUDENT_DAY, perspective: prior.perspective || 'AUTO' })
+  }
+  return {
+    clarification: year ? `想查 ${year} 年哪一天的本人课表？回复月日即可。如果跨年，请写明年份。`
+      : '要查哪一天的本人课表？请告诉我完整日期。',
+    calendarDateReply: { year },
+    pendingSchedule: STUDENT_DAY,
+  }
+}
 
 // View-only provenance: a detail answer must not turn a current/past lesson into
 // an upcoming selection. Never include this hint in the API or model history.

@@ -1,0 +1,485 @@
+/* Apple HIG Student Attendance & Academic Hub (.teaching-page.student-workspace) */
+
+.teaching-page.student-workspace {
+  --apple-bg: #f5f5f7;
+  --apple-card: #ffffff;
+  --apple-ink: #1d1d1f;
+  --apple-secondary: #6e6e73;
+  --apple-tertiary: #86868b;
+  --apple-line: rgba(0, 0, 0, 0.06);
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0064c9;
+  --apple-indigo: #5856d6;
+  --apple-green: #248a3d;
+  --apple-orange: #ff9500;
+  --apple-red: #ff3b30;
+
+  --page-accent: var(--apple-blue);
+  --page-deep: #0051a8;
+  --page-soft: rgba(0, 113, 227, 0.1);
+  --page-recess: #e9e9ee;
+  --page-line: var(--apple-line);
+  --page-ink: var(--apple-ink);
+  --page-muted: var(--apple-secondary);
+  --assistant-accent: var(--apple-blue);
+  --assistant-ink: var(--apple-ink);
+  --assistant-muted: var(--apple-secondary);
+  --assistant-panel: #f5f5f7;
+  --assistant-line: var(--apple-line);
+  --assistant-surface: var(--apple-card);
+
+  max-width: 1020px;
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 28px) clamp(16px, 3vw, 28px) 64px;
+  background: var(--apple-bg);
+  color: var(--apple-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.teaching-page.student-workspace .teaching-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+
+.teaching-page.student-workspace .teaching-heading h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+  color: var(--apple-ink);
+}
+
+.teaching-page.student-workspace .apple-sync-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 113, 227, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--apple-blue);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background-color 150ms ease, transform 140ms ease, border-color 150ms ease;
+}
+
+.teaching-page.student-workspace .apple-sync-trigger:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: rgba(0, 113, 227, 0.35);
+}
+
+.teaching-page.student-workspace .apple-sync-trigger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.teaching-page.student-workspace .apple-sync-trigger:focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+}
+
+.teaching-page.student-workspace .apple-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(52, 199, 89, 0.12);
+  color: #1c6b32;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+.teaching-page.student-workspace .apple-sync-banner.has-warning {
+  background: rgba(255, 149, 0, 0.14);
+  color: #9a4a00;
+}
+
+.teaching-page.student-workspace .apple-sync-banner button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+
+/* Primary Quick Action Tiles + 4-tab Apple Segmented Control */
+.teaching-page.student-workspace .student-attendance-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.teaching-page.student-workspace .student-check-in-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.teaching-page.student-workspace .student-check-in-links.with-night {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.teaching-page.student-workspace .student-check-in-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 78px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--apple-line);
+  background: var(--apple-card);
+  color: var(--apple-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.038);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.teaching-page.student-workspace .with-night .student-check-in-entry {
+  display: flex;
+  min-block-size: 78px;
+}
+
+.teaching-page.student-workspace .student-check-in-entry:hover:not([aria-disabled='true']) {
+  transform: translateY(-1px);
+  border-color: rgba(0, 113, 227, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 10px 24px rgba(0, 0, 0, 0.06);
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #0a84ff, #0071e3);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+}
+
+.teaching-page.student-workspace .student-check-in-entry.night-entry .entry-icon {
+  background: linear-gradient(145deg, #5e5ce6, #4b49c9);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(88, 86, 214, 0.26);
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-icon svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-copy strong {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--apple-ink);
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-copy small {
+  font-size: 12.5px;
+  color: var(--apple-secondary);
+  line-height: 1.35;
+}
+
+.teaching-page.student-workspace .student-check-in-entry .entry-arrow {
+  inline-size: 16px;
+  block-size: 16px;
+  color: #aeaeb2;
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.teaching-page.student-workspace .student-check-in-entry:hover:not([aria-disabled='true']) .entry-arrow {
+  color: var(--apple-blue);
+  transform: translateX(3px);
+}
+
+/* Native iOS / macOS Segmented Control */
+.teaching-page.student-workspace .apple-segmented-control {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  width: min(100%, 560px);
+  padding: 3px;
+  border-radius: 13px;
+  background: #e9e9ee;
+}
+
+.teaching-page.student-workspace .apple-segmented-control button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #3a3a3c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.teaching-page.student-workspace .apple-segmented-control button:hover:not([aria-pressed='true']):not(:disabled) {
+  color: var(--apple-ink);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.teaching-page.student-workspace .apple-segmented-control button[aria-pressed='true'] {
+  background: #ffffff;
+  color: var(--apple-ink);
+  font-weight: 640;
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.teaching-page.student-workspace .apple-segmented-control button svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.78;
+}
+
+.teaching-page.student-workspace .apple-segmented-control button[aria-pressed='true'] svg {
+  color: var(--apple-blue);
+  opacity: 1;
+}
+
+/* Leave Sub-switch inside Leave Tab */
+.teaching-page.student-workspace .apple-leave-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.teaching-page.student-workspace .apple-leave-switch button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  color: #3a3a3c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.teaching-page.student-workspace .apple-leave-switch button[aria-pressed='true'] {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+  color: #ffffff;
+}
+
+/* Refine AttendanceRegisterPanel inside Student Workspace to Apple HIG */
+.teaching-page.student-workspace .attendance-register.personal-register {
+  margin: 0;
+  border-radius: 18px;
+  border: 1px solid var(--apple-line);
+  background: var(--apple-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.035);
+}
+
+.teaching-page.student-workspace .personal-register .register-heading {
+  padding: 18px 20px 12px;
+}
+
+.teaching-page.student-workspace .personal-register .register-heading h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--apple-ink);
+}
+
+.teaching-page.student-workspace .personal-register .register-content {
+  padding: 0 20px 20px;
+}
+
+.teaching-page.student-workspace .personal-register .register-tabs {
+  gap: 6px;
+  padding: 2px 0 10px;
+}
+
+.teaching-page.student-workspace .personal-register .register-tabs button {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  font-size: 13px;
+  font-weight: 560;
+  box-shadow: none;
+}
+
+.teaching-page.student-workspace .personal-register .register-tabs button[aria-pressed='true'] {
+  background: var(--apple-blue);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.teaching-page.student-workspace .personal-register .register-tabs button[data-status='ABSENT'][aria-pressed='true'] {
+  background: var(--apple-red);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.teaching-page.student-workspace .personal-register .register-tabs button[data-status='EXCUSED'][aria-pressed='true'] {
+  background: var(--apple-indigo);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.teaching-page.student-workspace .personal-register .personal-records li {
+  border-top: 1px solid var(--apple-line);
+}
+
+.teaching-page.student-workspace .personal-register .personal-records button {
+  min-height: 64px;
+  padding: 12px 4px;
+  transition: background-color 140ms ease;
+}
+
+.teaching-page.student-workspace .personal-register .personal-records button:hover:not(:disabled) {
+  background: #fafafa;
+}
+
+.teaching-page.student-workspace .personal-register .register-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.teaching-page.student-workspace .personal-register .register-status[data-status='ON_TIME'] {
+  background: rgba(52, 199, 89, 0.13);
+  color: #1f7a34;
+}
+
+.teaching-page.student-workspace .personal-register .register-status[data-status='ABSENT'] {
+  background: rgba(255, 59, 48, 0.12);
+  color: #d70015;
+}
+
+.teaching-page.student-workspace .personal-register .register-status[data-status='EXCUSED'] {
+  background: rgba(88, 86, 214, 0.12);
+  color: #4644b5;
+}
+
+.teaching-page.student-workspace .personal-register .register-status[data-status='LATE'],
+.teaching-page.student-workspace .personal-register .register-status[data-status='EARLY_LEAVE'] {
+  background: rgba(255, 149, 0, 0.15);
+  color: #a64b00;
+}
+
+.teaching-page.student-workspace .personal-register .register-result-heading {
+  margin: 12px 0 8px;
+}
+
+.teaching-page.student-workspace .personal-register .register-result-heading .register-export {
+  border-radius: 999px;
+  border: 1px solid rgba(0, 113, 227, 0.22);
+  background: transparent;
+  color: var(--apple-blue);
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.teaching-page.student-workspace .personal-register .register-pagination button {
+  min-height: 36px;
+  border-radius: 999px;
+  background: #f2f2f7;
+  color: var(--apple-ink);
+}
+
+/* Refine Change Notices when unread items actually exist */
+.teaching-page.student-workspace .change-inbox {
+  margin-block: 16px 0;
+  padding: 4px 18px;
+  border: 1px solid rgba(255, 149, 0, 0.28);
+  border-radius: 16px;
+  background: #fffcf5;
+}
+
+@media (max-width: 640px) {
+  .teaching-page.student-workspace {
+    padding: 16px 14px 48px;
+  }
+  .teaching-page.student-workspace .student-check-in-links.with-night {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .teaching-page.student-workspace .student-check-in-entry {
+    padding: 14px 12px;
+    gap: 10px;
+    min-block-size: 72px;
+  }
+  .teaching-page.student-workspace .student-check-in-entry .entry-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .teaching-page.student-workspace .student-check-in-entry .entry-copy strong {
+    font-size: 14.5px;
+  }
+  .teaching-page.student-workspace .student-check-in-entry .entry-copy small {
+    font-size: 11.5px;
+  }
+  .teaching-page.student-workspace .student-check-in-entry .entry-arrow {
+    display: none;
+  }
+  .teaching-page.student-workspace .apple-segmented-control {
+    width: 100%;
+  }
+  .teaching-page.student-workspace .apple-segmented-control button {
+    font-size: 13px;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .teaching-page.student-workspace .apple-segmented-control button svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teaching-page.student-workspace .student-check-in-entry,
+  .teaching-page.student-workspace .apple-sync-trigger,
+  .teaching-page.student-workspace .apple-segmented-control button {
+    transition: none;
+  }
+}

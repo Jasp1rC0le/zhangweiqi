@@ -116,7 +116,7 @@ public class TeachingLessonChangeService {
             var memberArgs=new ArrayList<Object>(args);memberArgs.add(old.lessonId);int members=db.queryForObject("SELECT COUNT(*)"+from+" AND EXISTS(SELECT 1 FROM teaching_attendance_scopes x JOIN teaching_attendance_scopes origin ON origin.student_id=x.student_id AND origin.school_id=x.school_id WHERE x.lesson_id=l.id AND x.school_id=l.school_id AND x.withdrawn=FALSE AND origin.lesson_id=? AND origin.withdrawn=FALSE)",Integer.class,memberArgs.toArray());if(members>0)conflicts.add(new Conflict("MEMBERS",members));
         }
         String fingerprint=hash(Arrays.asList(in.requestId,old,in.action,proposed,in.reason,conflicts));
-        return new Preview(old,proposed,in.action,in.reason,fingerprint,List.copyOf(conflicts),List.of("只调整这一项未来课程，不改原课程其他周次、过去考勤或成员行政归属。","保留原课程类型：整班后续按学籍规则联动；逐人选修不自动补入整班。","冲突仅核本站教学安排：教师、相同教室文字及实际选课成员；不冒充已接教务或读取其他人的私人导入。"));
+        return new Preview(old,proposed,in.action,in.reason,fingerprint,List.copyOf(conflicts),List.of("变更后，原课的待审申请会关闭。调课后请学生核对新时间并按需重新申请。","只调整这一项未来课程，不改原课程其他周次、过去考勤或成员行政归属。","保留原课程类型：整班后续按学籍规则联动；逐人选修不自动补入整班。","冲突仅核本站教学安排：教师、相同教室文字及实际选课成员；不冒充已接教务或读取其他人的私人导入。"));
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ,timeout=15)
     public Preview preview(long actor,Input raw){long school=authorize(actor);ready();var in=normalize(raw);return inspect(actor,school,in,source(school,in.lessonId));}
@@ -144,15 +144,20 @@ public class TeachingLessonChangeService {
         if("RESCHEDULE".equals(in.action)){
             var course=replacement(school,in,original.target);var selected=original.people.stream().filter(p->!p.withdrawn).map(Person::id).toList();
             if(db.queryForObject("SELECT COUNT(*) FROM teaching_courses WHERE id=?",Integer.class,course.id())!=0)throw error(409,"替代课程编号已存在但没有本次回执，未修改已有数据；请核对原请求");
-            newCourse=teaching.createRosterCourse(actor,new TeachingService.RosterCourseInput(course,original.target.groupName,selected));newLesson=deterministic(newCourse+":"+in.date);
+            newCourse=teaching.createRescheduledCourse(actor,new TeachingService.RosterCourseInput(course,original.target.groupName,selected));newLesson=deterministic(newCourse+":"+in.date);
             if(db.update("UPDATE teaching_course_enrollment_modes SET mode=? WHERE course_id=? AND school_id=?",original.target.enrollmentMode,newCourse,school)!=1)throw error(503,"替代安排来源未完整建立，整笔已回滚");
             // Only the rows just staged by this transaction are replaced. All original evidence stays.
-            db.update("DELETE FROM teaching_attendance_scopes WHERE lesson_id=? AND school_id=?",newLesson,school);
-            db.update("DELETE FROM teaching_attendance WHERE lesson_id=?",newLesson);
-            int copied=db.update("INSERT INTO teaching_attendance(lesson_id,student_id,student_number,student_name,status) SELECT ?,a.student_id,a.student_number,a.student_name,'UNKNOWN' FROM teaching_attendance a JOIN teaching_attendance_scopes r ON r.lesson_id=a.lesson_id AND r.student_id=a.student_id WHERE a.lesson_id=? AND r.school_id=? AND r.withdrawn=FALSE",newLesson,in.lessonId,school);
-            int scopes=db.update("INSERT INTO teaching_attendance_scopes(lesson_id,student_id,school_id,admin_class_id,college,withdrawn,source,captured_at) SELECT ?,student_id,school_id,admin_class_id,college,FALSE,source,captured_at FROM teaching_attendance_scopes WHERE lesson_id=? AND school_id=? AND withdrawn=FALSE",newLesson,in.lessonId,school);
+            for(String replacementLesson:db.queryForList("SELECT id FROM teaching_lessons WHERE course_id=? ORDER BY starts_at",String.class,newCourse)){
+            db.update("DELETE FROM teaching_attendance_scopes WHERE lesson_id=? AND school_id=?",replacementLesson,school);
+            db.update("DELETE FROM teaching_attendance WHERE lesson_id=?",replacementLesson);
+            int copied=db.update("INSERT INTO teaching_attendance(lesson_id,student_id,student_number,student_name,status) SELECT ?,a.student_id,a.student_number,a.student_name,'UNKNOWN' FROM teaching_attendance a JOIN teaching_attendance_scopes r ON r.lesson_id=a.lesson_id AND r.student_id=a.student_id WHERE a.lesson_id=? AND r.school_id=? AND r.withdrawn=FALSE",replacementLesson,in.lessonId,school);
+            int scopes=db.update("INSERT INTO teaching_attendance_scopes(lesson_id,student_id,school_id,admin_class_id,college,withdrawn,source,captured_at) SELECT ?,student_id,school_id,admin_class_id,college,FALSE,source,captured_at FROM teaching_attendance_scopes WHERE lesson_id=? AND school_id=? AND withdrawn=FALSE",replacementLesson,in.lessonId,school);
             if(copied!=selected.size()||scopes!=selected.size())throw error(409,"原名单变化，已回滚整个调课请求，未生成部分安排");
+            }
+            teaching.syncDayLeaves(school,newCourse);
         }
+        teaching.closePendingRequests(school,List.of(in.lessonId),null,newLesson==null
+                ?"课程已停课，原申请已关闭。":"课程已调课，原申请已关闭。请核对新时间后按需重新申请。");
         if(db.update("UPDATE teaching_lessons SET cancelled=TRUE,revision=revision+1 WHERE school_id=? AND id=? AND revision=? AND cancelled=FALSE",school,in.lessonId,in.revision)!=1)throw error(409,"原课程版本已变化，整项变更已回滚");
         Instant now=clock.instant().truncatedTo(ChronoUnit.SECONDS);var receipt=new Receipt(in.requestId,actor,in.action,original.target,newCourse,newLesson,plan.proposed,in.revision+1,in.reason,now);
         db.update("INSERT INTO teaching_lesson_changes(school_id,request_id,actor_id,old_lesson_id,new_lesson_id,new_course_id,request_hash,old_revision,revision,reason,receipt_json,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",school,in.requestId,actor,in.lessonId,newLesson,newCourse,requestHash,in.revision,in.revision+1,in.reason,json.writeValueAsString(receipt),Timestamp.from(now));

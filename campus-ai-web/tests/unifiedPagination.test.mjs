@@ -59,6 +59,66 @@ test('course navigation sends the requested page, validates it and keeps totals 
   assert.equal(state.pagination.page, 1); assert.equal(state.pagination.total, 2); assert.equal(state.week.entries.length, 1)
   resource.reset(); assert.equal(state.pagination, null)
 })
+test('single-day navigation locates later weekly pages, retains manual pages and distinguishes an empty day', opts, async () => {
+  const data = await fixture('/api/timetable/unified/page', { size: 1 }), state = {}, calls = []
+  const { monday } = data.week
+  const entries = [0, 1, 1, 3, 3, 4].map((offset, index) => {
+    const date = new Date(Date.parse(monday) + offset * 86400000).toISOString().slice(0, 10)
+    return { ...data.week.entries[0], id: `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`, date, weekday: offset + 1 }
+  })
+  const resource = createUnifiedTimetable({ owner: () => '6:1:1', state, read: async (_, view, classId, signal, page) => {
+    calls.push(page)
+    assert.equal(view, 'SECRETARY'); assert.equal(classId, 'authorized-class'); assert.equal(signal.aborted, false)
+    return { data: { ...data, page, total: entries.length, totalPages: entries.length, week: { ...data.week, entries: [entries[page]] } } }
+  } })
+  const thursday = entries[3].date
+  assert.equal(await resource.load(monday, 'SECRETARY', 'authorized-class', 0, thursday), 3)
+  assert.equal(state.week.entries[0].date, thursday)
+  assert.deepEqual(state.pagination.day, { date: thursday, previous: false, next: true })
+  assert.deepEqual(state.week.summary, data.week.summary)
+  assert.equal(calls.length, 4)
+  assert.equal(await resource.load(monday, 'SECRETARY', 'authorized-class', 4, thursday, false), 4)
+  assert.equal(state.week.entries[0].id, entries[4].id)
+  assert.equal(await resource.load(monday, 'SECRETARY', 'authorized-class', 5, thursday, false), 4)
+  assert.equal(state.week.entries[0].id, entries[4].id)
+  assert.deepEqual(state.pagination.day, { date: thursday, previous: true, next: false })
+  assert.equal(state.stale, false)
+  assert.equal(await resource.load(monday, 'SECRETARY', 'authorized-class', 5, thursday), 3)
+  assert.equal(state.week.entries[0].id, entries[3].id)
+  assert.equal(await resource.load(monday, 'SECRETARY', 'authorized-class', 0, data.week.sunday), 5)
+  assert.deepEqual(state.pagination.day, { date: data.week.sunday, previous: false, next: false })
+})
+test('an expired single-day return page is relocated within the same date and class', opts, async () => {
+  const data = await fixture('/api/timetable/unified/page', { size: 1 })
+  const monday = data.week.monday, thursday = new Date(Date.parse(monday) + 3 * 86400000).toISOString().slice(0, 10)
+  const entries = data.week.entries
+  for (const initialFailure of [
+    { status: 400, data: { message: '这一页已不存在，请返回第一页重新读取' } },
+    { status: 400, data: { message: '这一页已变化，请返回第一页' } },
+    { status: 400, data: { message: '课表日期无效' } },
+    { status: 403, data: { message: '没有查看这个班级的权限' } },
+  ]) {
+    const state = {}, calls = []
+    const resource = createUnifiedTimetable({ owner: () => '6:1:1', state, read: async (week, view, classId, signal, page) => {
+      assert.deepEqual([week, view, classId, signal.aborted], [monday, 'SECRETARY', 'authorized-class', false])
+      calls.push(page)
+      if (page === 2) throw { response: initialFailure }
+      const entry = { ...entries[0], date: page === 0 ? monday : thursday, weekday: page === 0 ? 1 : 4 }
+      return { data: { ...data, page, total: 2, totalPages: 2, week: { ...data.week, entries: [entry], next: null, attention: null } } }
+    } })
+    const outcome = await resource.load(monday, 'SECRETARY', 'authorized-class', 2, thursday)
+    if (initialFailure.data.message.startsWith('这一页已')) {
+      assert.deepEqual(calls, [2, 0, 1])
+      assert.equal(outcome, 1)
+      assert.equal(state.pagination.day.date, thursday)
+      assert.equal(state.error, '')
+    } else {
+      assert.deepEqual(calls, [2])
+      assert.equal(state.week, null)
+      assert.equal(state.error, initialFailure.data.message)
+    }
+  }
+})
 test('whole-scope attendance instances are not incorrectly capped at 150k users', opts, async () => {
   const data = await fixture('/api/timetable/unified/page')
   data.week.summary.attendance.unknown = 400000
@@ -69,7 +129,7 @@ test('calendar first-load controls are outside the week success branch and real 
     const source = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8'), { descriptor } = parse(source)
     compileScript(descriptor, { id: 'pagination' }); assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: path, id: 'pagination' }).errors, [])
     if (path.includes('UnifiedWeek')) {
-      assert.ok(source.indexOf('v-if="scopeState.data"') < source.indexOf('<template v-if="state.week">'))
+      assert.ok(source.indexOf('v-if="scopeState.data"') < source.indexOf('<template v-if="displayCalendar">'))
       assert.match(source, /readUnifiedScopesPage/); assert.match(source, /readUnifiedTimetablePage/); assert.match(source, /课程明细分页/)
       assert.match(source, /<form v-if="classFinderVisible"/)
       assert.doesNotMatch(source, /<form v-if="[^"]*\|\| classSearch"/)

@@ -3,6 +3,8 @@ package com.campusai.security;
 import com.campusai.exception.UnauthorizedException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,8 +21,13 @@ public class AccountSessionService {
                 (rs, index) -> new SessionInfo(rs.getTimestamp("created_at").toLocalDateTime(),
                         rs.getTimestamp("expires_at").toLocalDateTime(), sessionId.equals(rs.getString("id"))), userId);
     }
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public int revokeOthers(Long userId, String sessionId) {
         requireSession(userId, sessionId);
+        var active = jdbc.queryForList("SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id "
+                + "WHERE s.id = ? AND s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.status = 1 FOR UPDATE",
+                String.class, sessionId, userId);
+        if (active.isEmpty()) throw new UnauthorizedException("登录会话已失效，请重新登录");
         return jdbc.update("UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = ? "
                 + "AND id <> ? AND revoked_at IS NULL AND expires_at > NOW()", userId, sessionId);
     }

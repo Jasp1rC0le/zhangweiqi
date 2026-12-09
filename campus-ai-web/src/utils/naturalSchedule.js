@@ -1,5 +1,14 @@
-import { validScheduleQuery, requestScheduleQuery } from './scheduleIntent.js'
+import { planScheduleQuestion, validScheduleQuery, requestScheduleQuery } from './scheduleIntent.js'
 import { readPrivateScheduleQuery } from './scheduleChat.js'
+
+export function planScheduleFacts(question, {today, previous} = {}) {
+  return planScheduleQuestion(question, {today, previous, explicitScope:true})
+}
+
+export function isDirectScheduleCompletion(value) {
+  return value?.version === 1 && value.fallback === 'direct_query' &&
+    [value.query,value.clarification,value.result,value.interpreter,value.narration].every(field => field === null)
+}
 
 // Never send display entries, rosters, assistant answers or arbitrary history.
 export function naturalScheduleContext(previous) {
@@ -10,12 +19,13 @@ export function naturalScheduleContext(previous) {
     ...(typeof previous.focusName === 'string' && previous.focusName.length <= 100 ? { focusName: previous.focusName } : {}),
   }
 }
-export async function readNaturalSchedule(question, previous, signal, ask) {
+export async function readNaturalSchedule(question, previous, signal, ask, handlers = {}) {
   if (typeof question !== 'string' || !question.trim() || question.length > 300) throw new Error('请用300字以内描述课表问题')
   const previousQuestion = typeof previous?.naturalQuestion === 'string' && previous.naturalQuestion.length <= 300 ? previous.naturalQuestion : null
-  const { data } = await ask({ question, previous: naturalScheduleContext(previous), previousQuestion }, signal)
+  const { data } = await ask({ question, previous: naturalScheduleContext(previous), previousQuestion, allowDirectFacts:true }, signal, handlers)
   signal?.throwIfAborted()
-  if (data?.version !== 1 || !['deepseek', 'kimi', 'glm'].includes(data.interpreter?.provider) || typeof data.interpreter.model !== 'string' || !data.interpreter.model || data.interpreter.model.length > 100)
+  if (isDirectScheduleCompletion(data)) return {directFacts:true}
+  if (data?.version !== 1 || data.fallback != null || !['deepseek', 'kimi', 'glm'].includes(data.interpreter?.provider) || typeof data.interpreter.model !== 'string' || !data.interpreter.model || data.interpreter.model.length > 100)
     throw new Error('课表语义解析响应异常，未显示未核实结果')
   if (data.query) {
     if (data.clarification || !validScheduleQuery(data.query)) throw new Error('模型返回的课表条件不完整，问题仍保留')

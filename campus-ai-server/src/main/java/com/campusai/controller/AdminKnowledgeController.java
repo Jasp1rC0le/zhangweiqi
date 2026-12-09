@@ -23,6 +23,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
@@ -96,7 +97,7 @@ public class AdminKnowledgeController {
     }
 
     @PostMapping("/documents/{id}/check-update")
-    public ResponseEntity<Void> checkUpdate(
+    public ResponseEntity<QueuedSourceCheck> checkUpdate(
             @RequestAttribute("currentUserId") Long userId,
             @RequestAttribute("currentUserRole") String role, @PathVariable Long id) {
         Long schoolId = requireAdmin(userId, role).getSchoolId();
@@ -104,13 +105,12 @@ public class AdminKnowledgeController {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "自动更新已暂停，未加入队列；可检查来源或补充原文");
         }
         KnowledgeDocument document = documentService.findOne(schoolId, id);
-        if (!"PUBLISHED".equals(document.getStatus()) || document.getSourceUrl() == null
-                || document.getSourceUrl().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "只有带官网来源的已发布资料可以检查更新");
-        }
-        jobs.enqueueKnowledgeRefreshNow(schoolId, id);
-        return ResponseEntity.accepted().build();
+        refreshService.requireRefreshableDocument(document);
+        return ResponseEntity.accepted().cacheControl(CacheControl.noStore())
+                .body(new QueuedSourceCheck(jobs.enqueueKnowledgeRefreshNow(schoolId, id), id));
     }
+
+    public record QueuedSourceCheck(Long jobId, Long documentId) {}
 
     @PostMapping("/update-candidates/{id}/apply")
     public KnowledgeImportResponse applyUpdate(
@@ -134,7 +134,7 @@ public class AdminKnowledgeController {
             @RequestAttribute("currentUserId") Long userId,
             @RequestAttribute("currentUserRole") String role,
             @Valid @RequestBody List<@Valid CreateKnowledgeDocumentRequest> requests) {
-        return documentService.importBatch(requireAdmin(userId, role).getSchoolId(), requests);
+        return documentService.importBatch(requireAdmin(userId, role).getSchoolId(), userId, requests);
     }
 
     @PostMapping("/documents/revisions/batch")
@@ -166,7 +166,7 @@ public class AdminKnowledgeController {
 
         KnowledgeImportResponse response =
                 documentService.importDocument(
-                        request
+                        request, currentUserId
                 );
 
         if (response.duplicate()) {
@@ -182,14 +182,18 @@ public class AdminKnowledgeController {
     public List<KnowledgeDocument> documents(
             @RequestAttribute("currentUserId") Long userId,
             @RequestAttribute("currentUserRole") String role) {
-        return documentService.findRecent(requireAdmin(userId, role).getSchoolId());
+        var documents = documentService.findRecent(requireAdmin(userId, role).getSchoolId());
+        documents.forEach(this::describeSourceCheck);
+        return documents;
     }
 
     @GetMapping("/documents/{id}")
     public KnowledgeDocument document(
             @RequestAttribute("currentUserId") Long userId,
             @RequestAttribute("currentUserRole") String role, @PathVariable Long id) {
-        return documentService.findOne(requireAdmin(userId, role).getSchoolId(), id);
+        var document = documentService.findOne(requireAdmin(userId, role).getSchoolId(), id);
+        describeSourceCheck(document);
+        return document;
     }
 
     @GetMapping("/documents/page")
@@ -203,7 +207,13 @@ public class AdminKnowledgeController {
             @RequestAttribute("currentUserId") Long userId,
             @RequestAttribute("currentUserRole") String role,
             @RequestParam(required = false) Long beforeId) {
-        return documentService.scan(requireAdmin(userId, role).getSchoolId(), beforeId);
+        var documents = documentService.scan(requireAdmin(userId, role).getSchoolId(), beforeId);
+        documents.forEach(this::describeSourceCheck);
+        return documents;
+    }
+
+    private void describeSourceCheck(KnowledgeDocument document) {
+        document.setAutomaticRefreshAllowed(refreshService.automaticRefreshAllowed(document));
     }
 
     @GetMapping("/documents/{id}/versions")

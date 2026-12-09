@@ -87,6 +87,64 @@ class UnifiedTimetableServiceTest {
         fail(403,()->unified.query(99,monday,monday.plusDays(6),"ALL","ALL","SUMMARY",null));
         assertEquals(1,unified.query(4,monday,monday.plusDays(6),"ALL","ALL","SUMMARY",null,"","TEACHER").count());
     }
+    @Test void typographicNamesAndFullRoomLabelsLinkOnlyTheAuthorizedUniqueLesson() {
+        String id=course(classA,"大学物理Ⅱ（B）","08:30","10:05");
+        db.update("UPDATE teaching_courses SET room='D-109' WHERE id=?",id);
+        save(2,List.of(new CourseScheduleService.Course("大学物理 II(B)",3,null,null,List.of(1),"公共教学楼(D座)D-109（本校区）",1,2)));
+        var before=personal.get(2L).schedule();
+        var legacy=unified.week(2,"STUDENT",monday,null);var paged=unified.page(2,"STUDENT",monday,null,0,50).week();
+        assertEquals(1,legacy.summary().mergedDuplicates());assertEquals(1,paged.summary().mergedDuplicates());
+        assertEquals(1,paged.entries().size());assertNotNull(paged.entries().get(0).lessonId());assertEquals("UNKNOWN",paged.entries().get(0).attendance());assertEquals(before,personal.get(2L).schedule());
+        db.update("UPDATE teaching_courses SET room='D-110' WHERE id=?",id);
+        assertEquals(0,unified.page(2,"STUDENT",monday,null,0,50).week().summary().mergedDuplicates());
+        assertTrue(unified.page(3,"STUDENT",monday,null,0,50).week().entries().stream().allMatch(e->e.sources().equals(List.of("TEACHING"))));
+    }
+    @Test void multipleRoomCodesMustNotCollapseToOneClassroom() {
+        String id=course(classA,"合成课程","08:30","10:05");
+        db.update("UPDATE teaching_courses SET room='D-109' WHERE id=?",id);
+        save(2,List.of(new CourseScheduleService.Course("合成课程",3,null,null,List.of(1),"D-110/D-109",1,2)));
+        assertEquals(0,unified.week(2,"STUDENT",monday,null).summary().mergedDuplicates());
+        assertEquals(0,unified.page(2,"STUDENT",monday,null,0,50).week().summary().mergedDuplicates());
+    }
+    @Test void linkingMergesSchoolAppRoomAndPublishedTeacherWithNoTeacherAccount() throws Exception {
+        String title="合成教务课程";
+        String courseId=course(classA,title,"08:30","10:05");
+        String teacher="合成教师档案";
+        for(String migration:List.of("2026-11-03-zhongde-intake.sql","2026-11-03-zhongde-source-catalog.sql")){
+            for(String sql:Files.readString(Path.of("../deploy/migrations/"+migration)).split(";"))
+                if(!sql.isBlank())db.execute(sql);
+        }
+        org.springframework.test.util.ReflectionTestUtils.setField(teaching,"intakeEnabled",true);
+        db.update("UPDATE teaching_courses SET teacher_id=NULL,room='D-210' WHERE id=?",courseId);
+        String candidate=UUID.randomUUID().toString();
+        db.update("INSERT INTO teaching_intake_candidates(id,school_id,class_id,course,teaching_code,teacher_label,weekday,first_period,last_period,weeks,room,status,published_course_id) VALUES(?,1,?,?,?, ?,3,1,2,'1,3','D-210','APPROVED',?)",
+                candidate,classA,title,"synthetic-code",teacher,courseId);
+        db.update("INSERT INTO teaching_source_publications(candidate_id,school_id,course_id,class_id,evidence_ref) VALUES(?,1,?,?,'合成核对')",candidate,courseId,classA);
+        db.update("UPDATE teaching_students SET user_id=NULL WHERE school_id=1 AND student_number='demo-2'");
+        save(2,List.of(new CourseScheduleService.Course(title,3,null,null,List.of(1),"D-210(本校区)",1,2,teacher)));
+        var saved=personal.get(2L).schedule();
+        assertNull(unified.page(2,"STUDENT",monday,null,0,50).week().entries().get(0).lessonId());
+
+        db.update("UPDATE teaching_students SET user_id=2 WHERE school_id=1 AND student_number='demo-2'");
+        for(var calendar:List.of(unified.week(2,"STUDENT",monday,null),unified.page(2,"STUDENT",monday,null,0,50).week())){
+            assertEquals(1,calendar.entries().size());
+            assertEquals(1,calendar.summary().mergedDuplicates());
+            var entry=calendar.entries().get(0);
+            assertNotNull(entry.lessonId());
+            assertEquals(List.of("PERSONAL","TEACHING"),entry.sources());
+            assertEquals(2,entry.originIds().size());
+            assertEquals(teacher,entry.teacher());
+            assertEquals("UNKNOWN",entry.attendance());
+        }
+        assertEquals(1,unified.query(2,monday,monday.plusDays(6),"ALL","ALL","SUMMARY",null).count());
+        assertEquals(saved,personal.get(2L).schedule());
+        assertEquals(List.of("STUDENT"),teaching.access(2).views());
+
+        db.update("UPDATE teaching_intake_candidates SET teacher_label='另一位合成教师' WHERE id=?",candidate);
+        var different=unified.page(2,"STUDENT",monday,null,0,50).week();
+        assertEquals(2,different.entries().size());
+        assertTrue(different.entries().stream().allMatch(UnifiedTimetableService.Entry::conflict));
+    }
     @Test void exactSourcesMergeOnceKeepTeacherAndDoNotOverwritePersonalInput() {
         course(classA,"合成网络课程","08:30","10:05"); save(2,List.of(period("合成网络课程",1,2,List.of(1,3))));
         var before=personal.get(2L).schedule(); var week=unified.week(2,"STUDENT",monday,null);
@@ -145,6 +203,110 @@ class UnifiedTimetableServiceTest {
         var secretary=unified.week(6,null,monday,null); assertEquals("SECRETARY",secretary.view()); assertEquals(2,secretary.entries().size()); assertEquals(2,secretary.classes().size());
         assertTrue(secretary.entries().stream().noneMatch(e->e.name().contains("私人"))); fail(403,()->unified.week(2,"TEACHER",monday,null)); fail(404,()->unified.week(5,"COUNSELOR",monday,classB));
     }
+    @Test void formalTwoPeriodSegmentsMergeWithSavedFourPeriodCourseWithoutDuplicates()throws Exception {
+        for(String sql:java.nio.file.Files.readString(java.nio.file.Path.of("../deploy/migrations/2026-11-13-roll-call-segments.sql")).split(";"))if(!sql.isBlank())db.execute(sql);
+        course(classA,"合成四节连堂","14:00","17:25");save(2,List.of(period("合成四节连堂",5,8,List.of(1))));
+        var week=unified.week(2,"STUDENT",monday,null);assertEquals(2,week.entries().size());
+        assertTrue(week.entries().stream().allMatch(e->e.lessonId()!=null&&e.sources().size()==2));
+        assertEquals(List.of("14:00","15:50"),week.entries().stream().map(UnifiedTimetableService.Entry::startTime).toList());
+        var paged=unified.page(2,"STUDENT",monday,null,0,50).week();assertEquals(week.entries(),paged.entries());
+        assertEquals(1,personal.get(2L).schedule().courses().size(),"私人导入原稿保留，展示按正式点名分段");
+        var whole = List.of(period("合成四节连堂", 5, 8, List.of(1)));
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 1, 1, 0, 0), academicComparison(whole));
+        var parts = List.of(period("合成四节连堂", 5, 6, List.of(1)), period("合成四节连堂", 7, 8, List.of(1)));
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(2, 2, 2, 0, 0), academicComparison(parts));
+
+        teaching.cancel(1, week.entries().get(1).lessonId(), 0);
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 1, 0, 1, 1), academicComparison(whole));
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(2, 1, 1, 1, 0), academicComparison(parts));
+    }
+    @Test void formalSixPeriodBlockMatchesAllThreePublishedSegments() throws Exception {
+        for (String sql : Files.readString(Path.of("../deploy/migrations/2026-11-13-roll-call-segments.sql")).split(";"))
+            if (!sql.isBlank()) db.execute(sql);
+        course(classA, "合成六节连堂", "14:00", "19:55");
+
+        var courses = List.of(period("合成六节连堂", 5, 10, List.of(1)));
+        assertEquals(3, teaching.scheduleExportPage(2, "STUDENT", monday, monday.plusDays(6), null, 0).total());
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 1, 1, 0, 0), academicComparison(courses));
+    }
+    @Test void legacyTwoPeriodRowsAlsoReconcileWithoutSegmentMetadata() {
+        course(classA, "合成微处理器", "14:00", "15:35");
+        course(classA, "合成微处理器", "15:50", "17:25");
+        var courses = List.of(period("合成微处理器", 5, 8, List.of(1)));
+        save(2, courses);
+        var week = unified.week(2, "STUDENT", monday, null);
+        assertEquals(2, week.entries().size());
+        assertEquals(0, week.summary().conflicts());
+        assertTrue(week.entries().stream().allMatch(entry -> entry.lessonId() != null && entry.sources().size() == 2));
+        assertEquals(week.entries(), unified.page(2, "STUDENT", monday, null, 0, 50).week().entries());
+        assertEquals(1, personal.get(2L).schedule().courses().size());
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 1, 1, 0, 0), academicComparison(courses));
+    }
+    @Test void legacyReconciliationKeepsARealOverlappingArrangementVisible() {
+        course(classA, "合成微处理器", "14:00", "15:35");
+        course(classA, "另一本课", "15:50", "17:25");
+        var courses = List.of(period("合成微处理器", 5, 8, List.of(1)));
+        save(2, courses);
+        var week = unified.week(2, "STUDENT", monday, null);
+        assertEquals(3, week.entries().size());
+        assertEquals(3, week.summary().conflicts());
+        assertEquals(week.entries(), unified.page(2, "STUDENT", monday, null, 0, 50).week().entries());
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 2, 0, 1, 2), academicComparison(courses));
+    }
+    @Test void legacyComparisonKeepsPrimaryAndSelectedMicroProgramCoverageForOneIdentity() throws Exception {
+        enableIndependentRosters();
+        course(classA, "合成主专业课程", "14:00", "15:35");
+        course(classA, "合成主专业课程", "15:50", "17:25");
+        String student = db.queryForObject("SELECT id FROM teaching_students WHERE user_id=2", String.class);
+        var micro = new TeachingService.CourseInput(UUID.randomUUID().toString(), classB, 4L, "合成微专业课程",
+                "合成学期", monday, 3, "10:20", "11:55", List.of(1), "合成教室");
+        teaching.createRosterCourse(1, new TeachingService.RosterCourseInput(micro, "合成微专业选课组", List.of(student)));
+        course(classB, "合成无关课程", "08:30", "10:05");
+
+        var courses = List.of(period("合成主专业课程", 5, 8, List.of(1)), period("合成微专业课程", 3, 4, List.of(1)));
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(2, 2, 2, 0, 0), academicComparison(courses));
+        String microLesson = db.queryForObject("SELECT id FROM teaching_lessons WHERE course_id=?", String.class, micro.id());
+        db.update("UPDATE teaching_attendance_scopes SET withdrawn=TRUE WHERE lesson_id=? AND student_id=?", microLesson, student);
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(2, 1, 1, 1, 0), academicComparison(courses));
+    }
+    @Test void adjacentCoursesFromDifferentTeachingGroupsDoNotCoverOneLongImport() throws Exception {
+        enableIndependentRosters();
+        course(classA, "合成同名课程", "14:00", "15:35");
+        String student = db.queryForObject("SELECT id FROM teaching_students WHERE user_id=2", String.class);
+        var second = new TeachingService.CourseInput(UUID.randomUUID().toString(), classA, 4L, "合成同名课程",
+                "合成学期", monday, 3, "15:50", "17:25", List.of(1), "合成教室");
+        teaching.createRosterCourse(1, new TeachingService.RosterCourseInput(second, "另一个微专业选课组", List.of(student)));
+
+        var courses = List.of(period("合成同名课程", 5, 8, List.of(1)));
+        save(2, courses);
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 2, 0, 1, 2), academicComparison(courses));
+        assertEquals(3, unified.week(2, "STUDENT", monday, null).summary().conflicts());
+    }
+    @Test void adjacentCoursesWithTeachersOfTheSameNameStaySeparate() {
+        course(classA, "合成同名课程", "14:00", "15:35");
+        db.update("UPDATE users SET nickname='合成账号4' WHERE id=5");
+        teaching.createCourse(1, new TeachingService.CourseInput(UUID.randomUUID().toString(), classA, 5L,
+                "合成同名课程", "合成学期", monday, 3, "15:50", "17:25", List.of(1), "合成教室"));
+
+        var courses = List.of(period("合成同名课程", 5, 8, List.of(1)));
+        save(2, courses);
+        assertEquals(new SchoolAcademicAttendanceBridge.Comparison(1, 2, 0, 1, 2), academicComparison(courses));
+        assertEquals(3, unified.week(2, "STUDENT", monday, null).summary().conflicts());
+    }
+    private void enableIndependentRosters() throws Exception {
+        for (String sql : Files.readString(Path.of("../deploy/migrations/2026-10-15-teaching-rosters.sql")).split(";"))
+            if (!sql.isBlank()) db.execute(sql);
+        teaching = new TeachingService(db, new ObjectMapper(), true, clock, null, 100, 1000, 0, true);
+        unified = new UnifiedTimetableService(db, personal, teaching, 1, clock);
+    }
+    private SchoolAcademicAttendanceBridge.Comparison academicComparison(List<CourseScheduleService.Course> courses) {
+        var bridge = new SchoolAcademicAttendanceBridge(db, personal, teaching, true);
+        var input = new CourseScheduleService.Input(0, "合成学期", monday, 7, courses);
+        var profile = new SchoolAcademicSyncService.Profile("合成学生甲", "demo-2", "合成学院甲", "合成班A");
+        var link = bridge.reconcile(2, input, profile, 1, monday, monday.plusDays(6), () -> true);
+        assertEquals("LINKED", link.state());
+        return link.comparison();
+    }
     @Test void classFilterIsAppliedInBackendNotInClientAndDoesNotRevealForeignClass() {
         course(classA,"课程A","08:30","10:05"); course(classB,"课程B","14:00","15:35"); course(classC,"课程C","16:40","17:25");
         assertEquals(1,unified.week(6,"SECRETARY",monday,classB).entries().size()); fail(404,()->unified.week(6,"SECRETARY",monday,classC)); fail(403,()->unified.week(8,"SECRETARY",monday,classA));
@@ -157,7 +319,7 @@ class UnifiedTimetableServiceTest {
         assertEquals(0,answer.count());assertTrue(answer.display().notices().stream().anyMatch(n->n.contains("1项")&&n.contains("取消或待核对")));
     }
     @Test void backendCountsDistinctAbsentPeopleSeparatelyFromAbsenceInstances() {
-        course(classA,"合成课A","08:30","09:15"); course(classA,"合成课B","09:20","10:05");
+        course(classA,"合成课A","12:00","13:35"); course(classA,"合成课B","12:20","13:55");
         for(var lesson:teaching.lessons(4,"TEACHER",wednesday,wednesday)) {
             var e=teaching.detail(4,"TEACHER",lesson.id()).entries().get(0);
             teaching.mark(4,lesson.id(),new TeachingService.RollCall(0,List.of(new TeachingService.Mark(e.studentId(),"ABSENT")),"",false));
@@ -256,8 +418,12 @@ class UnifiedTimetableServiceTest {
     @Test void unknownDifferentPeriodRangesDoNotCollapseAndTodayDueAttendanceIsComputedByBackend() {
         save(2,List.of(period("未知课程",13,14,List.of(1)),period("未知课程",15,16,List.of(1)))); assertEquals(2,unified.week(2,"STUDENT",monday,null).entries().size());
         course(classA,"上午未完成点名","08:30","10:05"); course(classB,"下午下一节","14:00","15:35");
-        var teacher=unified.week(4,null,monday,null); assertEquals("上午未完成点名",teacher.attention().name()); assertEquals("下午下一节",teacher.next().name());
-        assertTrue(teacher.attention().canMark()); assertFalse(teacher.next().canMark());
+        for (var teacher : List.of(unified.week(4,null,monday,null), unified.page(4,"TEACHER",monday,null,0,50).week())) {
+            assertNull(teacher.attention(),"已下课的未点名课程不能作为可补点入口");
+            assertEquals("下午下一节",teacher.next().name());
+            assertFalse(teacher.entries().stream().filter(e->e.name().equals("上午未完成点名")).findFirst().orElseThrow().canMark());
+            assertFalse(teacher.next().canMark());
+        }
     }
     @Test void legitimateConcurrentCollegeClassesCannotHideEachOtherInGrid() {
         course(classA,"同时间班A","14:00","15:35"); course(classB,"同时间班B","14:00","15:35");

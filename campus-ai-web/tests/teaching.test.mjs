@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
-import { ATTENDANCE_STATUSES, attendanceSummary, createTeachingResource, validatedDetail, isMyDayQuestion } from '../src/utils/teaching.js'
+import { ATTENDANCE_STATUSES, ROLL_CALL_FILTERS, attendanceSummary, createTeachingResource, validatedDetail, isMyDayQuestion, matchesRollCallStatus } from '../src/utils/teaching.js'
 import { parseRosterRows, parseRosterFile } from '../src/utils/rosterImport.js'
 import { zipSync, strToU8 } from 'fflate'
 const options = { timeout: 3000 }
@@ -28,6 +28,18 @@ test('only a personal short today/tomorrow query takes the private path', option
 test('detail validation rejects duplicate targets wrong lesson unknown status and excess rows', options, () => {
   assert.equal(validatedDetail(detail(1), id(1)).entries.length, 1)
   for (const value of [{ ...detail(1), entries: [detail(1).entries[0], detail(1).entries[0]] }, { ...detail(2) }, { ...detail(1), entries: [{ ...detail(1).entries[0], status: '__proto__' }] }]) assert.throws(() => validatedDetail(value, id(1)))
+})
+test('teacher roster attendance groups are disjoint and only a current on-time mark can show self check-in', options, () => {
+  assert.deepEqual(Object.keys(ATTENDANCE_STATUSES).filter(status => matchesRollCallStatus(status, 'PRESENT')),
+    ['ON_TIME', 'LATE', 'EARLY_LEAVE'])
+  for (const status of Object.keys(ATTENDANCE_STATUSES)) {
+    assert.equal(Object.keys(ROLL_CALL_FILTERS).filter(filter => filter !== 'ALL' && matchesRollCallStatus(status, filter)).length, 1)
+  }
+  const checkedIn = detail(1)
+  Object.assign(checkedIn.entries[0], { status: 'ON_TIME', currentCheckIn: true })
+  assert.equal(validatedDetail(checkedIn, id(1)).entries[0].currentCheckIn, true)
+  checkedIn.entries[0].status = 'ABSENT'
+  assert.throws(() => validatedDetail(checkedIn, id(1)), /签到来源响应异常/)
 })
 test('late account and late target responses cannot reappear under another scope', options, async () => {
   const a = deferred(), b = deferred()
@@ -83,7 +95,7 @@ test('teaching UI compiles with role-bound actions drafts native controls and re
   }
   const chat = fs.readFileSync(new URL('../src/views/ChatView.vue', import.meta.url), 'utf8')
   assert.match(chat, /readPrivateScheduleQuery\(privateQuery, run.signal, queryOwnTimetable\)/); assert.match(chat, /!message.localSchedule/)
-  const branch = chat.slice(chat.indexOf('// Personal schedule answers'), chat.indexOf('sending.value = true\n  answerNotice', chat.indexOf('// Personal schedule answers')))
+  const branch = chat.slice(chat.indexOf('// Personal schedule answers'), chat.indexOf("const run = handoff?.run || startAnswer(content, 'public')"))
   assert.doesNotMatch(branch, /ensureConversation\(|sendMessageStream\(/)
   assert.equal(Object.keys(ATTENDANCE_STATUSES).length, 6)
   assert.equal(ATTENDANCE_STATUSES.EARLY_LEAVE,'早退')

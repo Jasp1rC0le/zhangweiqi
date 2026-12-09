@@ -1,0 +1,22 @@
+[Unit]
+Description=Campthink health and backup alert
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/campus-ai/smtp.env
+EnvironmentFile=/etc/campus-ai/operations-alert.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/campus-ai/operations-alert.py
+StateDirectory=campthink-operations-alert
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=45

@@ -14,6 +14,15 @@ test('each known calendar view is a requested intent while empty explicit class 
   for(const view of['STUDENT','TEACHER','COUNSELOR','SECRETARY'])assert.equal(calendarBackPreset(calendarBackQuery(sample({view,classId:'',page:0}))).view,view)
   assert.equal(calendarBackPreset(calendarBackQuery(sample({classId:''}))).classId,'')
 })
+test('a round trip through course details preserves the selected display mode', () => {
+  for (const showWeek of [true, false]) {
+    const query = calendarBackQuery(sample({ view: 'COUNSELOR', showWeek }))
+    assert.equal(query.backDisplay, showWeek ? 'week' : 'day')
+    assert.deepEqual(calendarBackDestination(query).to.query, query)
+    assert.equal(calendarBackPreset(query).showWeek, showWeek)
+  }
+  assert.ok(calendarBackPreset({ ...calendarBackQuery(sample()), backDisplay: ['week', 'day'] }).error)
+})
 test('partial targets malformed IDs dates pages or roles fail closed without all-class or bare return',()=>{
   const original=calendarBackQuery(sample())
   for(const extra of[{back:undefined},{backDate:'2026-02-30'},{backClass:undefined},{backClass:'forged'},{backView:'ADMIN'},{backView:['TEACHER']},{backDate:['2026-10-13']},{backPage:'-1'},{backPage:'01'},{backPage:'10001'},{backPage:['2']},{backPage:'2.5'},{back:'2'}]){const result=calendarBackDestination({...original,...extra});assert.ok(result.error);assert.equal(result.to,undefined)}
@@ -29,12 +38,12 @@ test('the original personal queryView contract is not widened to leadership role
 })
 test('return data uses existing protected reads and never grants from URL-selected names or classes',()=>{
   const source=readFileSync(new URL('../src/components/UnifiedWeekCalendar.vue',import.meta.url),'utf8')
-  assert.match(source,/const own=calendarSchedulePreset\(route.query\),back=calendarBackPreset\(route.query\)/);assert.match(source,/if\(own&&back\)return\{error:/);assert.match(source,/classId.value=preset.classId;coursePage.value=preset.page/);assert.match(source,/scopes.load\(view.value/);assert.match(source,/resource.load\(requestedMonday, view.value, requestedClass, coursePage.value\)/);assert.match(source,/\.\.\.returnContext.value/)
+  assert.match(source,/const own=calendarSchedulePreset\(route.query\),back=calendarBackPreset\(route.query\)/);assert.match(source,/if\(own&&back\)return\{error:/);assert.match(source,/classId\.value\s*=\s*preset\.classId/);assert.match(source,/scopes.load\(view.value/);assert.match(source,/resource.load\(requestedMonday, view.value, requestedClass, coursePage.value, showWeek.value \? '' : selectedDay.value, locateDay\)/);assert.match(source,/\.\.\.returnContext.value/)
 })
 test('off-page class and invalid course-page recovery remain explicit and retain other query conditions',()=>{
   const source=readFileSync(new URL('../src/components/UnifiedWeekCalendar.vue',import.meta.url),'utf8')
   assert.match(source,/<option v-if="outsideClassOption" :value="classId">指定班级/);assert.match(source,/第一页/)
-  const reset=source.slice(source.indexOf('function firstCoursePage'),source.indexOf('function stepWeek'));assert.match(reset,/coursePage.value = 0; load\(\)/);assert.doesNotMatch(reset,/classId.value\s*=|view.value\s*=|monday.value\s*=/)
+  const reset=source.slice(source.indexOf('function firstCoursePage'),source.indexOf('async function navigateToDay'));assert.match(reset,/coursePage.value = 0; load\(\)/);assert.doesNotMatch(reset,/classId.value\s*=|view.value\s*=|monday.value\s*=/)
 })
 test('class/page404 is an unavailable exact target, not unsupported API or silent legacy fallback',async()=>{
   for(const[classId,page,unsupported]of[['',0,true],['10000000-0000-4000-8000-000000000010',0,false],['',2,false]]){const state={},resource=createUnifiedTimetable({owner:()=> 'owner',state,read:async()=>{throw{response:{status:404,data:{message:'合成精确目标不存在'}}}}});await resource.load('2026-10-12','TEACHER',classId,page);assert.equal(state.unsupported,unsupported);assert.equal(state.week,null);if(!unsupported)assert.equal(state.error,'合成精确目标不存在');resource.reset()}

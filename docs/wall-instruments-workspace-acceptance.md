@@ -27,7 +27,7 @@
 - 最终修正后npm run build、目标JS/Vue文件ESLint、前后端测试及git diff --check通过。
 - design/workspace-check.mjs使用独立Chrome测试开发内存适配器，不访问真实论坛数据库或AI；检验侧栏DOM持久、发帖/回复审核状态、仪器切换草稿、仪器存项目、辅导结果存项目、各页导航、手机布局和减少动态效果。
 - 桌面1440×1000、手机390×844，共18个截图场景；自动检查无页面横向溢出、无未捕获浏览器错误。独立复核提出的后台导航布局、跨页滚动归顶、仪器保存就地报错三项均已修正并复核通过；这一结论不代表全站无缺陷。详见[设计交接](workspace-design-handoff.md)。
-- 最终截图与results.json位于本地临时目录：`[local evidence retained privately]`。这是隔离演示证据，不是生产运行证据。
+- 最终截图与results.json位于本地临时目录：`/var/folders/wq/9g3k68xx7_b2mfd3tzfx5d8m0000gn/T/campthink-workspace-yQGIUj`。这是隔离演示证据，不是生产运行证据。
 
 ## 部署与未验证
 

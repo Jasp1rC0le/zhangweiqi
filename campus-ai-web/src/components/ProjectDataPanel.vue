@@ -53,8 +53,8 @@ function example() {
       <summary>实验数据：相对误差复算（可选）</summary>
       <p class="data-help">|实测值 − 参考值| ÷ |参考值| × 100%。参考值为0时不计算；先统一单位，再确认列含义。</p>
       <div class="data-config-grid">
-        <label>实测值列<select id="data-measured-column" :value="sheet.measuredColumn" @change="update('measuredColumn', Number($event.target.value))"><option :value="-1">不选择</option><option v-for="(header, i) in parsed.headers" :key="i" :value="i">{{ i + 1 }} · {{ header || '空表头' }}</option></select></label>
-        <label>参考值列<select :value="sheet.referenceColumn" @change="update('referenceColumn', Number($event.target.value))"><option :value="-1">不选择</option><option v-for="(header, i) in parsed.headers" :key="i" :value="i">{{ i + 1 }} · {{ header || '空表头' }}</option></select></label>
+        <label>实测值列<SelectField id="data-measured-column" :value="sheet.measuredColumn" @change="update('measuredColumn', Number($event.target.value))"><option :value="-1">不选择</option><option v-for="(header, i) in parsed.headers" :key="i" :value="i">{{ i + 1 }} · {{ header || '空表头' }}</option></SelectField></label>
+        <label>参考值列<SelectField :value="sheet.referenceColumn" @change="update('referenceColumn', Number($event.target.value))"><option :value="-1">不选择</option><option v-for="(header, i) in parsed.headers" :key="i" :value="i">{{ i + 1 }} · {{ header || '空表头' }}</option></SelectField></label>
         <label>两列共同单位<input :value="sheet.unit" maxlength="40" placeholder="例如 V、mm、无量纲" @input="update('unit', $event.target.value)" /></label>
         <label>你设定的误差阈值（%）<input :value="sheet.tolerancePercent" type="number" min="0" max="1000" step="any" @input="update('tolerancePercent', $event.target.value === '' ? '' : Number($event.target.value))" /></label>
       </div>

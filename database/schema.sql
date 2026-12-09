@@ -50,11 +50,29 @@ CREATE TABLE IF NOT EXISTS ai_messages (
     role VARCHAR(20) NOT NULL COMMENT 'user、assistant或system',
     content LONGTEXT NOT NULL COMMENT '消息正文',
     token_count INT NULL COMMENT 'Token数量',
+    web_sources_json MEDIUMTEXT NULL COMMENT '网页来源标题、链接与发布日期的快照',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_message_conversation_created (conversation_id, created_at),
     CONSTRAINT fk_message_conversation FOREIGN KEY (conversation_id)
         REFERENCES ai_conversations (id) ON DELETE CASCADE
 ) COMMENT='AI消息表';
+
+CREATE TABLE IF NOT EXISTS ai_chat_request_receipts (
+    conversation_id BIGINT NOT NULL,
+    request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    user_message_id BIGINT NULL,
+    assistant_message_id BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (conversation_id, request_id),
+    CONSTRAINT fk_chat_receipt_conversation FOREIGN KEY (conversation_id)
+        REFERENCES ai_conversations (id) ON DELETE CASCADE,
+    CONSTRAINT chk_chat_receipt_state CHECK (
+        (state = 'COMPLETED' AND user_message_id IS NOT NULL AND assistant_message_id IS NOT NULL)
+        OR (state IN ('PROCESSING', 'FAILED') AND user_message_id IS NULL AND assistant_message_id IS NULL)
+    )
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS knowledge_documents (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '资料ID',
@@ -66,6 +84,9 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
     published_at DATETIME NULL COMMENT '发布时间',
     effective_at DATETIME NULL COMMENT '生效时间',
     expires_at DATETIME NULL COMMENT '失效时间',
+    reviewed_at DATETIME NULL COMMENT '本站实际核读时间，非官方生效时间',
+    review_after DATETIME NULL COMMENT '本站计划复核时间，非官方截止时间',
+    review_note VARCHAR(1000) NULL COMMENT '本站核读依据',
     status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED' COMMENT '资料状态',
     content_hash CHAR(64) NOT NULL COMMENT '正文SHA-256',
     raw_content LONGTEXT NULL COMMENT '导入时的完整原文',
@@ -160,3 +181,20 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     CONSTRAINT fk_contact_school FOREIGN KEY (school_id)
         REFERENCES schools (id) ON DELETE SET NULL
 ) COMMENT='站内联系与反馈消息表';
+
+CREATE TABLE IF NOT EXISTS knowledge_maintenance_events (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    operation_id VARCHAR(100) NOT NULL,
+    school_id BIGINT NOT NULL,
+    operator_kind VARCHAR(30) NOT NULL,
+    operator_ref VARCHAR(120) NOT NULL,
+    authorization_ref VARCHAR(500) NOT NULL,
+    manifest_sha256 CHAR(64) NOT NULL,
+    before_state MEDIUMTEXT NOT NULL,
+    after_state MEDIUMTEXT NOT NULL,
+    receipt_details MEDIUMTEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_knowledge_maintenance_operation (operation_id),
+    CONSTRAINT fk_knowledge_maintenance_school FOREIGN KEY (school_id) REFERENCES schools (id),
+    CONSTRAINT chk_knowledge_maintenance_operator CHECK (operator_kind = 'SSH_OPERATOR')
+) COMMENT='显式运维知识元数据纠正，独立于真人管理员审计';

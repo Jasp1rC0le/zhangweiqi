@@ -1,18 +1,28 @@
 package com.campusai.security;
 
+import com.campusai.exception.UnauthorizedException;
 import com.campusai.mapper.UserMapper;
 import com.campusai.user.entity.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.ResultSet;
 import java.util.List;
 
 import java.util.Base64;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -65,6 +75,45 @@ class AuthSessionServiceTest {
     void malformedAccessTokenCannotRevokeAnotherSession() {
         service.revokeAccessToken("Bearer invalid");
         verifyNoInteractions(jdbc);
+    }
+
+    @Test void writeAuthorizationAndLogoutAreOrderedByTheSessionRow() throws Exception {
+        var dataSource = new DriverManagerDataSource("jdbc:h2:mem:session-order-" + UUID.randomUUID()
+                + ";MODE=MySQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=2000", "sa", "");
+        var db = new JdbcTemplate(dataSource);
+        db.execute("CREATE TABLE users (id BIGINT PRIMARY KEY, status INT, role VARCHAR(16))");
+        db.execute("CREATE TABLE auth_sessions (id CHAR(36) PRIMARY KEY, user_id BIGINT, refresh_hash CHAR(64), expires_at TIMESTAMP, revoked_at TIMESTAMP)");
+        db.update("INSERT INTO users VALUES (7,1,'STUDENT'), (8,1,'STUDENT')");
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        var auth = new AuthSessionService(db, users, jwt, 30);
+        User user = activeUser();
+        var issued = tx.execute(status -> auth.issue(user));
+        String id = jwt.parseToken(issued.accessToken()).get("sid", String.class);
+        assertThat(auth.active(id, 7L, "STUDENT")).isTrue();
+        assertThat(auth.active(id, 7L, "ADMIN")).isFalse();
+        assertThatThrownBy(() -> tx.executeWithoutResult(status -> auth.requireActiveForWrite(id, 8)))
+                .isInstanceOf(UnauthorizedException.class);
+
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var revoked = tx.execute(status -> {
+                auth.requireActiveForWrite(id, 7);
+                var started = new CountDownLatch(1);
+                var logout = executor.submit(() -> {
+                    started.countDown();
+                    auth.revoke(issued.refreshToken());
+                });
+                assertThat(assertDoesNotThrow(() -> started.await(1, TimeUnit.SECONDS))).isTrue();
+                assertThatThrownBy(() -> logout.get(50, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+                return logout;
+            });
+            revoked.get(2, TimeUnit.SECONDS);
+            assertThatThrownBy(() -> tx.executeWithoutResult(status -> auth.requireActiveForWrite(id, 7)))
+                    .isInstanceOf(UnauthorizedException.class);
+            assertThat(auth.active(id, 7L, "STUDENT")).isFalse();
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test

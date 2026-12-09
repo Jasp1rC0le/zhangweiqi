@@ -1,14 +1,27 @@
 // A tiny independent bootstrap guard. Never render exception text, URLs or tokens.
 (() => {
-  function failed(event) {
+  if (/^\/(?:class-check-in|night-roll-call|teaching|zhongde-attendance(?:\/night-roll-call)?)\/?$/.test(window.location?.pathname)) {
+    document.documentElement.setAttribute('data-attendance-startup', '')
+  }
+  function showRecovery(message) {
     const root = document.getElementById('campthink-startup')
     if (!root) return
-    if (event.type === 'error' && event.target !== window && event.target?.tagName !== 'SCRIPT') return
     root.querySelector('[data-startup-title]').textContent = '页面暂时没有载入'
-    root.querySelector('[data-startup-message]').textContent = '页面文件未能正常加载。请检查网络后刷新浏览器，或返回首页重试。'
+    root.querySelector('[data-startup-message]').textContent = message
+    root.setAttribute('data-state', 'error')
+    root.setAttribute('aria-labelledby', 'startup-title')
     root.setAttribute('role', 'alert')
   }
+  function failed(event) {
+    if (event.type === 'error' && event.target !== window && event.target?.tagName !== 'SCRIPT') return
+    window.clearTimeout(timeout)
+    showRecovery('页面文件未能正常加载。请检查网络后刷新浏览器，或返回首页重试。')
+  }
+  const timeout = window.setTimeout(() => {
+    showRecovery('加载时间较长，请检查网络后刷新浏览器。')
+  }, 12000)
   function mounted() {
+    window.clearTimeout(timeout)
     window.removeEventListener('error', failed, true)
     window.removeEventListener('unhandledrejection', failed)
   }

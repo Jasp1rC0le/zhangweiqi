@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,6 +25,7 @@ import java.util.function.Consumer;
  * into the conversation service and keeps API keys on the server only.
  */
 public final class OpenAiCompatibleClient implements AiModelClient {
+    private static final int BALANCE_ERROR_LIMIT = 8192;
 
     private final RestClient restClient;
     private final String provider;
@@ -96,6 +98,11 @@ public final class OpenAiCompatibleClient implements AiModelClient {
                     usage == null ? null : usage.totalTokens()
             );
         } catch (RestClientException exception) {
+            if (exception instanceof RestClientResponseException response
+                    && checksBalanceCode(response.getStatusCode().value())
+                    && isBalanceError(response.getResponseBodyAsByteArray())) {
+                throw new BalanceDenied();
+            }
             throw new AiModelException(
                     providerName() + "服务调用失败，请检查API地址、模型名和Key",
                     exception
@@ -129,6 +136,10 @@ public final class OpenAiCompatibleClient implements AiModelClient {
                     .body(request)
                     .exchange((clientRequest, clientResponse) -> {
                         if (clientResponse.getStatusCode().isError()) {
+                            if (checksBalanceCode(clientResponse.getStatusCode().value())
+                                    && isBalanceError(clientResponse.getBody().readNBytes(BALANCE_ERROR_LIMIT + 1))) {
+                                throw new BalanceDenied();
+                            }
                             throw new AiModelException(
                                     providerName() + "流式服务返回异常："
                                             + clientResponse.getStatusCode().value()
@@ -141,6 +152,28 @@ public final class OpenAiCompatibleClient implements AiModelClient {
                     providerName() + "流式服务调用失败，请检查API地址、模型名和Key",
                     exception
             );
+        }
+    }
+
+    private boolean checksBalanceCode(int status) {
+        return "glm".equals(provider) && status == 429;
+    }
+
+    private boolean isBalanceError(byte[] body) {
+        if (body.length > BALANCE_ERROR_LIMIT) {
+            return false;
+        }
+        try {
+            // GLM documents 1113 as insufficient balance; its other 429 codes have different meanings.
+            return "1113".equals(objectMapper.readTree(body).path("error").path("code").asText());
+        } catch (tools.jackson.core.JacksonException malformed) {
+            return false;
+        }
+    }
+
+    static final class BalanceDenied extends AiModelException {
+        BalanceDenied() {
+            super("GLM API 余额不足");
         }
     }
 
@@ -186,6 +219,7 @@ public final class OpenAiCompatibleClient implements AiModelClient {
         StringBuilder content = new StringBuilder();
         String responseModel = null;
         Usage finalUsage = null;
+        boolean completed = false;
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
@@ -204,10 +238,12 @@ public final class OpenAiCompatibleClient implements AiModelClient {
                     continue;
                 }
                 if ("[DONE]".equals(payload)) {
+                    completed = true;
                     break;
                 }
 
                 JsonNode chunk = objectMapper.readTree(payload);
+                completed |= ChatCompletionStream.finishesAnswer(chunk);
                 if (chunk.hasNonNull("model")) {
                     responseModel = chunk.get("model").asText();
                 }
@@ -237,13 +273,14 @@ public final class OpenAiCompatibleClient implements AiModelClient {
                     onDelta.accept(delta);
                 }
             }
-        } catch (IOException exception) {
+        } catch (IOException | tools.jackson.core.JacksonException exception) {
             throw new AiModelException(
                     "读取" + providerName() + "流式回答失败",
                     exception
             );
         }
 
+        if (!completed) throw ChatCompletionStream.interrupted();
         if (content.isEmpty()) {
             throw new AiModelException(
                     providerName() + "没有返回有效回答"

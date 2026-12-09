@@ -13,4 +13,5 @@ public class AiMessage {
     private String content;
     private Integer tokenCount;
     private LocalDateTime createdAt;
+    private String webSourcesJson;
 }

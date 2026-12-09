@@ -242,3 +242,20 @@ test('server errors do not disclose raw response data and HTTP errors are not co
   await assert.rejects(readChatStream(response),error=>error.response.status===503)
   assert.equal(cancelled,true)
 })
+
+test('private typed completion still delivers live deltas before the done frame arrives', async () => {
+  const fixture=responseFor(event('delta',{content:'先到的段落'}),false),seen=[]
+  const done={version:1,clarification:'合成结果',interpreter:{provider:'deepseek',model:'synthetic'}}
+  let finished=false
+  const pending=readChatStream(fixture.response,{onDelta:x=>seen.push(x)},{validateCompletion:p=>p.version===1&&p.interpreter?.provider==='deepseek'}).then(value=>{finished=true;return value})
+  for(let i=0;i<20&&!seen.length;i++)await Promise.resolve()
+  assert.deepEqual(seen,['先到的段落']);assert.equal(finished,false)
+  fixture.source.enqueue(encoder.encode(event('done',done)));assert.deepEqual(await pending,done)
+})
+
+test('attendance business errors preserve safe correction hints without exposing server faults', async () => {
+  const input = () => responseFor(event('error', {status:400,message:'存在多名匹配学生，请补充学号或班级'})).response
+  await assert.rejects(readChatStream(input(), {}, {useBusinessErrors:true}), /补充学号或班级/)
+  await assert.rejects(readChatStream(input()), error => !error.message.includes('匹配学生'))
+  await assert.rejects(readChatStream(responseFor(event('error',{status:500,message:'database credentials private'})).response,{}, {useBusinessErrors:true}), error => !error.message.includes('credentials'))
+})

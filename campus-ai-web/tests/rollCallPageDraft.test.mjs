@@ -36,17 +36,49 @@ test('a filled 50-person draft needs the separate real save and cannot finalize 
   await s.resource.select(id,'TEACHER',1);assert.ok(s.state.detail.entries.every(e=>e.status==='UNKNOWN'))
   s.f.setActor(2);await assert.rejects(s.f.adapter({url:`/api/teaching/lessons/${id}/attendance/page`,method:'put',params:{page:1,size:50,search:''},data:{...p,revision:1}}),e=>[403,404].includes(e.response.status))
 })
-test('the real handler waits for confirmation and cancels on owner cutover or unknown receipt without a save call',opts,async()=>{
+test('the real bulk handler now persists the visible untouched candidates in one action',opts,async()=>{
   const s=await setup(),source=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8'),fn=source.slice(source.indexOf('async function fillPageOnTime()'),source.indexOf('\nasync function undoPageFill',source.indexOf('async function fillPageOnTime()')))
-  let principal='teacher',confirmResolve;const context={busy:{value:false},state:s.state,canMark:{value:true},reason:{value:''},marks:s.marks,pageFillScope:()=>principal,planOnTimePage,applyOnTimePage,teachingDate:()=> '合成日期',teachingClock:()=> '14:00',confirm:()=>new Promise(r=>confirmResolve=r),pageFillUndo:{value:null},savedNotice:{value:''}},handler=runInNewContext('('+fn+')',context)
-  const pending=handler();assert.ok(s.state.detail.entries.every(e=>s.marks[e.studentId]==='UNKNOWN'));principal='other';confirmResolve(true);await pending;assert.equal(context.pageFillUndo.value,null);assert.ok(s.state.detail.entries.every(e=>s.marks[e.studentId]==='UNKNOWN'))
-  s.state.writeBlocked=true;await handler();assert.equal(context.pageFillUndo.value,null)
-  assert.doesNotMatch(fn,/saveMarks|saveRollCall|resource\.save|post\(|put\(/)
+  const held = s.state.detail.entries[0]
+  held.deviceReviewPending = true
+  const calls=[],context={busy:{value:false},markBlocked:{value:false},state:s.state,visibleRoster:{value:s.state.detail.entries.slice(0,40)},canMark:{value:true},marks:s.marks,onTimePageCandidates,pageFillScope:()=> 'teacher:page0',pageFillUndo:{value:null},instant:{chooseMany:(rows, options)=>{calls.push(rows);assert.equal(options.preserveDeviceReviews, true);return true}}},handler=runInNewContext('('+fn+')',context)
+  await handler();assert.equal(calls.length,1);assert.equal(calls[0].length,39);assert.ok(calls[0].every(row=>row.status==='ON_TIME'));assert.equal(context.pageFillUndo.value.studentIds.length,39)
+  assert.equal(s.marks[held.studentId], 'UNKNOWN')
+  assert.equal(context.pageFillUndo.value.revision,s.state.detail.lesson.revision+1)
+  assert.equal(context.pageFillUndo.value.confirmed,false)
+  context.markBlocked.value=true;await handler();assert.equal(calls.length,1)
 })
-test('existing point-name component compiles with scoped human confirmation, separate undo and save, no new timer',opts,()=>{
-  const source=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8'),{descriptor,errors}=parse(source);assert.deepEqual(errors,[]);compileScript(descriptor,{id:'draft-fill'});assert.deepEqual(compileTemplate({source:descriptor.template.content,id:'draft-fill',filename:'TeachingView.vue'}).errors,[])
-  assert.match(source,/已核实，填草稿/);assert.match(source,/返回继续核对/);assert.match(source,/pageFillUndo.value=detachManualPageMark/);assert.match(source,/@click="markStudent\(entry.studentId,choice.value\)"/);assert.match(source,/:disabled="busy \|\| state.writeBlocked"/);assert.match(source,/pageFillUndo.value=null/)
-  assert.match(source,/className:'ct-teaching-change-confirm'/);assert.match(source,/pageSaveAction.value\?\.focus\(\{preventScroll:true\}\)/)
-  assert.match(source,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(source,/page-fill-actions > .teaching-button\{width:100%;min-width:0;min-height:48px/)
-  assert.equal((source.match(/createForegroundPoll\(\{/g)||[]).length,1)
+test('undo submits the original saved revision once and leaves the visible roster intact until confirmed',opts,async()=>{
+  const {state}=await setup()
+  const entry=state.detail.entries[0]
+  entry.status='ON_TIME'
+  const fill={scope:'teacher:page0',studentIds:[entry.studentId],revision:14,confirmed:true}
+  const source=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8')
+  const start=source.indexOf('async function undoPageFill(event)')
+  const fn=source.slice(start,source.indexOf('\nconst title =',start))
+  const requests=[]
+  const context={state,pageFillScope:()=>fill.scope,pageFillUndo:{value:fill},
+    undoPageFillBlocked:{value:true},savedNotice:{value:''},
+    resource:{saveMarks:async(id,payload)=>{
+      requests.push({id,payload});state.writeBlocked=true;return false
+    }},
+  }
+  const undo=runInNewContext('('+fn+')',context)
+  const pointerEvent={currentTarget:{matches:()=>false}}
+  await undo(pointerEvent)
+  assert.equal(requests.length,0)
+  context.undoPageFillBlocked.value=false
+  await undo(pointerEvent)
+  assert.equal(requests.length,1)
+  assert.equal(requests[0].id,state.detail.lesson.id)
+  assert.equal(requests[0].payload.revision,fill.revision)
+  assert.equal(requests[0].payload.marks[0].status,'UNKNOWN')
+  assert.equal(requests[0].payload.reason,'教师撤销本页批量登记')
+  assert.equal(entry.status,'ON_TIME')
+  assert.equal(context.pageFillUndo.value,null)
+  assert.match(state.error,/重新核对名单/)
+})
+test('the point-name template compiles with five direct choices, draft staging, explicit save and undo',opts,()=>{
+  const source=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8'),{descriptor,errors}=parse(source);assert.deepEqual(errors,[]);compileScript(descriptor,{id:'instant-call'});assert.deepEqual(compileTemplate({source:descriptor.template.content,id:'instant-call',filename:'TeachingView.vue'}).errors,[])
+  assert.match(source,/async function saveDraftMarks\(/);assert.match(source,/function revertStudentDraft\(/);assert.match(source,/v-for="choice in instantOptions"/);assert.match(descriptor.template.content,/保存修改/);assert.match(descriptor.template.content,/放弃修改/);assert.match(source,/instantState.blocked/)
+  assert.equal((source.match(/createForegroundPoll\(\{/g)||[]).length,2) // day data polling plus a local-only deadline clock
 })

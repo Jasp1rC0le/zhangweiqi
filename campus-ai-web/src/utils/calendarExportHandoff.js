@@ -14,8 +14,8 @@ export function calendarExportIntent(value, owner) {
 export function calendarExportScopeKey(value) {
   return JSON.stringify(['source','view','from','to','classId'].map(key => value?.[key] ?? ''))
 }
-export function checkedCalendarExportContext({ owner, week, loading, stale, error, scopeLoading, scopeError, noticeBusy, confirmed, view, monday, classId }) {
-  if (!confirmed || !week || loading || stale || error || scopeLoading || scopeError || noticeBusy || week.view !== view || week.monday !== monday) return null
+export function checkedCalendarExportContext({ owner, week, loading, stale, error, scopeLoading, scopeError, confirmed, view, monday, classId }) {
+  if (!confirmed || !week || loading || stale || error || scopeLoading || scopeError || week.view !== view || week.monday !== monday) return null
   try {
     const value = { owner, view, from: week.monday, to: week.sunday, classId }
     calendarExportIntent(value, owner)

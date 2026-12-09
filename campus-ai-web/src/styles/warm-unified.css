@@ -1,0 +1,83 @@
+/* Shared warm daylight. Status and course colours remain semantic; surfaces do not depend on role. */
+:root {
+  --warm-paper:#f5efdf;--warm-face:#fffdf7;--warm-recess:#eee5d2;--warm-line:#dcd1bc;
+  --warm-ink:#36342d;--warm-muted:#70695c;--warm-accent:#89602d;--warm-selected:#eddbb3;
+  --warm-shadow:inset 0 1px 0 #fff,0 1px 2px #5e49200a,0 8px 20px -13px #5e492032;
+  --warm-floating:inset 0 1px 0 #fff,0 3px 6px -2px #5e492014,0 22px 48px -24px #5e492045;
+}
+html:root body #app :is(.workspace.workspace.workspace,.landing.apple-home.depth-home,.auth-fullscreen),
+html:root body :is(.cinema-picker,.el-overlay,.el-message-box) {
+  --control-ink:var(--warm-ink);--control-muted:var(--warm-muted);--control-line:#99896f;--control-accent:var(--warm-accent);
+  --control-face:var(--warm-face);--control-glass:#fffdf9f5;--control-selected:var(--warm-selected);
+  --shadow-surface:var(--warm-shadow);--shadow-raised:var(--warm-shadow);--shadow-floating:var(--warm-floating);
+  --motion-raised:var(--warm-shadow);--selection-surface:var(--warm-face);--selection-ink:var(--warm-accent);
+  --night-bg:var(--warm-paper);--night-panel:var(--warm-face);--night-raised:var(--warm-face);--night-ink:var(--warm-ink);--night-muted:var(--warm-muted);--night-line:var(--warm-line);--night-accent:var(--warm-accent);
+  --an-bg:var(--warm-face);--an-ink:var(--warm-ink);--an-muted:var(--warm-muted);--an-line:var(--warm-line);--an-accent:var(--warm-accent);--an-display:var(--warm-face);--an-display-ink:var(--warm-ink);--an-display-muted:var(--warm-muted);
+}
+html:root body #app .workspace.workspace.workspace { background:var(--warm-recess);color:var(--warm-ink); }
+html:root body #app .workspace.workspace.workspace :is(.sidebar,.primary-navigation,.workspace-header,.mobile-work-header) { background:#eee5d5;color:var(--warm-ink);border-color:var(--warm-line);--assistant-accent:var(--warm-accent);--assistant-ink:var(--warm-ink);--assistant-muted:var(--warm-muted);--assistant-soft:var(--warm-selected); }
+html:root body #app .workspace.workspace.workspace :is(.workspace-pane,.workspace-page,.workspace-content) { background:var(--warm-paper);border-color:var(--warm-line); }
+html:root body #app .workspace.workspace.workspace .sidebar { border-radius:24px; }
+html:root body #app .workspace.workspace.workspace .workspace-pane { border-radius:24px;box-shadow:inset 0 1px 0 #ffffffa6,0 12px 36px -28px #5e492030; }
+html:root body #app .workspace.workspace.workspace :is(.avatar,.profile-avatar,.user-avatar) { background:linear-gradient(145deg,#f5e7c9,#e7cf9e);color:#674b24;box-shadow:inset 0 1px 0 #fffcf4,0 4px 9px -6px #6a4c294a; }
+html:root body #app .workspace.workspace.workspace .profile-menu { background:var(--warm-face);color:var(--warm-ink);box-shadow:var(--warm-floating); }
+html:root body #app .workspace.workspace.workspace .profile-menu :is(strong,.profile-entry,.logout-entry) { color:var(--warm-ink); }
+html:root body #app .workspace.workspace.workspace .profile-menu :is(small,p) { color:var(--warm-muted); }
+html:root body #app .workspace.workspace.workspace [data-depth-group] { --selection-surface:var(--warm-face);--selection-ink:var(--warm-accent); }
+html:root body #app .workspace.workspace.workspace :is(.role-navigation,.analytics-tabs,.record-kind,.teacher-periods,.admin-nav) { background:var(--warm-recess);border-color:var(--warm-line); }
+html:root body #app .workspace.workspace.workspace :is(.primary-navigation,.visual-days) [aria-current],html:root body #app .workspace.workspace.workspace .primary-navigation .active { color:var(--warm-accent); }
+html:root body #app .workspace.workspace.workspace .primary-navigation .nav-icon { background:#f8edd7;color:var(--warm-accent); }
+html:root body #app .workspace.workspace.workspace :is(.calendar-import-primary,.work-button.primary,.teaching-button.primary,.nickname-form>button) { background:linear-gradient(160deg,#a0783f,#805522);color:#fffdf6;border-color:#8a612b;box-shadow:inset 0 1px 0 #ffffff70,0 1px 2px #62441f20,0 8px 14px -8px #62441f6b; }
+html:root body #app .workspace.workspace.workspace .admin-workbench { --night-bg:var(--warm-paper);--night-panel:var(--warm-face);--night-raised:#fbf5e8;--night-ink:var(--warm-ink);--night-muted:var(--warm-muted);--night-line:var(--warm-line);--night-accent:var(--warm-accent);color:var(--warm-ink);color-scheme:light; }
+html:root body #app .workspace.workspace.workspace :is(.workbench-status,.course-source-banner,.pilot-source-banner,.coverage-banner,.cockpit-registration) { background:linear-gradient(125deg,#fffaf0,#f0dfbb);color:var(--warm-ink);border-color:var(--warm-line);box-shadow:var(--warm-shadow); }
+html:root body #app .workspace.workspace.workspace .cockpit-registration :is(strong,b,span,small,dt,dd,h3) { color:var(--warm-ink); }
+html:root body #app .workspace.workspace.workspace .teaching-analytics { --an-bg:var(--warm-face);--an-ink:var(--warm-ink);--an-muted:var(--warm-muted);--an-line:var(--warm-line);--an-accent:var(--warm-accent);--an-display:var(--warm-face);--an-display-ink:var(--warm-ink);--an-display-muted:var(--warm-muted);--an-color-scheme:light; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview { background:linear-gradient(115deg,#fffdf8 0%,#faf0d7 65%,#efdeb5);color:var(--warm-ink);border:1px solid #dfd0ae;box-shadow:var(--warm-shadow);border-radius:20px; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-heading h2,
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .leadership-metrics strong,
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend :is(h3,.trend-empty) { color:var(--warm-ink); }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .metric-absence strong { color:#963d43; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-heading>span,
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .leadership-metrics :is(small,article>span),
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend :is(header>span,.trend-values,.trend-empty span) { color:var(--warm-muted); }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article,
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend { border-color:#d8c8a7; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend svg text { fill:var(--warm-muted); }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend .trend-grid { stroke:#a08d6c70; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend .trend-line { stroke:#9a7038; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-trend .trend-point { fill:#9a7038;stroke:#fffdf7; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .metric-track { background:#dfd0b5; }
+html:root body #app .workspace.workspace.workspace .teaching-analytics .studio-overview .metric-track i { background:linear-gradient(90deg,#aa8244,#6d8961); }
+html:root body #app .workspace.workspace.workspace .teaching-page .roll-call>header { background:linear-gradient(120deg,#fbf3e0,#ebd8ae);color:var(--warm-ink);border-color:#e1d0ae;box-shadow:inset 0 1px 0 #fff; }
+html:root body #app .workspace.workspace.workspace .teaching-page .roll-call>header h2 { color:var(--warm-ink); }
+html:root body #app .workspace.workspace.workspace .teaching-page .roll-call>header :is(p,.roll-call-class) { color:var(--warm-muted); }
+html:root body #app .workspace.workspace.workspace .teaching-page .roll-call>header .teaching-button { color:var(--warm-accent);background:#fffaf0;border-color:var(--warm-line); }
+html:root body #app .workspace.workspace.workspace .visual-timetable { --schedule-surface:var(--warm-face);--schedule-rule:#dfd7c8;--schedule-ink:var(--warm-ink);--schedule-muted:var(--warm-muted);--schedule-selected:#efdfbd;--schedule-on-selected:#684719;border-color:var(--warm-line);border-radius:20px;box-shadow:var(--warm-shadow); }
+html:root body #app .workspace.workspace.workspace .visual-timetable .visual-days button.chosen { background:linear-gradient(145deg,#f8ecd1,#e9d4a5);color:#684719;box-shadow:inset 0 1px 0 #fff9ed,0 5px 10px -7px #71532650; }
+html:root body #app .workspace.workspace.workspace .visual-timetable .visual-days button.chosen b { color:#684719; }
+html:root body #app .workspace.workspace.workspace .workbench-stage[aria-busy='true'] { opacity:1; }
+html:root body #app .landing.apple-home.depth-home :is(.hero-wrap,.closing,.site-footer) { background:radial-gradient(ellipse at 75% 20%,#fcf6e7,transparent 65%),var(--warm-paper);color:var(--warm-ink); }
+html:root body #app .landing.apple-home.depth-home .hero-wrap :is(h1,.brand,.nav-links,.hero-subtitle,.hero-eyebrow,.orb-caption,.visual-label) { color:var(--warm-ink); }
+html:root body #app .landing.apple-home.depth-home .hero-wrap h1 span { color:#9b7037; }
+html:root body #app .landing.apple-home.depth-home :is(.closing h2 i,.life-content h2 i,.explore-cue) { color:var(--warm-accent); }
+html:root body #app .landing.apple-home.depth-home .page-index { mix-blend-mode:normal;background:#fffaf0ed;border:1px solid var(--warm-line);box-shadow:var(--warm-shadow); }
+html:root body #app .landing.apple-home.depth-home .page-index button::after { background:#84735a;opacity:1; }
+html:root body #app .landing.apple-home.depth-home .page-index button.active::after { background:var(--warm-accent); }
+html:root body #app .landing.apple-home.depth-home :is(.nav-action,.hero-cta,.closing>button) { color:#4a371c;background:linear-gradient(150deg,#f1d9a6,#dfbc79); }
+html:root body #app .landing.apple-home.depth-home :is(.hero-scroll,.site-footer a,.site-footer p,.closing p) { color:var(--warm-muted); }
+html:root body #app .landing.apple-home.depth-home .depth-scene::before { background:radial-gradient(ellipse,#e4cf9c50,transparent 70%); }
+html:root body #app .landing.apple-home.depth-home .depth-contact-shadow { background:#7a5c2320; }
+html:root body #app .landing.apple-home.depth-home .depth-vignette { background:linear-gradient(135deg,#fffefb,#f6eddd);color:var(--warm-ink);box-shadow:var(--warm-floating); }
+@media(max-width:760px) {
+ html:root body #app .workspace.workspace.workspace .workspace-pane { border-radius:0; }
+ html:root body #app .workspace.workspace.workspace:not(.persistent-workspace) .sidebar { border-radius:0 22px 22px 0; }
+}
+@media(forced-colors:active) {
+ html:root body #app .workspace.workspace.workspace :is(.studio-overview,.roll-call>header,.avatar) { background:Canvas;color:CanvasText;border-color:CanvasText; }
+}
+
+/* Approved leave is an existing decision, not another roll-call action. */
+html:root body #app .workspace.workspace.workspace :is(.roll-call-list,.member-list)>li.is-approved-leave { background:#e9e6df;border-radius:14px;padding-inline:16px;color:#62615a; }
+html:root body #app .workspace.workspace.workspace .is-approved-leave :is(strong,small,span) { color:#62615a; }
+html:root body #app .workspace.workspace.workspace .is-approved-leave :is(.quick-mark,.mark-actions button) { background:#dfddd5!important;color:#66645e!important;border-color:transparent!important;box-shadow:none!important;opacity:1;cursor:not-allowed;transform:none; }
+html:root body #app .workspace.workspace.workspace .is-approved-leave button[aria-pressed='true'] { background:#cfcdc4!important;color:#4c4b46!important; }

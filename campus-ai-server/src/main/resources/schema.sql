@@ -53,6 +53,16 @@ CREATE TABLE IF NOT EXISTS account_emails (
     CONSTRAINT fk_account_email_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) COMMENT='已验证的找回邮箱';
 
+CREATE TABLE IF NOT EXISTS account_username_changes (
+    user_id BIGINT PRIMARY KEY,
+    last_changed_at DATETIME NULL,
+    pending_username VARCHAR(50) NULL,
+    pending_email VARCHAR(254) NULL,
+    code_hash BINARY(32) NULL,
+    expires_at DATETIME NULL,
+    CONSTRAINT fk_account_username_changes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) COMMENT='用户名变更周期及一次性邮箱验证码';
+
 CREATE TABLE IF NOT EXISTS account_action_tokens (
     token_hash CHAR(64) PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -65,6 +75,17 @@ CREATE TABLE IF NOT EXISTS account_action_tokens (
     INDEX idx_account_action_expiry (expires_at),
     CONSTRAINT fk_account_action_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) COMMENT='邮箱验证及重置密码一次性令牌，仅存摘要';
+
+CREATE TABLE IF NOT EXISTS password_reset_dispatch (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    payload VARBINARY(2048) NOT NULL,
+    fingerprint BINARY(32) NOT NULL,
+    available_at DATETIME(3) NOT NULL,
+    expires_at DATETIME(3) NOT NULL,
+    INDEX idx_password_reset_dispatch_due (available_at, id),
+    INDEX idx_password_reset_dispatch_expiry (expires_at),
+    INDEX idx_password_reset_dispatch_fingerprint (fingerprint)
+) COMMENT='短期加密密码重置投递队列';
 
 CREATE TABLE IF NOT EXISTS user_privacy_consents (
     user_id BIGINT PRIMARY KEY,
@@ -120,11 +141,29 @@ CREATE TABLE IF NOT EXISTS ai_messages (
     role VARCHAR(20) NOT NULL COMMENT 'user、assistant或system',
     content LONGTEXT NOT NULL COMMENT '消息正文',
     token_count INT NULL COMMENT 'Token数量',
+    web_sources_json MEDIUMTEXT NULL COMMENT '网页来源标题、链接与发布日期的快照',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_message_conversation_created (conversation_id, created_at),
     CONSTRAINT fk_message_conversation FOREIGN KEY (conversation_id)
         REFERENCES ai_conversations (id) ON DELETE CASCADE
 ) COMMENT='AI消息表';
+
+CREATE TABLE IF NOT EXISTS ai_chat_request_receipts (
+    conversation_id BIGINT NOT NULL,
+    request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    user_message_id BIGINT NULL,
+    assistant_message_id BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (conversation_id, request_id),
+    CONSTRAINT fk_chat_receipt_conversation FOREIGN KEY (conversation_id)
+        REFERENCES ai_conversations (id) ON DELETE CASCADE,
+    CONSTRAINT chk_chat_receipt_state CHECK (
+        (state = 'COMPLETED' AND user_message_id IS NOT NULL AND assistant_message_id IS NOT NULL)
+        OR (state IN ('PROCESSING', 'FAILED') AND user_message_id IS NULL AND assistant_message_id IS NULL)
+    )
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS ai_model_usage (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '用量记录ID',
@@ -172,6 +211,9 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
     published_at DATETIME NULL COMMENT '发布时间',
     effective_at DATETIME NULL COMMENT '生效时间',
     expires_at DATETIME NULL COMMENT '失效时间',
+    reviewed_at DATETIME NULL COMMENT '本站实际核读时间，非官方生效时间',
+    review_after DATETIME NULL COMMENT '本站计划复核时间，非官方截止时间',
+    review_note VARCHAR(1000) NULL COMMENT '本站核读依据',
     status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED' COMMENT '资料状态',
     content_hash CHAR(64) NOT NULL COMMENT '正文SHA-256',
     raw_content LONGTEXT NULL COMMENT '导入时的完整原文',
@@ -380,11 +422,29 @@ CREATE TABLE IF NOT EXISTS knowledge_document_events (
     old_status VARCHAR(20) NULL,
     new_status VARCHAR(20) NOT NULL,
     note VARCHAR(500) NULL,
+    review_details TEXT NULL COMMENT '日期及复核元数据更正前后快照',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_document_event (document_id, created_at),
     CONSTRAINT fk_document_event_document FOREIGN KEY (document_id) REFERENCES knowledge_documents (id),
     CONSTRAINT fk_document_event_actor FOREIGN KEY (actor_id) REFERENCES users (id)
 ) COMMENT='校园资料上下架审计记录';
+
+CREATE TABLE IF NOT EXISTS knowledge_maintenance_events (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    operation_id VARCHAR(100) NOT NULL,
+    school_id BIGINT NOT NULL,
+    operator_kind VARCHAR(30) NOT NULL,
+    operator_ref VARCHAR(120) NOT NULL,
+    authorization_ref VARCHAR(500) NOT NULL,
+    manifest_sha256 CHAR(64) NOT NULL,
+    before_state MEDIUMTEXT NOT NULL,
+    after_state MEDIUMTEXT NOT NULL,
+    receipt_details MEDIUMTEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_knowledge_maintenance_operation (operation_id),
+    CONSTRAINT fk_knowledge_maintenance_school FOREIGN KEY (school_id) REFERENCES schools (id),
+    CONSTRAINT chk_knowledge_maintenance_operator CHECK (operator_kind = 'SSH_OPERATOR')
+) COMMENT='显式运维知识元数据纠正，独立于真人管理员审计';
 
 CREATE TABLE IF NOT EXISTS knowledge_chunk_embeddings (
     chunk_id BIGINT PRIMARY KEY,
@@ -580,6 +640,12 @@ CREATE TABLE IF NOT EXISTS private_material_files (
     UNIQUE KEY uk_private_file_request(owner_id,request_id),
     INDEX idx_private_file_owner(owner_id,school_id,created_at),
     CONSTRAINT fk_private_file_user FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS private_material_deletions (
+    id CHAR(36) PRIMARY KEY,
+    next_attempt_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_private_material_deletions_due(next_attempt_at,id)
 );
 
 CREATE TABLE IF NOT EXISTS student_projects (

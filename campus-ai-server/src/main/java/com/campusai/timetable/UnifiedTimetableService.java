@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -92,18 +91,19 @@ public class UnifiedTimetableService {
         if(Set.of("COUNSELOR","SECRETARY").contains(scope.view()) || ownTeaching) {
             var lessons=teaching.lessonPage(user,scope.view(),monday,monday.plusDays(6),classId,page,size);
             boolean useBell=context.school()==bellSchool;List<Entry> entries=new ArrayList<>();
+            Instant asOf = clock.instant();
             for(var l:lessons.items()) {
                 var start=l.startsAt().atZone(TeachingService.ZONE);var end=l.endsAt().atZone(TeachingService.ZONE);
                 String a=start.toLocalTime().toString(),b=end.toLocalTime().toString();var slot=useBell?CampusBellSchedule.exact(a,b):null;
                 entries.add(new Entry(l.id(),l.id(),start.toLocalDate(),start.getDayOfWeek().getValue(),l.course(),l.room(),l.teacher(),l.className(),a,b,
                         slot==null?null:slot.startPeriod(),slot==null?null:slot.endPeriod(),a+"—"+b,List.of("TEACHING"),List.of(l.id()),l.cancelled(),lessons.conflictIds().contains(l.id()),
-                        "TEACHER".equals(scope.view()) && !l.cancelled() && !clock.instant().isBefore(l.startsAt().minusSeconds(300)),"STUDENT".equals(scope.view())?ownStatus(l.counts()):null,l.counts()));
+                        "TEACHER".equals(scope.view()) && TeachingService.isRollCallOpen(l, asOf),"STUDENT".equals(scope.view())?ownStatus(l.counts()):null,l.counts()));
             }
             boolean completeOwn=ownTeaching && lessons.totalPages()<=1;
             LocalDate today=LocalDate.now(clock.withZone(TeachingService.ZONE));
             Entry next=completeOwn?entries.stream().filter(e->!e.cancelled && e.endTime!=null && e.date.atTime(LocalTime.parse(e.endTime)).atZone(TeachingService.ZONE).toInstant().isAfter(clock.instant())).findFirst().orElse(null):null;
             var pending=completeOwn && "TEACHER".equals(scope.view())?entries.stream().filter(e->e.canMark && e.date.equals(today) && e.counts.unknown()>0).toList():List.<Entry>of();
-            Entry attention=pending.stream().filter(e->e.date.atTime(LocalTime.parse(e.endTime)).atZone(TeachingService.ZONE).toInstant().isAfter(clock.instant())).findFirst().orElse(pending.isEmpty()?null:pending.get(0));
+            Entry attention=pending.isEmpty()?null:pending.get(0);
             String label=attention!=null?"今天待完成点名":next==null?"":!next.date.atTime(LocalTime.parse(next.startTime)).atZone(TeachingService.ZONE).toInstant().isAfter(clock.instant())?"正在上课":"下一节安排";
             Week week=new Week(1,monday,monday.plusDays(6),LocalDate.now(clock.withZone(TeachingService.ZONE)),clock.instant(),scope.view(),scope.views(),scope.classes(),
                     useBell?CampusBellSchedule.SLOTS:List.of(),useBell?CampusBellSchedule.SOURCE:"本校作息尚未配置",scope.teachingEnabled(),List.copyOf(entries),
@@ -147,7 +147,7 @@ public class UnifiedTimetableService {
                 Integer a=c.startPeriod()!=null?c.startPeriod():exact==null?null:exact.startPeriod();
                 Integer b=c.endPeriod()!=null?c.endPeriod():exact==null?null:exact.endPeriod();
                 String label=start==null?"第"+a+(Objects.equals(a,b)?"":"—"+b)+"节（钟点待配置）":start+"—"+end;
-                String id=UUID.nameUUIDFromBytes((user+":"+snapshot.revision()+":"+date+":"+c).getBytes(StandardCharsets.UTF_8)).toString();
+                String id=PersonalCourseOrigin.id(user,snapshot.revision(),date,c);
                 boolean pending=review && (start==null?!date.isBefore(today):date.atTime(LocalTime.parse(start)).atZone(TeachingService.ZONE).toInstant().isAfter(clock.instant()));
                 entries.add(new Entry(id,null,date,c.weekday(),c.name(),c.room(),c.teacher(),"",start,end,a,b,label,List.of("PERSONAL"),List.of(id),pending,false,false,null,null));
             }
@@ -159,10 +159,17 @@ public class UnifiedTimetableService {
             if(old==null) uniquePersonal.put(personalKey,e);
             else { List<String> origins=new ArrayList<>(old.originIds); origins.addAll(e.originIds); uniquePersonal.put(personalKey,new Entry(old.id,null,old.date,old.weekday,old.name,old.room,old.teacher,old.className,old.startTime,old.endTime,old.startPeriod,old.endPeriod,old.timeLabel,old.sources,origins,old.cancelled,false,false,null,null)); merged++; }
         }
-        entries=new ArrayList<>(uniquePersonal.values());
+        entries = new ArrayList<>(uniquePersonal.values());
+        if (hasTeaching && useBell && !entries.isEmpty()) {
+            var expansion = PersonalRollCallSplit.expand(entries, teaching.rollCallWindows(user,view,monday,classId),
+                    db, teaching.ownLessonRelation(user,view,monday,sunday,classId), true);
+            entries = expansion.entries();
+            merged += expansion.duplicates();
+        }
         Map<String,List<String>> lessonClasses=new HashMap<>();
         Map<String,Integer> matchCounts=new HashMap<>();
         for(var l:lessons) matchCounts.merge(key(l),1,Integer::sum);
+        Instant asOf = clock.instant();
         for(var l:lessons) {
             // Class names are unique within a college, not across all authorized colleges.
             lessonClasses.put(l.id(),List.of(l.college(),l.className()));
@@ -179,7 +186,7 @@ public class UnifiedTimetableService {
             String attendance="STUDENT".equals(view)?ownStatus(l.counts()):null;
             entries.add(new Entry(l.id(),l.id(),date,date.getDayOfWeek().getValue(),l.course(),l.room(),l.teacher(),l.className(),start,end,
                     span==null?null:span.startPeriod(),span==null?null:span.endPeriod(),start+"—"+end,origins,List.copyOf(originIds),l.cancelled(),false,
-                    "TEACHER".equals(view) && !l.cancelled() && !clock.instant().isBefore(l.startsAt().minusSeconds(300)),attendance,l.counts()));
+                    "TEACHER".equals(view) && TeachingService.isRollCallOpen(l, asOf),attendance,l.counts()));
             if(l.cancelled() && same>=0) warnings.add("教学取消的课程已标记；原个人导入没有修改，需重新核对。");
         }
         Set<Integer> conflicts=new HashSet<>();
@@ -243,19 +250,19 @@ public class UnifiedTimetableService {
         String view=perspective.equals("AUTO")?(access.views().contains("STUDENT")?"STUDENT":access.views().contains("TEACHER")?"TEACHER":"STUDENT"):perspective;
         // Personal imports do not prove assignment. Explicit "I teach" does not read their contents at all.
         List<Entry> entries=perspective.equals("TEACHER")?readTeachingEntries(user,from,to):readOwnEntries(user,view,from,to);
-        var hint=perspective.equals("TEACHER")?ScheduleQueryEngine.SourceHint.NONE:sourceHint(user,entries);
+        var hint=perspective.equals("TEACHER")?ScheduleQueryEngine.SourceHint.NONE:sourceHint(user,entries,access.views().contains(view));
         return ScheduleQueryEngine.answer(query,entries,clock.instant(),new ScheduleQueryEngine.QueryScope(1,perspective,view),hint);
     }
     /** Called only after the authorized own read. Existence only: no image bytes,
      * image coverage inference, other owners, archived course titles or mutations. */
-    private ScheduleQueryEngine.SourceHint sourceHint(long user,List<Entry> entries) {
+    private ScheduleQueryEngine.SourceHint sourceHint(long user,List<Entry> entries,boolean teachingLinked) {
         if(entries.stream().anyMatch(e->e.sources().contains("PERSONAL")))return ScheduleQueryEngine.SourceHint.NONE;
         boolean saved=Boolean.TRUE.equals(db.queryForObject("SELECT COUNT(*)>0 FROM student_course_schedules WHERE user_id=?",Boolean.class,user));
         if(!saved && personal.historyAvailable())
             saved=Boolean.TRUE.equals(db.queryForObject("SELECT COUNT(*)>0 FROM personal_schedule_terms WHERE owner_id=?",Boolean.class,user));
         if(saved)return ScheduleQueryEngine.SourceHint.SAVED_RECORD_WITHOUT_MATCH;
         boolean image=Boolean.TRUE.equals(db.queryForObject("SELECT COUNT(*)>0 FROM student_timetables WHERE user_id=?",Boolean.class,user));
-        return image?ScheduleQueryEngine.SourceHint.IMAGE_ONLY:ScheduleQueryEngine.SourceHint.NONE;
+        return image?ScheduleQueryEngine.SourceHint.IMAGE_ONLY:teachingLinked?ScheduleQueryEngine.SourceHint.NONE:ScheduleQueryEngine.SourceHint.NOT_CONFIGURED;
     }
     private List<Entry> readTeachingEntries(long user,LocalDate from,LocalDate to) {
         var context=scopeContext(user,"TEACHER",true);
@@ -319,6 +326,6 @@ public class UnifiedTimetableService {
         var start=l.startsAt().atZone(TeachingService.ZONE); var end=l.endsAt().atZone(TeachingService.ZONE);
         return key(l.course(),start.toLocalDate(),start.toLocalTime().toString(),end.toLocalTime().toString(),l.room());
     }
-    private static String key(String name,LocalDate date,String start,String end,String room) { return name.trim()+"\u0000"+date+"\u0000"+start+"\u0000"+end+"\u0000"+room.trim(); }
+    private static String key(String name,LocalDate date,String start,String end,String room) { return TimetableMatchKey.name(name)+"\u0000"+date+"\u0000"+start+"\u0000"+end+"\u0000"+TimetableMatchKey.room(room); }
     private static ResponseStatusException error(int code,String message) { return new ResponseStatusException(HttpStatus.valueOf(code),message); }
 }

@@ -37,7 +37,10 @@
     <select id="findActiveChunksByIds" resultType="com.campusai.knowledge.model.KnowledgeSearchResult">
         select chunk.id as chunk_id, document.id as document_id, document.title,
                document.category, document.source_department, document.source_url,
-               document.published_at, chunk.content
+               document.published_at,
+               document.effective_at, document.expires_at,
+               document.reviewed_at, document.review_after, document.review_note,
+               document.status as document_status, chunk.content
         from knowledge_chunks chunk
         inner join knowledge_documents document on document.id = chunk.document_id
         where <include refid="activeDocument"/>

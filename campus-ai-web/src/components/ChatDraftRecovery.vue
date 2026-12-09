@@ -1,4 +1,5 @@
 <script setup>
+import MotionSwitch from './MotionSwitch.vue'
 import { ref, watch } from 'vue'
 
 const props = defineProps({
@@ -19,18 +20,18 @@ const labels = {standard:'问答', kimi:'论文', glm:'代码'}
     <div v-if="pending.length" class="draft-recovery-pending">
       <p>有 {{ pending.length }} 份未发送草稿，恢复后不会自动发送</p>
       <div class="draft-recovery-actions">
-        <select v-model="selected" aria-label="选择要恢复的草稿" :disabled="busy">
+        <SelectField v-model="selected" aria-label="选择要恢复的草稿" :disabled="busy">
           <option v-for="(entry, index) in pending" :key="`${entry.model}:${entry.conversationId}`" :value="index">
             {{ labels[entry.model] }} · {{ entry.conversationId ? `原对话 #${entry.conversationId}` : '新对话' }} · {{ entry.text.length }} 字符
           </option>
-        </select>
+        </SelectField>
         <button type="button" :disabled="busy" @click="$emit('restore', pending[selected])">恢复草稿</button>
         <button type="button" :disabled="busy" @click="$emit('discard')">不恢复并清除</button>
       </div>
     </div>
     <div v-if="settings" class="draft-recovery-settings">
       <label>
-        <input type="checkbox" :checked="state.enabled" :disabled="busy || Boolean(pending.length)"
+        <MotionSwitch :checked="state.enabled" :disabled="busy || Boolean(pending.length)"
           aria-describedby="draft-recovery-hint" @change="$emit('toggle', $event.target.checked)" />
         暂存草稿 30 分钟
       </label>

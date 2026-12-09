@@ -1,11 +1,22 @@
 import { createAccountLifecycle } from './accountLifecycle.js'
 
 export function passwordIssue(password, confirm) {
-  if (typeof password !== 'string' || !password.trim() || password.length < 6 || password.length > 72) return '密码须为6至72个字符'
+  if (typeof password !== 'string' || !password.trim() || Array.from(password).length < 8) return '新密码至少需要 8 个字符'
   if (new TextEncoder().encode(password).length > 72) return '密码过长，请缩短后重试'
   if (confirm !== undefined && password !== confirm) return '两次输入的密码不一致'
   return ''
 }
+
+function passwordChangeIssue(current, password, confirm) {
+  if (!current.trim()) return { field: 'currentPassword', message: '请输入当前密码' }
+  const issue = passwordIssue(password)
+  if (issue) return { field: 'password', message: issue }
+  if (password === current) return { field: 'password', message: '新密码不能与当前密码相同' }
+  if (!confirm) return { field: 'confirm', message: '请再输入一次新密码' }
+  const mismatch = passwordIssue(password, confirm)
+  return mismatch ? { field: 'confirm', message: mismatch } : null
+}
+
 export function nicknameIssue(value) {
   const nickname = typeof value === 'string' ? value.trim() : ''
   return !nickname || nickname.length > 50 || Array.from(nickname).some(character => { const code = character.codePointAt(0); return code < 32 || code >= 127 && code <= 159 }) ? '昵称须为1至50个字符，不能包含换行或控制字符' : ''
@@ -16,9 +27,13 @@ export function createAccountCredentials({ owner, state, blocked, otherDirty, sa
   let disposed = false
   const nicknameDirty = () => state.nickname !== state.savedNickname
   function clearPasswords() { state.currentPassword = ''; state.password = ''; state.confirm = '' }
+  function showPasswordError(message = '', field = '') {
+    state.passwordError = message
+    state.passwordErrorField = field
+  }
   function reset(nickname = '') {
-    life.reset(); clearPasswords()
-    Object.assign(state, { nickname, savedNickname: nickname, nicknameBusy: false, passwordBusy: false, nicknameError: '', nicknameStatus: '', passwordError: '' })
+    life.reset(); clearPasswords(); showPasswordError()
+    Object.assign(state, { nickname, savedNickname: nickname, nicknameBusy: false, passwordBusy: false, nicknameError: '', nicknameStatus: '' })
   }
   function syncNickname(nickname) {
     if (!nicknameDirty()) state.nickname = nickname
@@ -41,12 +56,13 @@ export function createAccountCredentials({ owner, state, blocked, otherDirty, sa
   }
   async function updatePassword() {
     if (disposed || !owner() || blocked() || state.nicknameBusy || state.passwordBusy) return
-    state.passwordError = ''
-    if (otherDirty() || nicknameDirty()) { state.passwordError = '请先保存或清空其他未保存的修改'; return }
-    const issue = passwordIssue(state.password, state.confirm)
-    if (!state.currentPassword) { state.passwordError = '请输入当前密码'; return }
-    if (issue) { state.passwordError = issue; return }
-    if (state.currentPassword === state.password) { state.passwordError = '新密码不能与当前密码相同'; return }
+    showPasswordError()
+    if (otherDirty() || nicknameDirty()) {
+      showPasswordError('请先保存或清空其他未保存的修改')
+      return
+    }
+    const issue = passwordChangeIssue(state.currentPassword, state.password, state.confirm)
+    if (issue) { showPasswordError(issue.message, issue.field); return }
     const ticket = life.capture(), principal = owner()
     state.passwordBusy = true
     try {
@@ -55,10 +71,14 @@ export function createAccountCredentials({ owner, state, blocked, otherDirty, sa
       clearPasswords(); state.passwordBusy = false
       passwordChanged(principal)
     } catch (error) {
-      if (ticket.current() && !disposed) state.passwordError = error.response?.data?.message || '未能确认修改结果，请先用新密码尝试登录'
+      if (ticket.current() && !disposed) {
+        const message = error.response?.data?.message
+        showPasswordError(message || '未能确认修改结果，请先用新密码尝试登录',
+          message === '当前密码不正确' ? 'currentPassword' : '')
+      }
     } finally { if (ticket.current() && !disposed) state.passwordBusy = false }
   }
-  return { save, updatePassword, reset, syncNickname,
+  return { save, updatePassword, reset, syncNickname, clearPasswordError: () => showPasswordError(),
     dirty: () => nicknameDirty() || Boolean(state.currentPassword || state.password || state.confirm),
     dispose() { disposed = true; life.dispose(); clearPasswords(); state.nickname = ''; state.savedNickname = ''; state.nicknameBusy = false; state.passwordBusy = false },
   }

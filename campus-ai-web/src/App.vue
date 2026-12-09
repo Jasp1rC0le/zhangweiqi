@@ -5,7 +5,7 @@ import { userSessionEnded, userSessionGeneration } from '@/api/http'
 import SessionEnded from '@/components/SessionEnded.vue'
 import PageRecovery from '@/components/PageRecovery.vue'
 import { routeLoadFailure, clearRouteFailure, reloadFailedRoute } from '@/utils/routeRecovery'
-import { settleVisualMotion, retireRoutePage, activateRoutePage } from '@/utils/routeMotion'
+import { retireRoutePage, activateRoutePage } from '@/utils/routeMotion'
 
 const router = useRouter()
 const arriving = ref(false)
@@ -22,51 +22,20 @@ async function enterWorkspace(event) {
     return
   }
   arriving.value = true
-  const root = document.documentElement
-  const navigate = async () => {
+  try {
     const result = await router.push(destination)
     if (isNavigationFailure(result)) throw new Error('页面未能打开，请重试')
     await nextTick()
-  }
-  try {
-    // Resolve the route chunk before taking the old snapshot. No form values are copied.
-    await import('@/views/ChatView.vue')
-    await nextTick()
-    root.classList.add('workspace-arriving')
-    performance.clearMarks('campus:arrival-ready')
-    performance.clearMarks('campus:arrival-finished')
-    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const transition = document.startViewTransition(navigate)
-      // A skipped visual transition must not turn a successful login into an error.
-      void transition.ready.then(() => performance.mark('campus:arrival-ready')).catch(() => {})
-      await transition.updateCallbackDone
-      await settleVisualMotion(transition)
-    } else {
-      await navigate()
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        try {
-          await settleVisualMotion(document.querySelector('.workspace')?.animate?.(
-            [{ opacity:0, transform:'translateY(12px)' }, { opacity:1, transform:'translateY(0)' }],
-            { duration:360, easing:'cubic-bezier(.22,1,.36,1)' },
-          ))
-        } catch { /* Optional visual support cannot invalidate the completed route. */ }
-      }
-    }
-    performance.mark('campus:arrival-finished')
     event.detail?.resolve?.()
   } catch (error) {
     event.detail?.reject?.(error)
   } finally {
-    root.classList.remove('workspace-arriving')
     arriving.value = false
   }
 }
 
 onMounted(() => window.addEventListener('campus:navigate', enterWorkspace))
-onBeforeUnmount(() => {
-  window.removeEventListener('campus:navigate', enterWorkspace)
-  document.documentElement.classList.remove('workspace-arriving')
-})
+onBeforeUnmount(() => window.removeEventListener('campus:navigate', enterWorkspace))
 </script>
 
 <template>
@@ -75,7 +44,7 @@ onBeforeUnmount(() => {
     <SessionEnded v-if="userSessionEnded && router.currentRoute.value.meta.requiresAuth" />
     <PageRecovery v-else-if="routeLoadFailure && !routeLoadFailure.retainPage" :kind="routeLoadFailure.kind" @reload="reloadRoute" />
     <RouterView v-else v-slot="{ Component, route }">
-      <Transition name="page" :css="!arriving" @before-enter="activateRoutePage" @before-leave="retireRoutePage" @leave-cancelled="activateRoutePage" appear>
+      <Transition :name="arriving ? 'workspace-arrival' : 'page'" @before-enter="activateRoutePage" @before-leave="retireRoutePage" @leave-cancelled="activateRoutePage">
         <div :key="route.matched[0]?.name || route.name || route.path" class="route-page">
           <component :is="Component" v-if="Component" />
           <PageRecovery v-else kind="loading" />
@@ -123,25 +92,9 @@ body,
     #f5f5f7;
 }
 .route-page { min-height:100svh; }
-/* The sign-in card grows into the workspace; its color panel becomes the sidebar. */
-.workspace-arriving .auth-dialog,
-.workspace-arriving .workspace { view-transition-name: workspace-shell; }
-.workspace-arriving .auth-art,
-.workspace-arriving .workspace .sidebar { view-transition-name: workspace-rail; }
-.workspace-arriving .auth-body { view-transition-name: sign-in-form; }
-::view-transition-group(workspace-shell),
-::view-transition-group(workspace-rail) { animation-duration: 780ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
-::view-transition-old(workspace-shell) { animation: arrival-out 300ms ease both; }
-::view-transition-new(workspace-shell) { animation: arrival-in 600ms 120ms ease both; }
-::view-transition-old(workspace-rail) { animation: arrival-out 550ms ease both; }
-::view-transition-new(workspace-rail) { animation: arrival-in 600ms 100ms ease both; }
-::view-transition-old(sign-in-form) { animation: form-departure 240ms ease both; }
-::view-transition-group(sign-in-form) { z-index: 2; }
-@keyframes arrival-in { from { opacity:0; } to { opacity:1; } }
-@keyframes arrival-out { to { opacity:0; } }
-@keyframes form-departure { to { opacity:0; transform:translateY(-12px); } }
-@media (max-width:760px) {
-  .workspace-arriving .auth-art,.workspace-arriving .auth-body,.workspace-arriving .workspace .sidebar { view-transition-name:none; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-arrival-enter-active { transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.22,1,.36,1); }
+  .workspace-arrival-enter-from { opacity: .8; transform: translateY(4px); }
 }
 
 .page-enter-active {
@@ -199,7 +152,6 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) { animation-duration:0.01ms!important; }
   html {
     scroll-behavior: auto;
   }

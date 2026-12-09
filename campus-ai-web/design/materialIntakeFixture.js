@@ -1,12 +1,7 @@
 /** Isolated DEV memory backend. Uses no real school data or credentials. */
 export function createMaterialIntakeFixture({ principal }) {
   let nextId = 701
-  const canteens = [
-    { id: 1, name: '第一食堂', status: 'PUBLISHED' },
-    { id: 2, name: '第二食堂', status: 'DRAFT' },
-  ]
-  const merchants = [],
-    submissions = [],
+  const submissions = [],
     contacts = [],
     receipts = new Map()
   const copy = (value) => JSON.parse(JSON.stringify(value))
@@ -18,7 +13,6 @@ export function createMaterialIntakeFixture({ principal }) {
       const url = config.url,
         method = (config.method || 'get').toLowerCase()
       if (
-        !url.startsWith('/api/admin/canteens') &&
         !url.startsWith('/api/material-actions') &&
         !url.startsWith('/api/knowledge-submissions') &&
         !url.startsWith('/api/admin/knowledge-submissions') &&
@@ -36,16 +30,12 @@ export function createMaterialIntakeFixture({ principal }) {
       else if (url.startsWith('/api/material-actions/requests/')) {
         const row = receipts.get(`${user.schoolId}:${user.id}:${url.split('/').at(-1)}`)
         if (!row) fail(404, '没有本人的模拟提交回执；刷新会重置模拟数据库')
-        if (row.kind === 'MERCHANT_DRAFT' && user.role !== 'ADMIN') fail(403, '需要管理员权限')
         data = row
       } else if (url.startsWith('/api/material-actions/') && method === 'post') {
         const route = {
           knowledge: ['KNOWLEDGE_SUBMISSION', '/api/knowledge-submissions'],
-          merchant: ['MERCHANT_DRAFT', '/api/admin/canteens/merchants'],
-          'merchant-application': ['MERCHANT_APPLICATION', '/api/contact-messages'],
         }[url.split('/').at(-1)]
         if (!route || !body.requestId) fail(400, '无效模拟提交')
-        if (route[0] === 'MERCHANT_DRAFT' && user.role !== 'ADMIN') fail(403, '需要管理员权限')
         const key = `${user.schoolId}:${user.id}:${body.requestId}`,
           old = receipts.get(key)
         if (old && (old.kind !== route[0] || old.fingerprint !== JSON.stringify(body.payload)))
@@ -57,7 +47,6 @@ export function createMaterialIntakeFixture({ principal }) {
             url: route[1],
             data: {
               ...body.payload,
-              ...(route[0] === 'MERCHANT_APPLICATION' ? { requestId: body.requestId } : {}),
             },
           })
           data = {
@@ -144,51 +133,7 @@ export function createMaterialIntakeFixture({ principal }) {
         if (!row) fail(404, '本校没有这份模拟申请')
         row.receipt.status = 'HANDLED'
         data = row.receipt
-      } else if (url === '/api/admin/canteens' && method === 'get') data = canteens
-      else if (url === '/api/admin/canteens/merchants' && method === 'get')
-        data = merchants
-          .filter((r) => r.school === user.schoolId)
-          .map(({ school: _school, ...row }) => row)
-      else if (url === '/api/admin/canteens/reviews' && method === 'get') data = []
-      else if (url === '/api/admin/canteens' && method === 'post') {
-        if (!body.name?.trim()) fail(400, '模拟食堂名称必填')
-        if (canteens.some((c) => c.name === body.name.trim())) fail(409, '模拟已有同名食堂')
-        data = { id: nextId++, name: body.name.trim(), status: 'DRAFT' }
-        canteens.push(data)
-      } else if (url === '/api/admin/canteens/merchants' && method === 'post') {
-        if (!canteens.some((c) => c.id === body.canteenId) || !body.name?.trim())
-          fail(400, '模拟食堂/商家目标无效')
-        if (
-          merchants.some(
-            (m) =>
-              m.school === user.schoolId &&
-              m.canteenId === body.canteenId &&
-              m.name === body.name.trim(),
-          )
-        )
-          fail(409, '模拟同食堂同名商家已存在')
-        const row = {
-          ...copy(body),
-          name: body.name.trim(),
-          location: body.location?.trim() || null,
-          description: body.description?.trim() || null,
-          status: 'DRAFT',
-          operatingStatus: 'UNKNOWN',
-          id: nextId++,
-          school: user.schoolId,
-        }
-        merchants.push(row)
-        const { school: _school, ...result } = row
-        data = result
-      } else {
-        const match = /^\/api\/admin\/canteens\/merchants\/(\d+)\/status$/.exec(url)
-        const row =
-          match && merchants.find((r) => r.id === Number(match[1]) && r.school === user.schoolId)
-        if (!row || method !== 'put') fail(501, '该模拟入口未接线，不冒充保存成功')
-        row.status = body.published ? 'PUBLISHED' : 'ARCHIVED'
-        const { school: _school, ...result } = row
-        data = result
-      }
+      } else fail(404, '模拟接口不存在')
       return {
         data: copy(data),
         status: method === 'post' ? 201 : 200,

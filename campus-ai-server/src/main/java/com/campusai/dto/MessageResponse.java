@@ -2,6 +2,7 @@ package com.campusai.dto;
 
 import com.campusai.message.entity.AiMessage;
 import com.campusai.message.entity.AiMessageFeedback;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -20,6 +21,9 @@ public class MessageResponse {
     private LocalDateTime createdAt;
 
     private List<KnowledgeSourceResponse> sources;
+    private List<WebSourceResponse> webSources;
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean sourcesOnly;
     private Boolean helpful;
     private String feedbackReason;
 
@@ -41,6 +45,8 @@ public class MessageResponse {
             List<KnowledgeSourceResponse> sources,
             AiMessageFeedback feedback) {
 
+        var snapshot = WebSourceResponse.readReplySnapshot(
+                "assistant".equals(message.getRole()) ? message.getWebSourcesJson() : null);
         return new MessageResponse(
                 message.getId(),
                 message.getConversationId(),
@@ -49,6 +55,8 @@ public class MessageResponse {
                 message.getTokenCount(),
                 message.getCreatedAt(),
                 sources,
+                snapshot.sources(),
+                snapshot.sourcesOnly(),
                 feedback == null ? null : feedback.getHelpful(),
                 feedback == null ? null : feedback.getReason()
         );

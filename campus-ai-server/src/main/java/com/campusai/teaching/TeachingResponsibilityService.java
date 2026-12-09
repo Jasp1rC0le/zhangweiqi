@@ -55,9 +55,10 @@ public class TeachingResponsibilityService {
         if(key==null||key.isBlank()||key.length()>100||key.chars().anyMatch(Character::isISOControl))throw error(400,"请从已核实的班级或学院中选择负责范围");
         List<String> labels;
         if("COUNSELOR".equals(role))labels=db.queryForList("SELECT CONCAT(college,' · ',name) FROM teaching_classes WHERE school_id=? AND id=?",String.class,school,key);
+        else if(TeachingSecretaryScope.isClass(key))labels=db.queryForList("SELECT CONCAT(college,' · ',name) FROM teaching_classes WHERE school_id=? AND id=?",String.class,school,TeachingSecretaryScope.classId(key));
         else labels=db.queryForList("SELECT DISTINCT college FROM teaching_classes WHERE school_id=? AND college=?",String.class,school,key);
         if(labels.isEmpty()){if(existing)return key+"（原范围定义已不存在，可撤销）";throw error(404,"范围不存在或不在本校，未授予权限");}
-        if("SECRETARY".equals(role)&&!labels.get(0).equals(key))throw error(400,"学院名称已变化，请重新选择准确范围");
+        if("SECRETARY".equals(role)&&!TeachingSecretaryScope.isClass(key)&&!labels.get(0).equals(key))throw error(400,"学院名称已变化，请重新选择准确范围");
         return labels.get(0);
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -71,8 +72,10 @@ public class TeachingResponsibilityService {
         if(page<0||page>10000||size<1||size>100)throw error(400,"负责范围每页限1至100条");
         int total=db.queryForObject("SELECT COUNT(*) FROM teaching_grants WHERE school_id=? AND user_id=? AND view_role=?",Integer.class,p.school,user,viewRole);
         int pages=(total+size-1)/size;if(page>0&&page>=pages)throw error(409,"负责范围已变化，请重新读取第一页");
-        String display="COUNSELOR".equals(viewRole)?"COALESCE(CONCAT(b.college,' · ',b.name),CONCAT(g.scope_key,'（原范围定义已不存在，可撤销）'))":"g.scope_key";
-        String joined="COUNSELOR".equals(viewRole)?" LEFT JOIN teaching_classes b ON b.id=g.scope_key AND b.school_id=g.school_id":"";
+        String missing="COALESCE(CONCAT(b.college,' · ',b.name),CONCAT(g.scope_key,'（原范围定义已不存在，可撤销）'))";
+        String display="COUNSELOR".equals(viewRole)?missing:"CASE WHEN g.scope_key LIKE 'CLASS:%' THEN "+missing+" ELSE g.scope_key END";
+        String classKey="COUNSELOR".equals(viewRole)?"g.scope_key":"SUBSTRING(g.scope_key,7)";
+        String joined=" LEFT JOIN teaching_classes b ON b.id="+classKey+" AND b.school_id=g.school_id";
         var items=db.query("SELECT g.scope_key,"+display+" AS scope_label FROM teaching_grants g"+joined+" WHERE g.school_id=? AND g.user_id=? AND g.view_role=? ORDER BY g.scope_key LIMIT ? OFFSET ?",(r,n)->new Item(r.getString(1),r.getString(2),v.revision),p.school,user,viewRole,size,page*size);
         return new Page(user,t.label,viewRole,v.revision,items,page,size,total,pages);
     }

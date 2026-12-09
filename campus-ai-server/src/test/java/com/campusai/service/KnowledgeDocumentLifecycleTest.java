@@ -16,6 +16,27 @@ import static org.mockito.Mockito.*;
 
 class KnowledgeDocumentLifecycleTest {
     @Test
+    void ordinaryPublicationControlsCannotClearAnOfficialWithdrawal() {
+        var documents = mock(KnowledgeDocumentMapper.class);
+        var events = mock(KnowledgeDocumentEventMapper.class);
+        var versions = mock(KnowledgeDocumentVersionMapper.class);
+        var document = new KnowledgeDocument();
+        document.setStatus("SOURCE_WITHDRAWN");
+        when(documents.findByIdAndSchoolId(5L, 1L)).thenReturn(document);
+        var service = new KnowledgeDocumentServiceImpl(documents, mock(KnowledgeChunkMapper.class), events, versions,
+                mock(ApplicationEventPublisher.class));
+
+        for (boolean publish : new boolean[]{true, false})
+            assertThatThrownBy(() -> service.setPublished(1L, 5L, 9L, publish, null))
+                    .hasMessageContaining("通过官网来源核对恢复引用");
+        verify(documents, never()).updateStatus(anyLong(), anyLong(), anyString(), anyString());
+        when(documents.updateStatus(5L, 1L, "SOURCE_WITHDRAWN", "PUBLISHED")).thenReturn(1);
+        when(events.insert(5L, 9L, "SOURCE_WITHDRAWN", "PUBLISHED", "已核对官网恢复的正文")).thenReturn(1);
+        service.restoreReviewedSource(1L, 5L, 9L);
+        verify(events).insert(5L, 9L, "SOURCE_WITHDRAWN", "PUBLISHED", "已核对官网恢复的正文");
+    }
+
+    @Test
     void rejectsEffectivePeriodWithExpiryBeforeStart() {
         KnowledgeDocumentMapper documents = mock(KnowledgeDocumentMapper.class);
         var service = new KnowledgeDocumentServiceImpl(documents,

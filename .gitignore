@@ -57,3 +57,7 @@ tools/research/*.sqlite*
 tools/research/*.pdf
 tools/research/*.docx
 tools/research/__pycache__/
+tools/zhongde/__pycache__/
+output/
+*.bak-*
+academic-targeted.log

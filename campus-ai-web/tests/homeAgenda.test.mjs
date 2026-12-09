@@ -102,5 +102,5 @@ test('home extension compiles with bounded preview, native pressed controls and 
   assert.doesNotMatch(source, /askOwnTimetable|sendMessage|v-html|localStorage|sessionStorage|setInterval/)
   const start = readFileSync(new URL('../src/components/ChatStart.vue', import.meta.url), 'utf8')
   assert.doesNotMatch(start, /HomeAgenda|HomeCourseCue|ProductUpdates|chat-home-notes/, 'minimal chat must not mount secondary home readers or update prose')
-  assert.match(start, /v-if="!compact"/, 'typing leaves only the title, without mounting shortcut content')
+  assert.match(start, /v-if="!compact && showExample"/, 'typing leaves only the title, without mounting shortcut content')
 })

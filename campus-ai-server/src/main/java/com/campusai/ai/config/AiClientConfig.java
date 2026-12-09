@@ -5,6 +5,8 @@ import com.campusai.ai.client.OpenAiCompatibleClient;
 import com.campusai.ai.client.ProviderRoutingAiModelClient;
 import com.campusai.ai.client.ResilientAiModelClient;
 import com.campusai.ai.client.MeteredAiModelClient;
+import com.campusai.ai.client.DeepSeekClient;
+import com.campusai.ai.model.AiModelProfile;
 import com.campusai.ai.usage.AiSpendGuard;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +23,22 @@ import java.time.Duration;
 
 @Configuration
 public class AiClientConfig {
+
+    /** Small, bounded evidence selection call. Uses the existing metered provider, not a new API credential. */
+    @Bean("knowledgeEvidenceModelClient")
+    public AiModelClient knowledgeEvidenceModelClient(
+            @Value("${app.ai.deepseek.base-url}") String baseUrl,
+            @Value("${app.ai.deepseek.api-key:}") String apiKey,
+            AiSpendGuard guard, ObjectMapper objectMapper) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(2));
+        factory.setReadTimeout(Duration.ofSeconds(8));
+        var rest = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE).build();
+        return new MeteredAiModelClient(new DeepSeekClient(rest, 512, objectMapper), guard,
+                "deepseek", AiModelProfile.STANDARD.getApiModel(), 512, apiKey);
+    }
 
     @Bean("deepSeekRestClient")
     public RestClient deepSeekRestClient(

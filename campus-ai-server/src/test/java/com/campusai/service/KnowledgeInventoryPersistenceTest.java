@@ -16,7 +16,7 @@ class KnowledgeInventoryPersistenceTest {
     @BeforeEach void setup() throws Exception {
         var source = new DriverManagerDataSource("jdbc:h2:mem:inventory_"+java.util.UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         jdbc = new JdbcTemplate(source);
-        jdbc.execute("create table knowledge_documents(id bigint primary key,school_id bigint,title varchar(100),category varchar(100),source_department varchar(100),source_url varchar(100),published_at timestamp,effective_at timestamp,expires_at timestamp,status varchar(20),content_hash varchar(64),raw_content clob,created_at timestamp,updated_at timestamp)");
+        jdbc.execute("create table knowledge_documents(id bigint primary key,school_id bigint,title varchar(100),category varchar(100),source_department varchar(100),source_url varchar(100),published_at timestamp,effective_at timestamp,expires_at timestamp,reviewed_at timestamp,review_after timestamp,review_note varchar(1000),status varchar(20),content_hash varchar(64),raw_content clob,created_at timestamp,updated_at timestamp)");
         jdbc.execute("create table knowledge_document_versions(document_id bigint primary key,supersedes_document_id bigint,version_number int)");
         for (int id=1; id<=205; id++) jdbc.update("insert into knowledge_documents(id,school_id,title,status,raw_content) values(?,1,?,'PUBLISHED','full text')",id,"doc"+id);
         jdbc.update("insert into knowledge_documents(id,school_id,title,status) values(500,2,'other school','PUBLISHED')");

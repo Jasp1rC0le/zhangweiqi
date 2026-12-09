@@ -37,6 +37,19 @@ test('chat permits the reviewed map link, without widening relative URL permissi
   }
 })
 
+test('chat permits only the exact reviewed site destinations', () => {
+  for (const url of ['/forgot-password', '/account#password-security', '/account#security',
+    '/class-check-in', '/zhongde-attendance?view=STUDENT&self=1']) {
+    assert.equal(safeMessageUrl(url), url)
+    assert.equal(safeExternalUrl(url), null)
+  }
+  for (const url of ['/account', '/account#sessions', '/account#security-extra', '/account?email=test@example.invalid#security',
+    '/forgot-password?email=test@example.invalid', '/reset-password', '/login', '/class-check-in?lesson=fixture',
+    '/class-check-in#checkin=fixture', '/zhongde-attendance?view=TEACHER', '/zhongde-attendance?view=STUDENT&self=1&lesson=fixture']) {
+    assert.equal(safeMessageUrl(url), null)
+  }
+})
+
 test('official aerial reference retains provenance without replacing schematic coordinates', { timeout: 1000 }, () => {
   const reference = map.officialAerialReference
   assert.equal(reference.sourcePage, 'https://hqjj.tsguas.edu.cn/lxwm.htm')

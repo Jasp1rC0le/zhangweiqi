@@ -17,12 +17,16 @@ public class KnowledgeDocument {
     private LocalDateTime publishedAt;
     private LocalDateTime effectiveAt;
     private LocalDateTime expiresAt;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime reviewAfter;
+    private String reviewNote;
 
     private String status;
     private String contentHash;
     private String rawContent;
     private Integer versionNumber;
     private Boolean hasSuccessor;
+    private Boolean automaticRefreshAllowed;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -31,7 +35,7 @@ public class KnowledgeDocument {
     public String getRevisionTag() {
         try {
             var digest=java.security.MessageDigest.getInstance("SHA-256");
-            for(Object field:new Object[]{id,schoolId,title,category,sourceDepartment,sourceUrl,publishedAt,effectiveAt,expiresAt,status,contentHash,versionNumber,hasSuccessor,updatedAt}) {
+            for(Object field:new Object[]{id,schoolId,title,category,sourceDepartment,sourceUrl,publishedAt,effectiveAt,expiresAt,reviewedAt,reviewAfter,reviewNote,status,contentHash,versionNumber,hasSuccessor,updatedAt}) {
                 byte[] bytes=field==null?new byte[0]:field.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 digest.update(java.nio.ByteBuffer.allocate(4).putInt(field==null?-1:bytes.length).array());digest.update(bytes);
             }

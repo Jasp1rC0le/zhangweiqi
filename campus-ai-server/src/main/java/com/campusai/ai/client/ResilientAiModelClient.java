@@ -3,11 +3,10 @@ package com.campusai.ai.client;
 import com.campusai.ai.model.AiChatMessage;
 import com.campusai.ai.model.AiModelProfile;
 import com.campusai.ai.model.AiModelResult;
+import com.campusai.exception.AiModelBusyException;
 import com.campusai.exception.AiModelException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -39,6 +38,15 @@ public final class ResilientAiModelClient implements AiModelClient {
 
     @Override
     public AiModelResult chat(List<AiChatMessage> messages, AiModelProfile profile) {
+        return chat(messages, profile, true);
+    }
+
+    @Override
+    public AiModelResult chatStructured(List<AiChatMessage> messages, AiModelProfile profile) {
+        return chat(messages, profile, false);
+    }
+
+    private AiModelResult chat(List<AiChatMessage> messages, AiModelProfile profile, boolean includeNotice) {
         acquire();
         try {
             try {
@@ -47,7 +55,7 @@ public final class ResilientAiModelClient implements AiModelClient {
                 if (!canFallback(profile)) throw unavailable(primaryFailure);
                 try {
                     AiModelResult backup = attempt("glm", messages, profile, null);
-                    return withNotice(backup);
+                    return includeNotice ? withNotice(backup) : backup;
                 } catch (AiModelException backupFailure) {
                     throw unavailable(backupFailure);
                 }
@@ -144,8 +152,7 @@ public final class ResilientAiModelClient implements AiModelClient {
 
     private void acquire() {
         if (!capacity.tryAcquire()) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "当前请求较多，请稍后重试");
+            throw new AiModelBusyException();
         }
     }
 

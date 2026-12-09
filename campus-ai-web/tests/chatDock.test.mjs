@@ -24,26 +24,25 @@ test('text, consent-gated voice and send share one surface without hiding the vo
   assert.ok(start > 0)
   for (const text of ['<textarea', '<details', '<HoldToTalk compact-entry', 'aria-label="发送"', 'aria-label="停止接收回答"']) assert.ok(surface.includes(text), text)
   assert.doesNotMatch(surface, /<div v-show=/)
-  assert.match(surface, /@mode="voiceMode=\$event" @keyboard="focusKeyboard"/)
+  assert.match(surface, /@mode="changeVoiceMode" @keyboard="focusKeyboard"/)
   assert.match(read('src/components/HoldToTalk.vue'), /disabled \|\| !consent/)
 })
 
 test('plus menu retains uploads, private originals, all mode and draft boundaries', () => {
   const menu = view.slice(view.indexOf('<details v-show="!voiceMode'), view.indexOf('</details>', view.indexOf('<details v-show="!voiceMode')))
   for (const text of ['上传资料', '我的原件', 'chatAttachment.open()', 'chatAttachment.openLibrary()', 'Boolean(activeChatAction)', '<ChatDraftRecovery', 'chooseWorkspace(workspace)', 'closeChatTools()']) assert.ok(menu.includes(text), text)
-  assert.ok(view.includes('aria-label="附件、模式和草稿设置"'))
+  assert.ok(view.includes('aria-label="聊天工具"'))
   assert.equal((view.match(/id="chat-upload-hint"/g) || []).length, 1)
 })
 
-test('task shortcuts remain semantic, touch-sized and draft-only', () => {
-  const start = read('src/components/ChatStart.vue')
-  assert.match(start, /aria-label="开始校园任务"/)
-  assert.match(start, /route: '\/timetable'/)
-  assert.match(start, /v-for="item in suggestions"/)
-  assert.match(start, /aria-controls="item.action === 'campus'/)
-  const heights = [...start.matchAll(/min-height:\s*(\d+)px/g)].map(match => Number(match[1]))
-  assert.ok(heights.length && heights.every(height => height >= 44), 'shortcut targets must remain at least 44px')
-  assert.doesNotMatch(start, /submitPrompt|fetch\(|axios/)
+test('text uses one dock row and keeps voice recording in its own layout', () => {
+  const layout = read('src/styles/chat-viewport.css').split('@media')[0]
+  assert.match(layout, /\.composer:not\(\.composer--voice\) \{[\s\S]*?grid-template-columns: 44px minmax\(0, 1fr\) auto 44px/)
+  assert.match(layout, /\.chat-tools-menu \{ grid-area: 1 \/ 1; \}/)
+  assert.match(layout, /textarea \{[\s\S]*?grid-area: 1 \/ 2;/)
+  assert.match(layout, /\.hold-talk \{ grid-area: 1 \/ 3; \}/)
+  assert.match(layout, /\.send-button \{[\s\S]*?grid-area: 1 \/ 4;/)
+  assert.match(css, /\.composer\.composer--voice \.composer-controls\{display:grid/)
 })
 
 test('long drafts grow only within their viewport allowance and never truncate content', () => {
@@ -55,13 +54,24 @@ test('long drafts grow only within their viewport allowance and never truncate c
   for (const viewport of [undefined, NaN, 0, -1, Infinity]) assert.equal(composerHeight(500, viewport).height, 138)
 })
 
-test('viewport listeners are symmetric and text is resized after keyboard or window changes', () => {
-  assert.ok(view.includes('observeVisualViewport(window, updateChatViewport)'))
+test('keyboard movement resizes only the visible workspace and leaves the editor mounted', () => {
+  assert.ok(view.includes('observeVisualViewport(window, updateChatViewport, { documentRelative: true })'))
   assert.ok(view.includes('chatViewportObserver?.stop()'))
   const observer = read('src/utils/visualViewport.js')
   assert.ok(observer.includes("[viewport, 'resize'], [viewport, 'scroll']"))
   const viewportUpdate = view.slice(view.indexOf('function updateChatViewport('), view.indexOf('function toggleChatSidebar()'))
-  assert.ok(viewportUpdate.includes('nextTick(resizeComposer)'))
-  assert.match(view, /composerHeight\(element.scrollHeight, window.visualViewport\?\.height \|\| window.innerHeight\)/)
-  assert.ok(view.includes("'--chat-viewport-height': keyboardHeight"))
+  assert.match(viewportUpdate, /style.setProperty\('--chat-viewport-height'/)
+  assert.match(viewportUpdate, /style.setProperty\('--chat-viewport-top'/)
+  assert.match(viewportUpdate, /deferViewportScroll\(\)/)
+  assert.match(viewportUpdate, /viewportScrollTimer = window\.setTimeout\(/)
+  assert.match(view, /viewportScrollTimer !== null && !viewportUserScrolled/)
+  assert.doesNotMatch(viewportUpdate, /resizeComposer|scrollHeight/)
+  assert.doesNotMatch(view, /composerFocused|composerSession/)
+  const viewportCss = read('src/styles/chat-viewport.css')
+  assert.match(viewportCss, /\.workspace\.chat-focused \{\s*position: absolute;\s*top: var\(--chat-viewport-top/)
+  const adaptiveEditor = [...viewportCss.matchAll(/textarea\s*\{([^}]*)\}/g)].find(([, css]) => css.includes('field-sizing: content'))
+  assert.ok(adaptiveEditor)
+  assert.match(adaptiveEditor[1], /inline-size:\s*100%/)
+  assert.match(adaptiveEditor[1], /(?:^|[;\s])block-size:\s*auto/)
+  assert.match(adaptiveEditor[1], /max-block-size: clamp\(44px, calc\(var\(--chat-viewport-height/)
 })

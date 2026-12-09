@@ -21,7 +21,7 @@ test('foreign owner unknown role malformed class and incomplete week fail before
 test('only exact resolved calendar queries emit export context, including confirmed empty weeks',opts,()=>{
   assert.deepEqual(checkedCalendarExportContext(checked()),context())
   assert.equal(checkedCalendarExportContext(checked({confirmed:false})),null)
-  for(const key of ['loading','stale','error','scopeLoading','scopeError','noticeBusy'])assert.equal(checkedCalendarExportContext(checked({[key]:true})),null,key)
+  for(const key of ['loading','stale','error','scopeLoading','scopeError'])assert.equal(checkedCalendarExportContext(checked({[key]:true})),null,key)
   assert.equal(checkedCalendarExportContext(checked({week:null})),null)
   assert.equal(checkedCalendarExportContext(checked({view:'TEACHER'})),null)
   assert.equal(checkedCalendarExportContext(checked({monday:'2026-11-02'})),null)

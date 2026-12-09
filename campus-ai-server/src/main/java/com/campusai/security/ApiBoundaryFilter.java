@@ -21,7 +21,9 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
         this.origins = TrustedOrigins.list(origins);
     }
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith(request.getContextPath() + "/api/");
+        String raw = request.getRequestURI();
+        if (raw != null && raw.contains(";")) return false;
+        return !normalizedPath(request).startsWith("/api/");
     }
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
@@ -31,6 +33,13 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+        String raw = request.getRequestURI();
+        if (raw != null && raw.contains(";")) {
+            response.setStatus(400);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"status\":400,\"message\":\"请求路径格式无效\"}");
+            return;
+        }
         if (!Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod()) && !trusted(request)) {
             response.setStatus(403);
             response.setContentType("application/json;charset=UTF-8");
@@ -38,6 +47,13 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
+    }
+    private static String normalizedPath(HttpServletRequest request) {
+        String raw = request.getRequestURI();
+        if (raw == null) return "";
+        String ctx = request.getContextPath();
+        String sub = (ctx != null && !ctx.isEmpty() && raw.startsWith(ctx)) ? raw.substring(ctx.length()) : raw;
+        return sub.replaceAll(";[^/]*", "");
     }
     private boolean trusted(HttpServletRequest request) {
         String origin = request.getHeader("Origin");
@@ -49,7 +65,7 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
         }
         String site = request.getHeader("Sec-Fetch-Site");
         if (site != null && !"same-origin".equals(site)) return false;
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String path = normalizedPath(request);
         // Cookie-backed auth must prove origin, including same-site sibling hosts.
         if (path.startsWith("/api/auth/") || path.startsWith("/api/admin/auth/")) return false;
         // Non-browser bearer clients remain supported; identity is validated downstream.

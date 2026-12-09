@@ -400,24 +400,6 @@ html:root body .workspace.calm-workspace .admin-page input[type='file']::file-se
   cursor: pointer;
 }
 
-/* The existing campus disclosure belongs to the same chat palette. */
-html:root body .workspace.chat-focused #campus-quick-lookups {
-  border-color: var(--assistant-line);
-  border-radius: 16px;
-  background: var(--assistant-panel);
-  color: var(--assistant-ink);
-}
-html:root body .workspace.chat-focused #campus-quick-lookups .lookup-options button {
-  min-height: 44px;
-  background: var(--assistant-surface);
-  color: var(--assistant-ink);
-  border-radius: 10px;
-}
-html:root body .workspace.chat-focused #campus-quick-lookups > small {
-  color: var(--assistant-muted);
-  font-size: 14px;
-}
-
 @media (max-width: 1100px) {
   html:root body .workspace.calm-workspace .study-fields { gap: 24px; }
   html:root body .workspace.calm-workspace .account-content { display: block; }
@@ -429,14 +411,12 @@ html:root body .workspace.chat-focused #campus-quick-lookups > small {
   html:root body .workspace.calm-workspace .account-page .form-pair { grid-template-columns: minmax(0, 1fr); }
   html:root body .workspace.calm-workspace .account-nav {
     flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
     margin: 16px 0 0;
     padding: 4px 2px 8px;
     gap: 4px;
-    scrollbar-width: thin;
   }
-  html:root body .workspace.calm-workspace .account-nav a { flex: none; white-space: nowrap; }
+  html:root body .workspace.calm-workspace .account-nav a { min-height: 44px; max-width: 100%; white-space: normal; }
   html:root body .workspace.calm-workspace .account-nav a:focus-visible { outline-offset: -2px; }
 }
 /* A quiet page-title role on phones, including short touch landscape windows.

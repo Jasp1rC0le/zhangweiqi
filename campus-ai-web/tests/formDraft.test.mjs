@@ -104,7 +104,7 @@ test(
     )
     assert.match(
       source,
-      /editing\.value && \(!!raw\.value\.trim\(\) \|\| imagePending\.value \|\| hasDraftFieldChanges\(form, draftBaseline\.value\)\)/,
+      /editing\.value && \(!!raw\.value\.trim\(\) \|\| imagePending\.value \|\| academicPending\.value \|\| hasDraftFieldChanges\(form, draftBaseline\.value\)\)/,
     )
     assert.equal((source.match(/draftBaseline\.value = captureDraftFields/g) || []).length, 2)
     assert.match(source, /未保存的表格、学期、日期和提醒设置会被放弃/)

@@ -1,7 +1,5 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import { getAdminCanteens, getAdminCanteenMerchants } from '@/api/admin'
 import { getMyKnowledgeSubmissions } from '@/api/knowledgeSubmission'
 import {
   materialCapabilities,
@@ -26,24 +24,17 @@ const props = defineProps({
   embedded: Boolean,
 })
 const emit = defineEmits(['state', 'done'])
-const mode = props.seed.mode === 'merchant' ? 'merchant' : 'knowledge'
+const mode = 'knowledge'
 const help = MATERIAL_HELP[mode],
   source = ref(props.seed.text || ''),
   fileName = ref(props.seed.fileName || '')
-if (/^(?:上传资料|提交校园资料|新增商家|整理商家资料|补充校园信息)[。！!\s]*$/.test(source.value))
+if (/^(?:上传资料|提交校园资料|补充校园信息)[。！!\s]*$/.test(source.value))
   source.value = ''
 const empty = () => ({
   mode,
   question: '',
   content: '',
   sourceUrl: '',
-  name: '',
-  canteenName: '',
-  canteenId: '',
-  location: '',
-  description: '',
-  contactName: '',
-  contact: '',
   publicConsent: false,
 })
 const form = reactive(empty()),
@@ -59,13 +50,7 @@ const attachment = ref(),
   confirmation = ref(),
   previewElement = ref(),
   sourceInput = ref(),
-  organized = ref(false),
-  canteens = ref([]),
-  catalogError = ref(''),
-  catalogLoading = ref(false)
-let disposed = false,
-  generation = 0,
-  catalogController
+  organized = ref(false)
 const owner = () => (props.active ? props.scope : '')
 const resource = createMaterialResource({
   owner,
@@ -81,16 +66,13 @@ const resource = createMaterialResource({
   ),
   receiptOwner: () => `${props.user.schoolId}:${props.user.id}`,
   api: {
-    canteens: (signal) => getAdminCanteens({ signal }),
-    merchants: (signal) => getAdminCanteenMerchants({ signal }),
     mine: (signal) => getMyKnowledgeSubmissions({ signal }),
     capabilities: materialCapabilities,
     execute: executeMaterialAction,
     receipt: readMaterialReceipt,
   },
 })
-const administrator = computed(() => props.user?.role === 'ADMIN')
-const busy = computed(() => state.busy || catalogLoading.value)
+const busy = computed(() => state.busy)
 const locked = computed(
   () =>
     busy.value ||
@@ -104,59 +86,11 @@ useUnsavedChanges(
   () => !props.embedded && props.active && dirty.value,
   () => !props.embedded && busy.value,
 )
-const finalAction = computed(() =>
-  mode === 'knowledge'
-    ? '确认提交审核'
-    : administrator.value
-      ? '确认保存商家草稿'
-      : '确认提交商家申请',
-)
-
-async function loadCanteens() {
-  if (mode !== 'merchant' || !administrator.value || !props.active || busy.value) return
-  catalogController?.abort()
-  catalogController = new AbortController()
-  const epoch = ++generation,
-    key = props.scope
-  catalogLoading.value = true
-  catalogError.value = ''
-  try {
-    const rows = await getAdminCanteens({ signal: catalogController.signal })
-    if (disposed || epoch !== generation || !props.active || key !== props.scope) return
-    if (
-      !Array.isArray(rows) ||
-      rows.length > 2000 ||
-      rows.some(
-        (r) =>
-          !Number.isSafeInteger(r.id) ||
-          r.id < 1 ||
-          typeof r.name !== 'string' ||
-          !['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(r.status),
-      ) ||
-      new Set(rows.map((r) => r.id)).size !== rows.length
-    )
-      throw new Error('食堂列表响应异常，请重新读取。')
-    canteens.value = rows.filter((r) => r.status !== 'ARCHIVED')
-    matchCanteen()
-  } catch (error) {
-    if (!disposed && epoch === generation && key === props.scope)
-      catalogError.value =
-        error.response?.data?.message || error.message || '食堂尚未读取，请重试。'
-  } finally {
-    if (!disposed && epoch === generation && key === props.scope) catalogLoading.value = false
-  }
-}
-function matchCanteen() {
-  if (!administrator.value) return
-  const matches = canteens.value.filter((r) => r.name === form.canteenName)
-  form.canteenId = matches.length === 1 ? matches[0].id : ''
-}
 function organize() {
   if (locked.value) return false
   try {
     const result = organizeMaterial(source.value, mode, { fileName: fileName.value })
     Object.assign(form, empty(), result.draft)
-    matchCanteen()
     organized.value = true
     state.notice = '已在本机整理为待核对草稿，没有发送模型或保存。请补齐下方缺项，再预览。'
     state.error = ''
@@ -242,7 +176,6 @@ async function handleFollowup(text, requestScope) {
     if (organized.value && Object.keys(patch).length) {
       resource.invalidate()
       Object.assign(form, patch, { publicConsent: false })
-      matchCanteen()
       return {
         accepted: true,
         message: '明确字段已更新，原预览失效；请重新核对并勾选公开范围，没有提交。',
@@ -278,16 +211,11 @@ watch(
 watch(
   [() => props.scope, () => props.active, () => props.user?.role],
   () => {
-    generation++
-    catalogController?.abort()
-    catalogLoading.value = false
     resource.reset()
     source.value = ''
     fileName.value = ''
     Object.assign(form, empty())
     organized.value = false
-    canteens.value = []
-    catalogError.value = ''
     attachment.value?.reset()
   },
   { flush: 'sync' },
@@ -295,12 +223,8 @@ watch(
 onMounted(async () => {
   if (source.value.trim()) organize()
   await resource.resume()
-  if (!disposed) void loadCanteens()
 })
 onBeforeUnmount(() => {
-  disposed = true
-  generation++
-  catalogController?.abort()
   resource.dispose()
 })
 </script>
@@ -323,18 +247,14 @@ onBeforeUnmount(() => {
     </details>
     <template v-if="state.phase === 'editing'">
       <label class="intake-source"
-        >{{ mode === 'merchant' ? '把店铺信息发到这里' : '把原文、说明或链接发到这里' }}
+        >把原文、说明或链接发到这里
         <textarea
           ref="sourceInput"
           v-model="source"
           :disabled="locked"
           :maxlength="MATERIAL_TEXT_LIMIT"
           rows="4"
-          :placeholder="
-            mode === 'merchant'
-              ? '店名：示例面馆；所属食堂：第一食堂；位置：二楼08档口；主营：牛肉面。这里的内容由你提供，不会补造。'
-              : '例如：图书馆借阅说明。粘贴正文，再附上官网原文链接；也可以添加文件。'
-          "
+          placeholder="例如：粘贴图书馆借阅说明和官网链接。也可以添加文件。"
         ></textarea>
       </label>
       <div class="intake-actions">
@@ -363,7 +283,6 @@ onBeforeUnmount(() => {
         @submit.prevent="prepare"
       >
         <h3>核对整理结果</h3>
-        <template v-if="mode === 'knowledge'">
           <label
             >资料标题 / 对应问题<input
               v-model="form.question"
@@ -388,69 +307,6 @@ onBeforeUnmount(() => {
               required
             ></textarea>
           </label>
-        </template>
-        <template v-else>
-          <label
-            >商家名称<input
-              v-model="form.name"
-              :disabled="locked"
-              maxlength="120"
-              required
-              placeholder="还没有识别到店名，请补充"
-          /></label>
-          <label v-if="administrator"
-            >所属食堂<select v-model="form.canteenId" :disabled="locked || catalogLoading" required>
-              <option value="">
-                {{ catalogLoading ? '正在读取本校食堂…' : '选择本校食堂，不会按相似名字猜测' }}
-              </option>
-              <option v-for="item in canteens" :key="item.id" :value="item.id">
-                {{ item.name }}
-              </option>
-            </select></label
-          >
-          <label v-else
-            >所属食堂<input
-              v-model="form.canteenName"
-              :disabled="locked"
-              maxlength="120"
-              required
-              placeholder="例如：第一食堂"
-          /></label>
-          <p v-if="catalogError" role="alert">
-            {{ catalogError }}
-            <button type="button" :disabled="busy" @click="loadCanteens">重新读取食堂</button>
-          </p>
-          <p v-if="administrator && !catalogLoading && !catalogError && !canteens.length">
-            本校还没有食堂。请先在商家管理新增食堂，再回来保存商家草稿。
-          </p>
-          <label
-            >楼层 / 档口（选填）<input v-model="form.location" :disabled="locked" maxlength="120"
-          /></label>
-          <label
-            >卖什么 / 简介（选填）<textarea
-              v-model="form.description"
-              :disabled="locked"
-              maxlength="1000"
-              rows="3"
-            ></textarea>
-          </label>
-          <template v-if="!administrator"
-            ><p>你当前不是管理员。申请交给管理员核实，回复方式不会自动公开。</p>
-            <label
-              >申请人称呼<input
-                v-model="form.contactName"
-                :disabled="locked"
-                required
-                maxlength="80" /></label
-            ><label
-              >回复方式<input
-                v-model="form.contact"
-                :disabled="locked"
-                required
-                maxlength="120"
-                placeholder="填写你愿意提供给管理员的邮箱或联系方式" /></label
-          ></template>
-        </template>
         <label class="intake-consent"
           ><input
             v-model="form.publicConsent"
@@ -477,7 +333,7 @@ onBeforeUnmount(() => {
       </ul>
       <details>
         <summary>展开核读完整内容</summary>
-        <pre>{{ mode === 'knowledge' ? form.content : form.description || '未填写介绍' }}</pre>
+        <pre>{{ form.content }}</pre>
       </details>
       <div class="intake-actions">
         <button
@@ -487,15 +343,13 @@ onBeforeUnmount(() => {
           :disabled="busy"
           @click="resource.execute(form, user)"
         >
-          {{ busy ? '正在提交…' : finalAction }}</button
+          {{ busy ? '正在提交…' : '确认提交审核' }}</button
         ><button type="button" :disabled="busy" @click="resource.invalidate">返回修改</button>
       </div>
     </section>
     <div v-if="['saved', 'uncertain'].includes(state.phase)" class="intake-actions">
       <button v-if="!state.verified" type="button" :disabled="busy" @click="resource.verify">
         核对原请求回执，不重发</button
-      ><RouterLink v-if="mode === 'merchant' && administrator && !embedded" to="/admin"
-        >到商家管理上传照片 / 核实发布</RouterLink
       ><button type="button" :disabled="busy" @click="close">完成本次整理</button>
     </div>
     <button v-else class="intake-cancel" type="button" :disabled="busy" @click="close">

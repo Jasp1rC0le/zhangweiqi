@@ -35,7 +35,7 @@ watch(() => props.kind, focusNotice)
   <section ref="root" class="route-recovery" :class="{ 'route-recovery-inline': inline }" :role="inline ? 'alert' : undefined"
     tabindex="-1" aria-labelledby="page-recovery-heading" :aria-busy="loading">
     <div class="recovery-content">
-      <RouterLink v-if="!inline" class="recovery-brand" to="/login?reauth=1" aria-label="Campthink 首页"><CampMark /></RouterLink>
+      <a v-if="!inline" class="recovery-brand" href="/" aria-label="Campthink 首页"><CampMark /></a>
       <p v-if="missing" class="recovery-code" aria-hidden="true">404</p>
       <Document v-else-if="!inline && !loading" class="recovery-symbol" aria-hidden="true" />
       <div class="recovery-copy">
@@ -47,7 +47,7 @@ watch(() => props.kind, focusNotice)
         <RouterLink v-if="missing" class="recovery-primary" to="/chat">返回工作台</RouterLink>
         <button v-else-if="!loading" class="recovery-primary" type="button" @click="emit('reload')">重新载入</button>
         <button v-if="inline" type="button" @click="dismiss">留在当前页面</button>
-        <RouterLink v-else to="/login?reauth=1">返回首页</RouterLink>
+        <a v-else href="/">返回首页</a>
       </div>
     </div>
   </section>

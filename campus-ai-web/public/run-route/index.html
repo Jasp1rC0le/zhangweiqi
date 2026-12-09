@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111114" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>匀速路线 · Campthink</title>
+    <meta name="description" content="在地图上画一圈，设置距离和配速，预览或导出匀速路线。" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <nav class="home-nav" aria-label="站点导航">
+        <a href="https://campthink.cn/">Campthink 首页</a>
+      </nav>
+      <header class="mast">
+        <div class="brand">
+          <span class="brand-track" aria-hidden="true"></span>
+          <h1>匀速路线</h1>
+        </div>
+        <button id="edit" class="link-button" type="button">设置路线</button>
+      </header>
+      <section class="metrics" aria-label="路线目标">
+        <div>
+          <span>目标距离</span><b><strong id="goal-km">1.60</strong> <small>km</small></b>
+        </div>
+        <div>
+          <span>目标配速</span><b><strong id="goal-pace">5′00″</strong> <small>/ km</small></b>
+        </div>
+        <div>
+          <span>预计用时</span><b><strong id="goal-time">8:00</strong></b>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="console" aria-label="运动路线预览">
+          <div class="console-head">
+            <h2 id="route-title">400 米跑道</h2>
+            <span id="route-kind">4 圈</span>
+          </div>
+          <div class="plot">
+            <canvas id="map" aria-label="模拟路线的俯视示意图">运动路线俯视图</canvas>
+          </div>
+          <div class="progress-box">
+            <div class="progress-label">
+              <span id="state-text" role="status">待开始</span
+              ><span><b id="covered">0.00</b> / <span id="progress-km">1.60</span> km</span>
+            </div>
+            <label class="sr" for="scrub">预览时间</label>
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="480"
+              step="0.1"
+              value="0"
+              aria-valuetext="0 分 0 秒"
+            />
+            <div class="times"><time id="elapsed">00:00</time><time id="end-time">08:00</time></div>
+          </div>
+        </section>
+        <section class="controls" aria-label="启动与导出">
+          <div class="action-dock" aria-label="开始模拟">
+            <button id="web-draw" class="primary" type="button">
+              <span class="play-icon" aria-hidden="true"></span
+              ><span id="web-draw-label">开始模拟</span>
+            </button>
+            <a id="draw-native" class="secondary" href="campthinkrun://draw">
+              <span id="native-draw-label">打开运动端</span>
+            </a>
+            <p id="draw-hint" class="dock-note" role="status">
+              网页可画圈预览。设备定位需在已安装的 iPhone 运动端启动。
+            </p>
+          </div>
+          <section id="native-runner" class="native-runner" aria-label="iPhone 运动端" hidden>
+            <a class="text-action" id="start-native" href="campthinkrun://start"
+              >重跑手机已存路线</a
+            >
+            <p>按运动端已保存的距离和配速启动。</p>
+            <p id="native-status" class="feedback" role="status"></p>
+            <button type="button" id="forget-native" class="text-action">隐藏手机启动入口</button>
+          </section>
+          <div class="button-row">
+            <button id="play" class="primary">
+              <span class="play-icon" aria-hidden="true"></span
+              ><span id="play-label">开始预览</span>
+            </button>
+            <button id="reset" class="secondary" disabled>重置</button>
+          </div>
+          <section class="route-info">
+            <h2>路线位置</h2>
+            <p id="position">预览使用跑道示意。可以直接在地图上画一圈。</p>
+            <button id="edit-place" class="text-action" type="button">选择路线位置</button>
+          </section>
+          <section class="export">
+            <button id="export" class="export-button" type="button">导出 GPX</button>
+            <p id="export-status" class="feedback" role="status"></p>
+            <details id="help">
+              <summary>在 iPhone 上免费播放路线</summary>
+              <p>
+                将 GPX 存到「文件」。已安装 Campthink 运动的 iPhone 可以选「导入其他 GPX 路线」，
+                再点「重跑已存路线」。文件已包含整段路线和配速，当前速度为
+                <strong id="help-speed">12 公里/小时</strong>。
+              </p>
+              <p>
+                网页可直接画圈、预览和导出。系统定位播放需要在这台 iPhone 上签名安装运动端、
+                完成本机配对，并获取免费的连接工具。<a
+                  href="https://apps.apple.com/us/app/localdevvpn/id6755608044"
+                  >在美区 App Store 获取 LocalDevVPN</a
+                >。
+              </p>
+              <p>
+                <a href="https://www.icloud.com/shortcuts/f21b43a52ba0462c8c7ff0e9e089845c"
+                  >添加「Campthink 免费路线」快捷指令</a
+                >。
+              </p>
+            </details>
+          </section>
+        </section>
+      </div>
+      <noscript>请使用启用 JavaScript 的浏览器打开路线程序。</noscript>
+    </main>
+    <dialog id="draw-dialog" class="draw-dialog" aria-labelledby="draw-title">
+      <div class="sheet-head">
+        <h2 id="draw-title">画圈预览</h2>
+        <button id="close-draw" type="button" class="close" aria-label="关闭画圈">×</button>
+      </div>
+      <div class="draw-map-wrap">
+        <div id="draw-map" aria-label="地理底图"></div>
+        <div id="draw-surface" aria-label="指针画圈区域"></div>
+        <div class="map-tools">
+          <button id="switch-map" type="button">移动地图</button>
+          <button id="draw-locate" type="button">用当前位置</button>
+        </div>
+      </div>
+      <div class="draw-values">
+        <label
+          >目标距离（公里）<input id="draw-km" type="text" inputmode="decimal" value="1.6"
+        /></label>
+        <label>配速（分:秒/公里）<input id="draw-pace" type="text" value="5:00" /></label>
+      </div>
+      <p id="draw-msg" class="feedback" role="status">画完松手即闭合并开始网页回放。</p>
+      <button id="draw-alternate" type="button" class="text-action">改用坐标输入</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="settings-form" novalidate>
+        <div class="sheet-head">
+          <h2 id="settings-title">设置路线</h2>
+          <button id="dismiss" class="close" type="button" aria-label="关闭设置">×</button>
+        </div>
+        <div class="draw-values">
+          <label
+            >目标距离（公里）<input id="setting-km" type="text" inputmode="decimal" value="1.6"
+          /></label>
+          <label>配速（分:秒/公里）<input id="setting-pace" type="text" value="5:00" /></label>
+        </div>
+        <fieldset class="switch">
+          <legend class="sr">路线类型</legend>
+          <label><input type="radio" name="mode" value="oval" checked />400 米跑道</label>
+          <label><input type="radio" name="mode" value="custom" />自定义线路</label>
+        </fieldset>
+        <div id="oval-fields">
+          <label for="center">跑道中心坐标 <small>WGS84</small></label>
+          <input
+            id="center"
+            type="text"
+            placeholder="纬度, 经度"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+          <button type="button" id="locate" class="text-action">用当前位置作跑道中心</button>
+          <p class="hint">
+            站在场地中央时可用当前位置，也可以粘贴你选定的中心坐标。路线在本机计算。
+          </p>
+          <label for="heading">跑道长轴方向 <output id="angle">90° · 东西</output></label>
+          <input id="heading" type="range" min="0" max="179" value="90" step="1" />
+          <p class="hint">0° 为南北，90° 为东西。</p>
+        </div>
+        <div id="custom-fields" hidden>
+          <label for="points">路线坐标 <small>每行一组纬度,经度</small></label>
+          <textarea
+            id="points"
+            rows="4"
+            placeholder="粘贴至少两组 GPS 坐标"
+            spellcheck="false"
+            autocapitalize="off"
+          ></textarea>
+          <label class="file-button" for="gpx-file">从「文件」选择 GPX</label>
+          <input
+            id="gpx-file"
+            type="file"
+            accept=".gpx,application/gpx+xml,application/xml,text/xml"
+            class="sr"
+          />
+          <p id="file-name" class="hint"></p>
+          <div id="part-field" hidden>
+            <label for="part">连续轨迹段</label
+            ><select id="part"></select>
+          </div>
+          <p class="hint">到目标距离即停止。短路线自动原路折返，闭合路线按相同方向重复。</p>
+        </div>
+        <p id="form-msg" class="feedback" role="status"></p>
+        <button id="apply" type="submit" class="primary wide">应用路线</button>
+      </form>
+    </dialog>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

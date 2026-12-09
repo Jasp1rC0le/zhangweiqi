@@ -5,65 +5,6 @@ export async function getAiDailyCosts(from, until, options = {}) {
   return (await http.get('/api/admin/ai-budget/daily', { ...options, params: { from, until } })).data
 }
 
-export async function getAdminCanteens(options = {}) {
-  return (await http.get('/api/admin/canteens', options)).data
-}
-
-export async function getAdminCanteenMerchants(options = {}) {
-  return (await http.get('/api/admin/canteens/merchants', options)).data
-}
-
-export async function saveAdminCanteen(payload, id = null, options = {}) {
-  return (await (id
-    ? http.put(`/api/admin/canteens/${id}`, payload, options)
-    : http.post('/api/admin/canteens', payload, options))).data
-}
-
-export async function saveAdminCanteenMerchant(payload, id = null, options = {}) {
-  return (await (id
-    ? http.put(`/api/admin/canteens/merchants/${id}`, payload, options)
-    : http.post('/api/admin/canteens/merchants', payload, options))).data
-}
-
-export async function setAdminCanteenPublished(id, published, options = {}) {
-  return (await http.put(`/api/admin/canteens/${id}/status`, { published }, options)).data
-}
-
-export async function setAdminMerchantPublished(id, published, options = {}) {
-  return (await http.put(`/api/admin/canteens/merchants/${id}/status`, { published }, options)).data
-}
-
-export async function setAdminMerchantOperatingStatus(id, status, options = {}) {
-  return (await http.put(`/api/admin/canteens/merchants/${id}/operating-status`, { status }, options)).data
-}
-
-export async function uploadAdminMerchantPhoto(id, file, options = {}) {
-  const body = new FormData()
-  body.append('file', file)
-  return (await http.post(`/api/admin/canteens/merchants/${id}/photo`, body, options)).data
-}
-
-export async function publishAdminMerchants(items, files, options = {}) {
-  const body = new FormData()
-  body.append('items', new Blob([JSON.stringify(items)], { type: 'application/json' }))
-  for (const file of files) body.append('files', file)
-  return (await http.post('/api/admin/canteens/merchants/publish', body, options)).data
-}
-
-export async function appendAdminMerchantPhotos(id, files, options = {}) {
-  const form = new FormData()
-  for (const file of files) form.append('files', file)
-  return (await http.post(`/api/admin/canteens/merchants/${id}/photos`, form, options)).data
-}
-
-export async function getAdminMerchantReviews(options = {}) {
-  return (await http.get('/api/admin/canteens/reviews', options)).data
-}
-
-export async function setAdminMerchantReviewStatus(id, status, expectedComment, options = {}) {
-  return (await http.put(`/api/admin/canteens/reviews/${id}/status`, { status, expectedComment }, options)).data
-}
-
 export async function getAdminOverview() {
   const response = await http.get('/api/admin/overview')
   return response.data
@@ -74,16 +15,42 @@ export async function getWebsiteStatistics(days = 7, options = {}) {
 }
 
 export async function getFailedBackgroundJobs() {
-  const response = await http.get('/api/admin/background-jobs', { params: { status: 'FAILED' } })
-  return response.data
+  const { data } = await http.get('/api/admin/background-jobs/failure-groups')
+  if (!Array.isArray(data) || data.some(item => item?.latestFailure?.status !== 'FAILED'
+      || !Number.isSafeInteger(item.failureCount) || item.failureCount < 1
+      || !Number.isSafeInteger(item.groupCount) || item.groupCount < data.length
+      || item.groupCount !== data[0].groupCount)) throw new Error('同步历史格式异常')
+  return data.map(({ latestFailure, reference, failureCount, groupCount }) => ({
+    ...latestFailure, reference, failureCount, groupCount,
+  }))
 }
 
 export async function getBackgroundJobRuntime(options = {}) {
   return (await http.get('/api/admin/background-jobs/runtime', options)).data
 }
 
+export async function getKnowledgeSourceChecks(ids, options = {}) {
+  const params = new URLSearchParams()
+  for (const id of ids) params.append('id', id)
+  const { data } = await http.get('/api/admin/background-jobs/source-checks', { ...options, params })
+  if (!Array.isArray(data) || data.some(item => !ids.includes(item?.jobId)
+      || !Number.isSafeInteger(item.documentId) || item.documentId <= 0
+      || !['PENDING', 'RUNNING', 'DONE', 'FAILED', 'CANCELLED'].includes(item.status))) throw new Error('来源检查回执格式异常')
+  return data
+}
+
 export async function retryBackgroundJob(id, options = {}) {
   await http.post(`/api/admin/background-jobs/${id}/retry`, undefined, options)
+}
+
+export async function dismissFailedBackgroundJob(id, options = {}) {
+  const { data } = await http.post(`/api/admin/background-jobs/${id}/dismiss`, undefined, options)
+  return data
+}
+
+export async function clearResolvedBackgroundJobs(options = {}) {
+  const { data } = await http.post('/api/admin/background-jobs/clear-resolved', undefined, options)
+  return data
 }
 
 export async function getPendingKnowledgeSubmissions() {
@@ -176,13 +143,13 @@ export async function reviseKnowledgeBatch(revisions) {
   return response.data
 }
 
-export async function getKnowledgeUpdateCandidates() {
-  const response = await http.get('/api/admin/knowledge/update-candidates')
+export async function getKnowledgeUpdateCandidates(options = {}) {
+  const response = await http.get('/api/admin/knowledge/update-candidates', options)
   return response.data
 }
 
 export async function checkKnowledgeDocumentUpdate(id, options = {}) {
-  await http.post(`/api/admin/knowledge/documents/${id}/check-update`, undefined, options)
+  return (await http.post(`/api/admin/knowledge/documents/${id}/check-update`, undefined, options)).data
 }
 
 export async function applyKnowledgeUpdate(id, options = {}) {
@@ -248,7 +215,7 @@ export async function setCareerJobPublished(id, published, options = {}) {
   return response.data
 }
 
-export async function getKnowledgeDocuments() {
+export async function getKnowledgeDocuments(options = {}) {
   let generation
   return scanKnowledgeDocuments(async (beforeId, signal) => {
     const response = await http.get('/api/admin/knowledge/documents/scan', {
@@ -257,7 +224,7 @@ export async function getKnowledgeDocuments() {
     // Pin every page to the session that returned the first page.
     generation = response.config._sessionGeneration
     return response.data
-  })
+  }, options)
 }
 
 export async function getKnowledgeDocument(id, options = {}) {

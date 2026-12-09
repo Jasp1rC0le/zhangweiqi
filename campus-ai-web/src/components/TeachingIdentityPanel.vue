@@ -59,7 +59,7 @@ onBeforeUnmount(() => { disposed = true; resource.dispose() })
     <p v-if="state.loaded && !state.enabled">身份申请暂未开放。已有账户和个人课表可继续使用，不会把自选身份当作教学权限。</p>
     <template v-if="state.loaded && state.enabled">
       <form v-if="admin" class="identity-filters" @submit.prevent="load(0, true)">
-        <label>审核状态<select v-model="filter" :disabled="busy"><option v-for="(label, status) in IDENTITY_STATES" :key="status" :value="status">{{ label }}</option><option value="ALL">全部状态</option></select></label>
+        <label>审核状态<SelectField v-model="filter" :disabled="busy"><option v-for="(label, status) in IDENTITY_STATES" :key="status" :value="status">{{ label }}</option><option value="ALL">全部状态</option></SelectField></label>
         <label>账号或昵称<input v-model="search" maxlength="80" :disabled="busy" /></label><button :disabled="busy">筛选</button>
       </form>
       <ul class="identity-list">
@@ -79,8 +79,8 @@ onBeforeUnmount(() => { disposed = true; resource.dispose() })
         <div class="teaching-identity-actions"><button class="primary" :disabled="busy">{{ busy ? '处理中…' : '确认审核' }}</button><button type="button" :disabled="busy" @click="selected = null; reason = ''">取消</button></div>
       </form>
       <nav v-if="admin" class="identity-pagination" aria-label="身份审核分页"><span>共 {{ state.total }} 项{{ state.totalPages ? ` · 第 ${state.page + 1}/${state.totalPages} 页` : '' }}</span><button type="button" :disabled="busy || state.page === 0" @click="load(state.page - 1)">上一页</button><button type="button" :disabled="busy || state.page + 1 >= state.totalPages" @click="load(state.page + 1)">下一页</button></nav>
-      <form v-else class="identity-apply" @submit.prevent="submitApplication"><label>申请身份<select v-model="role" :disabled="busy"><option v-for="r in ['TEACHER','COUNSELOR','SECRETARY']" :key="r" :value="r">{{ IDENTITY_ROLES[r] }}</option></select></label><button class="primary" :disabled="!canApply">{{ ownRole?.status === 'PENDING' ? '等待管理员审核' : ownRole?.status === 'APPROVED' ? '身份已通过' : ownRole?.status === 'REVOKED' ? '请联系管理员复核' : '提交身份申请' }}</button></form>
-      <p class="identity-footnote">身份通过不等于已有教学范围。<RouterLink :to="admin ? '/teaching' : '/timetable'">{{ admin ? '配置课程与负责范围' : '查看我的课表' }}</RouterLink></p>
+      <form v-else class="identity-apply" @submit.prevent="submitApplication"><label>申请身份<SelectField v-model="role" :disabled="busy"><option v-for="r in ['TEACHER','COUNSELOR','SECRETARY']" :key="r" :value="r">{{ IDENTITY_ROLES[r] }}</option></SelectField></label><button class="primary" :disabled="!canApply">{{ ownRole?.status === 'PENDING' ? '等待管理员审核' : ownRole?.status === 'APPROVED' ? '身份已通过' : ownRole?.status === 'REVOKED' ? '请联系管理员复核' : '提交身份申请' }}</button></form>
+      <p class="identity-footnote">身份通过不等于已有教学范围。<RouterLink :to="admin ? '/zhongde-attendance' : '/timetable'">{{ admin ? '配置课程与负责范围' : '查看我的课表' }}</RouterLink></p>
       <button type="button" :disabled="busy" @click="load(state.page)">刷新状态</button>
     </template>
   </section>

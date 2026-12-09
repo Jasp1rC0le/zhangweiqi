@@ -1,0 +1,46 @@
+/* One light source, continuous falloff. Surface color stays with its existing owner. */
+:root{
+  --surface-sheen-button:radial-gradient(ellipse at 24% 0%,rgba(255,255,255,.035),rgba(255,255,255,0) 68%),linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015) 24%,rgba(255,255,255,0) 52%,rgba(0,0,0,.045));
+  --surface-sheen-sand:radial-gradient(ellipse at 24% 0%,rgba(255,255,255,.24),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 50%,rgba(0,0,0,.045));
+  --surface-sheen-paper:radial-gradient(ellipse at 24% 0%,rgba(255,255,255,.38),rgba(255,255,255,0) 72%),linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 50%,rgba(0,0,0,.012));
+  --surface-sheen-field:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 44%,rgba(0,0,0,.018));
+  --surface-sheen-field-dark:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 48%,rgba(0,0,0,.04));
+  --surface-sheen-glass:radial-gradient(ellipse at 16% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 72%),linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 55%,rgba(0,0,0,.012));
+  --shadow-button:inset 0 1px 1px rgba(255,255,255,.54),inset 0 -1px 2px rgba(0,0,0,.045),0 1px 2px rgba(0,0,0,.055),0 3px 6px -2px rgba(0,0,0,.09),0 9px 18px -8px rgba(0,0,0,.14);
+  --shadow-button-hover:inset 0 1px 1px rgba(255,255,255,.62),inset 0 -1px 2px rgba(0,0,0,.045),0 2px 3px -1px rgba(0,0,0,.07),0 5px 10px -3px rgba(0,0,0,.10),0 14px 26px -10px rgba(0,0,0,.15);
+  --shadow-button-pressed:inset 0 1px 3px rgba(0,0,0,.10),inset 0 -1px 1px rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.055),0 2px 4px -2px rgba(0,0,0,.08);
+  --shadow-button-dark:inset 0 1px 1px rgba(255,255,255,.15),inset 0 -1px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.15),0 5px 12px -5px rgba(0,0,0,.28);
+  --shadow-button-dark-hover:inset 0 1px 1px rgba(255,255,255,.19),inset 0 -1px 2px rgba(0,0,0,.15),0 2px 4px -1px rgba(0,0,0,.20),0 9px 20px -7px rgba(0,0,0,.32);
+  --shadow-button-dark-pressed:inset 0 1px 3px rgba(0,0,0,.22),inset 0 -1px 1px rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.16);
+  --shadow-field:inset 0 1px 1px rgba(255,255,255,.64),inset 0 -1px 1px rgba(0,0,0,.025),0 1px 2px rgba(0,0,0,.035),0 3px 8px -4px rgba(0,0,0,.075);
+  --shadow-field-dark:inset 0 1px 1px rgba(255,255,255,.10),inset 0 -1px 2px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.12);
+  --shadow-surface:inset 0 1px 1px rgba(255,255,255,.66),0 1px 2px rgba(0,0,0,.025),0 5px 14px -7px rgba(0,0,0,.085);
+  --shadow-raised:inset 0 1px 1px rgba(255,255,255,.70),inset 0 -1px 2px rgba(0,0,0,.035),0 2px 4px -1px rgba(0,0,0,.055),0 10px 22px -8px rgba(0,0,0,.10),0 24px 48px -18px rgba(0,0,0,.14);
+  --shadow-floating:inset 0 1px 1px rgba(255,255,255,.74),inset 0 -1px 2px rgba(0,0,0,.04),0 2px 4px -1px rgba(0,0,0,.07),0 12px 28px -6px rgba(0,0,0,.12),0 32px 64px -16px rgba(0,0,0,.16);
+  --shadow-dialog:inset 0 1px 1px rgba(255,255,255,.62),0 3px 8px -2px rgba(0,0,0,.08),0 18px 42px -8px rgba(0,0,0,.16),0 44px 88px -24px rgba(0,0,0,.20);
+  --shadow-ornament:inset 1px 1px 2px rgba(255,255,255,.40),inset -1px -2px 4px rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.12),6px 16px 30px -6px rgba(0,0,0,.28);
+  --shadow-disabled:inset 0 1px 1px rgba(255,255,255,.30),0 1px 2px rgba(0,0,0,.018);
+  --shadow-inset-light:inset 0 1px 1px rgba(255,255,255,.52);
+  --shadow-inset-dark:inset 0 1px 1px rgba(255,255,255,.16);
+  --shadow-mark:drop-shadow(0 2px 2px rgba(0,0,0,.10)) drop-shadow(0 10px 14px rgba(0,0,0,.16));
+}
+html:root{--ct-shadow:var(--shadow-surface);--assistant-shadow:var(--shadow-surface);--el-box-shadow:var(--shadow-floating);--el-box-shadow-light:var(--shadow-surface);--el-box-shadow-dark:var(--shadow-dialog)}
+html:root body #app .workspace.workspace :is(.work-button,.work-btn,.calendar-import-primary,.nickname-form>button){background-image:var(--surface-sheen-button);box-shadow:var(--shadow-button)}
+html:root body #app .workspace :is(.sidebar,.primary-navigation,.workspace-header),html:root body #app .workspace .admin-workbench{--shadow-button:var(--shadow-button-dark);--shadow-button-hover:var(--shadow-button-dark-hover);--shadow-button-pressed:var(--shadow-button-dark-pressed)}
+html:root body #app .landing.apple-home.depth-home .hero-wrap :is(.nav-action,.hero-cta),html:root body #app .landing.apple-home.depth-home .closing>button{background-image:var(--surface-sheen-sand)}
+html:root body .login-overlay.auth-fullscreen .form-submit{background-image:var(--surface-sheen-button);box-shadow:var(--shadow-button-dark)}
+html:root body .login-overlay.auth-fullscreen .auth-tabs:before{box-shadow:var(--shadow-field)}
+html:root body #app .admin-login-card button{background-image:var(--surface-sheen-button);box-shadow:var(--shadow-button)}
+@media(hover:hover){
+  html:root body #app .workspace.workspace :is(.work-button,.work-btn,.calendar-import-primary,.nickname-form>button):hover:not(:disabled):not([aria-disabled=true]){box-shadow:var(--shadow-button-hover)}
+  html:root body .login-overlay.auth-fullscreen .form-submit:hover:not(:disabled){box-shadow:var(--shadow-button-dark-hover)}
+  html:root body #app .admin-login-card button:hover:not(:disabled){box-shadow:var(--shadow-button-hover)}
+}
+html:root body #app .workspace.workspace :is(.work-button,.work-btn,.calendar-import-primary,.nickname-form>button):active:not(:disabled):not([aria-disabled=true]){box-shadow:var(--shadow-button-pressed)}
+html:root body .login-overlay.auth-fullscreen .form-submit:active:not(:disabled){box-shadow:var(--shadow-button-dark-pressed)}
+html:root body #app .admin-login-card button:active:not(:disabled){box-shadow:var(--shadow-button-pressed)}
+html:root body #app .workspace.workspace :is(.work-button,.work-btn,.calendar-import-primary,.nickname-form>button):disabled{background-image:none;box-shadow:var(--shadow-disabled)}
+html:root body .login-overlay.auth-fullscreen .form-submit:disabled,html:root body #app .admin-login-card button:disabled,html body #app input[type=file]:disabled::file-selector-button{background-image:none;box-shadow:var(--shadow-disabled)}
+@media(forced-colors:active){
+  :root{--shadow-button:none;--shadow-button-hover:none;--shadow-button-pressed:none;--shadow-button-dark:none;--shadow-button-dark-hover:none;--shadow-button-dark-pressed:none;--shadow-field:none;--shadow-field-dark:none;--shadow-surface:none;--shadow-raised:none;--shadow-floating:none;--shadow-dialog:none;--shadow-ornament:none;--shadow-disabled:none;--shadow-inset-light:none;--shadow-inset-dark:none;--shadow-mark:none;--surface-sheen-button:none;--surface-sheen-sand:none;--surface-sheen-paper:none;--surface-sheen-field:none;--surface-sheen-field-dark:none;--surface-sheen-glass:none}
+}

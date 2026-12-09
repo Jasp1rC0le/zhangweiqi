@@ -2,9 +2,7 @@ import { addDays, dayNumber } from './timetable.js'
 
 export const WEBSITE_FEATURES = Object.freeze([
   { code: 'QUESTION', label: '校园问答', path: '/chat' },
-  { code: 'CANTEEN', label: '食堂评分', path: '/canteens' },
   { code: 'TIMETABLE', label: '课表', path: '/timetable' },
-  { code: 'WALL', label: '校园墙', path: '/wall' },
   { code: 'PROJECT', label: '学习项目', path: '/projects' },
 ])
 const count = value => Number.isSafeInteger(value) && value >= 0
@@ -26,14 +24,15 @@ export function checkedWebsiteStatistics(value, days) {
     || !Array.isArray(value.daily) || value.daily.length !== days) invalid()
   for (let i = 0; i < days; i++) if (value.daily[i].date !== addDays(value.from, i) || !count(value.daily[i].newAccounts)) invalid()
   if (value.daily.reduce((sum, row) => sum + row.newAccounts, 0) !== value.newAccounts) invalid()
-  if (!Array.isArray(value.features) || value.features.length !== WEBSITE_FEATURES.length
-    || new Set(value.features.map(row => row.code)).size !== WEBSITE_FEATURES.length) invalid()
+  if (!Array.isArray(value.features) || value.features.some(row => !row || !count(row.participants) || row.participants > value.participatingAccounts)
+    || new Set(value.features.map(row => row.code)).size !== value.features.length
+    || value.features.some(row => !WEBSITE_FEATURES.some(meta => row.code === meta.code) && !['CANTEEN', 'WALL'].includes(row.code))) invalid()
   const features = WEBSITE_FEATURES.map(meta => {
     const row = value.features.find(item => item.code === meta.code)
     if (!row || !count(row.participants) || row.participants > value.participatingAccounts) invalid()
     return { ...meta, participants: row.participants }
   }).sort((a, b) => b.participants - a.participants)
-  if (features.reduce((sum, row) => sum + row.participants, 0) < value.participatingAccounts) invalid()
+  if (value.features.reduce((sum, row) => sum + row.participants, 0) < value.participatingAccounts) invalid()
   return { days, from: value.from, to: value.to, asOf: value.asOf, totalAccounts: value.totalAccounts,
     newAccounts: value.newAccounts, participatingAccounts: value.participatingAccounts,
     daily: value.daily.map(row => ({ date: row.date, newAccounts: row.newAccounts })), features,

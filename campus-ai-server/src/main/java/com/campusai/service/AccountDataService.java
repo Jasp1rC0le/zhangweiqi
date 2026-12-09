@@ -1,12 +1,15 @@
 package com.campusai.service;
 
+import com.campusai.database.DatabaseTables;
 import com.campusai.exception.UnauthorizedException;
+import com.campusai.material.PrivateMaterialService;
 import com.campusai.mapper.UserMapper;
 import com.campusai.user.entity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -18,11 +21,13 @@ public class AccountDataService {
     private final JdbcTemplate jdbc;
     private final UserMapper users;
     private final PasswordEncoder passwords;
+    private final PrivateMaterialService originals;
 
-    public AccountDataService(JdbcTemplate jdbc, UserMapper users, PasswordEncoder passwords) {
+    public AccountDataService(JdbcTemplate jdbc, UserMapper users, PasswordEncoder passwords, PrivateMaterialService originals) {
         this.jdbc = jdbc;
         this.users = users;
         this.passwords = passwords;
+        this.originals = originals;
     }
 
     public Map<String, Object> export(Long userId) {
@@ -55,7 +60,7 @@ public class AccountDataService {
         result.put("conversations", jdbc.queryForList("SELECT id, title, model, created_at, updated_at "
                 + "FROM ai_conversations WHERE user_id = ? ORDER BY id", userId));
         result.put("messages", jdbc.queryForList("SELECT message.id, message.conversation_id, "
-                + "message.role, message.content, message.created_at FROM ai_messages message "
+                + "message.role, message.content, message.created_at, message.web_sources_json FROM ai_messages message "
                 + "JOIN ai_conversations conversation ON conversation.id = message.conversation_id "
                 + "WHERE conversation.user_id = ? ORDER BY message.id", userId));
         result.put("feedback", jdbc.queryForList("SELECT message_id, helpful, reason, created_at "
@@ -88,14 +93,41 @@ public class AccountDataService {
         return result;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long userId, String password) {
+        delete(userId, null, null, password);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void delete(Long userId, String sessionId, String role, String password) {
         User user = requireUser(userId);
         if ("ADMIN".equals(user.getRole())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "管理员账户需先移交审核记录后再注销");
         }
-        if (password == null || !passwords.matches(password, user.getPasswordHash())) {
+        if (password == null || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                || !passwords.matches(password, user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "密码不正确");
+        }
+        // Use the same quota -> user lock order as original-file uploads.
+        originals.lockForAccountDeletion();
+        var locked = jdbc.queryForList("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, userId);
+        if (locked.isEmpty()) throw new UnauthorizedException("账户不存在或已停用");
+        if (sessionId != null && !sessionId.isBlank() && DatabaseTables.exists(jdbc, "auth_sessions")) {
+            var active = jdbc.queryForList(
+                    "SELECT id FROM auth_sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at > NOW() FOR UPDATE",
+                    String.class, sessionId, userId);
+            if (active.isEmpty()) throw new UnauthorizedException("登录会话已失效，请重新登录");
+        }
+        User current = requireUser(userId);
+        if ((role != null && !role.equals(current.getRole()))
+                || !java.util.Objects.equals(user.getPasswordHash(), current.getPasswordHash())
+                || !java.util.Objects.equals(user.getRole(), current.getRole())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "账户状态刚刚变化，请重新核对后注销");
+        }
+        originals.queueAccountDeletion(userId);
+        if (DatabaseTables.exists(jdbc, "teaching_student_claims")) {
+            // The binding is account-local. Official roster rows and approval audit remain.
+            jdbc.update("DELETE FROM teaching_student_claims WHERE user_id = ?", userId);
         }
         jdbc.update("DELETE FROM contact_messages WHERE user_id = ?", userId);
         jdbc.update("DELETE FROM knowledge_submissions WHERE user_id = ?", userId);

@@ -1,9 +1,15 @@
+<script setup>
+import { sessionReauthenticationPath } from '@/utils/checkInLink'
+
+const loginHref = sessionReauthenticationPath(window.location)
+</script>
+
 <template>
   <main class="session-ended" aria-labelledby="session-ended-title">
     <section role="status">
       <h1 id="session-ended-title">登录状态已变更</h1>
       <p>当前页面已停止访问账号数据，请重新登录后继续</p>
-      <a href="/login?reauth=1">重新登录</a>
+      <a :href="loginHref">重新登录</a>
     </section>
   </main>
 </template>

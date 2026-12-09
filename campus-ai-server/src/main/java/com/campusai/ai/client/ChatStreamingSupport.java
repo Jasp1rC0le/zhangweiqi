@@ -3,9 +3,14 @@ package com.campusai.ai.client;
 import com.campusai.dto.ChatResponse;
 import com.campusai.security.AuthSessionService;
 import jakarta.annotation.PreDestroy;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import tools.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +23,7 @@ import java.util.function.Consumer;
 @Component
 public class ChatStreamingSupport implements AutoCloseable {
     @FunctionalInterface public interface Operation { ChatResponse run(Consumer<String> delta); }
+    @FunctionalInterface public interface StreamOperation<T> { T run(Consumer<String> delta); }
     private record Event(String type,Object data) {}
     private final ObjectMapper json;
     private final AuthSessionService sessions;
@@ -35,7 +41,21 @@ public class ChatStreamingSupport implements AutoCloseable {
         },new ThreadPoolExecutor.AbortPolicy());
         workers.allowCoreThreadTimeOut(true);
     }
+
+    public <T> ResponseEntity<StreamingResponseBody> streamResponse(HttpServletResponse response, long user, String sid,
+            String role, StreamOperation<T> operation) {
+        // Spring may suppress flushes on the StreamingResponseBody wrapper; SSE needs the servlet stream.
+        StreamingResponseBody body = ignored -> streamValue(response.getOutputStream(), user, sid, role, operation);
+        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store, no-transform")
+                .header("X-Accel-Buffering", "no")
+                .body(body);
+    }
+
     public void stream(OutputStream output,long user,String sid,String role,Operation operation) throws IOException {
+        streamValue(output,user,sid,role,operation::run);
+    }
+    public <T> void streamValue(OutputStream output,long user,String sid,String role,StreamOperation<T> operation) throws IOException {
         var active=new AtomicBoolean(true);var events=new ArrayBlockingQueue<Event>(32);
         long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMs);Future<?> job=null;
         try {
@@ -52,7 +72,7 @@ public class ChatStreamingSupport implements AutoCloseable {
                     };
                     try {
                         int[] characters={0};
-                        ChatResponse result=operation.run(delta->{
+                        T result=operation.run(delta->{
                             if(delta==null || delta.isEmpty())return;
                             if(delta.length()>200000 || (characters[0]+=delta.length())>200000) throw new IllegalStateException("stream answer too large");
                             publish.accept(new Event("delta",Map.of("content",delta)));

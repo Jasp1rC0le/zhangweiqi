@@ -20,9 +20,7 @@
 
     </insert>
 
-    <select id="findAllByConversationId"
-            resultType="com.campusai.knowledge.model.CitationSourceResult">
-
+    <sql id="citationSources">
         select citation.message_id,
                citation.citation_index,
 
@@ -33,7 +31,10 @@
                document.category,
                document.source_department,
                document.source_url,
-               document.published_at
+               document.published_at,
+               document.effective_at, document.expires_at,
+               document.reviewed_at, document.review_after, document.review_note,
+               document.status as document_status
 
         from ai_message_citations citation
 
@@ -45,7 +46,11 @@
 
                  inner join knowledge_documents document
                             on document.id = chunk.document_id
+    </sql>
 
+    <select id="findAllByConversationId"
+            resultType="com.campusai.knowledge.model.CitationSourceResult">
+        <include refid="citationSources"/>
         where message.conversation_id = #{conversationId}
 
         order by message.id asc,
@@ -53,4 +58,30 @@
 
     </select>
 
+    <select id="findAllByMessageId" resultType="com.campusai.knowledge.model.CitationSourceResult">
+        <include refid="citationSources"/>
+        where message.id = #{messageId}
+        order by citation.citation_index asc
+    </select>
+
+    <select id="findPublishedByMessageAndSchool"
+            resultType="com.campusai.knowledge.model.KnowledgeSearchResult">
+        select chunk.id as chunk_id, document.id as document_id,
+               document.title, document.category, document.source_department, document.source_url,
+               document.published_at, document.effective_at, document.expires_at,
+               document.reviewed_at, document.review_after, document.review_note,
+               document.status as document_status, chunk.content
+        from ai_message_citations citation
+        inner join knowledge_chunks chunk on chunk.id = citation.chunk_id
+        inner join knowledge_documents document on document.id = chunk.document_id
+        where citation.message_id = #{messageId}
+          and document.school_id = #{schoolId}
+          and document.status = 'PUBLISHED'
+          and citation.citation_index in
+          <foreach collection="citationIndexes" item="position" open="(" separator="," close=")">
+              #{position}
+          </foreach>
+        order by citation.citation_index
+        limit 5
+    </select>
 </mapper>

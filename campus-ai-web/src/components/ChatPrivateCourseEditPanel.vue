@@ -89,11 +89,11 @@ onBeforeUnmount(()=>{disposed=true;resource.dispose()})
       <button type="button" :disabled="locked" @click="reselect">重新选择原安排</button>
       <form v-if="state.phase!=='preview'" @submit.prevent="prepare">
         <label class="wide">课程名称<input v-model="form.name" required maxlength="100" :disabled="locked" /></label>
-        <label>新星期<select v-model="form.weekday" required :disabled="locked"><option v-for="(d,i) in ['一','二','三','四','五','六','日']" :key="d" :value="i+1">周{{d}}</option></select></label>
+        <label>新星期<SelectField v-model="form.weekday" required :disabled="locked"><option v-for="(d,i) in ['一','二','三','四','五','六','日']" :key="d" :value="i+1">周{{d}}</option></SelectField></label>
         <label>仅修改这些周次<input v-model="form.weeks" required maxlength="160" :disabled="locked" placeholder="例如2;4，其他周保留" /></label>
-        <label class="wide">时间填写方式<select v-model="form.periodMode" :disabled="locked"><option :value="false">起止钟点</option><option :value="true">开始和结束节次</option></select></label>
+        <label class="wide">时间填写方式<SelectField v-model="form.periodMode" :disabled="locked"><option :value="false">起止钟点</option><option :value="true">开始和结束节次</option></SelectField></label>
         <template v-if="form.periodMode"><label>开始节次<input v-model="form.startPeriod" required type="number" min="1" max="16" :disabled="locked" /></label><label>结束节次<input v-model="form.endPeriod" required type="number" min="1" max="16" :disabled="locked" /></label></template>
-        <template v-else><label>开始钟点<input v-model="form.startTime" required type="time" :disabled="locked" /></label><label>结束钟点<input v-model="form.endTime" required type="time" :disabled="locked" /></label></template>
+        <template v-else><label>开始钟点<TimeField v-model="form.startTime" required  :disabled="locked"  /></label><label>结束钟点<TimeField v-model="form.endTime" required  :disabled="locked"  /></label></template>
         <label>新任课教师<input v-model="form.teacher" maxlength="100" :disabled="locked" placeholder="未录入可留空" /></label>
         <label>新教室<input v-model="form.room" maxlength="100" :disabled="locked" /></label>
         <p class="source wide">仅支持原有周次中的明确范围；某一天不自动替换全部周次。钟点与节次不混填，跨单位重叠仍需人工核对。</p>

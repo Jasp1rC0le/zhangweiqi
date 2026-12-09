@@ -23,6 +23,7 @@ import { addDays, chinaDate, dayNumber, defaultSemester } from '@/utils/timetabl
 import CourseWeekGrid from './CourseWeekGrid.vue'
 import PersonalScheduleOperations from './PersonalScheduleOperations.vue'
 import CourseImageImport from './CourseImageImport.vue'
+import SchoolAcademicImport from './SchoolAcademicImport.vue'
 import { courseImageImportFeedback } from '@/utils/courseImageRecognition'
 import { parseCourseText, coursesToCsv } from '@/utils/courseImport'
 import { readCourseUpload } from '@/utils/courseUpload'
@@ -36,7 +37,7 @@ import { focusWorkflowElement, cancelWorkflowFocus } from '@/utils/teachingWorkf
 
 const props = defineProps({ manageOnly: { type: Boolean, default: false }, layoutReady: { type: String, default: 'ready' }, exportRequested: { type: Boolean, default: false }, manageRequested: { type: Boolean, default: false } })
 
-const emit = defineEmits(['imported'])
+const emit = defineEmits(['imported', 'edited'])
 const store = useCourseScheduleStore(),
   clock = useTimetableClock()
 const editing = ref(false),
@@ -47,7 +48,7 @@ const editing = ref(false),
   preview = ref(null),
   busy = ref(false),
   reading = ref(false),
-  imageBusy = ref(false), imagePending = ref(false),
+  imageBusy = ref(false), imagePending = ref(false), academicBusy = ref(false), academicPending = ref(false),
   error = ref(''),
   versionConflict = ref(false),
   notice = ref(''),
@@ -62,14 +63,16 @@ const courseRoot = ref(), readErrorTarget = ref(), exportNotice = ref()
 const draftFields = ['semester', 'firstMonday', 'remindDays']
 const draftBaseline = ref(captureDraftFields(form, draftFields))
 const dirty = computed(
-    () => editing.value && (!!raw.value.trim() || imagePending.value || hasDraftFieldChanges(form, draftBaseline.value)),
+    () => editing.value && (!!raw.value.trim() || imagePending.value || academicPending.value || hasDraftFieldChanges(form, draftBaseline.value)),
   ),
   baseUnavailable = computed(() => busy.value || reading.value || confirming.value || operationsBusy.value),
-  unavailable = computed(() => baseUnavailable.value || imageBusy.value)
-async function openOperations(){if(unavailable.value||editing.value)return;await operationsPanel.value?.openPanel()}
+  unavailable = computed(() => baseUnavailable.value || imageBusy.value || academicBusy.value)
+async function openOperations(options={}){if(unavailable.value)return;if(editing.value){if(!(await cancel()))return;await nextTick()}await operationsPanel.value?.openPanel(options)}
+async function closeSurface(){if(unavailable.value)return false;if(editing.value)return cancel();return await operationsPanel.value?.closePanel()??true}
+async function afterPersonalChanged(value){const owner=store.principal;await store.load(true);if(owner===store.principal&&!disposed&&!store.error&&value?.quick)emit('edited',{owner,date:value.date})}
 async function openTeacherEditing(){if(unavailable.value||editing.value||operationsDirty.value)return;await operationsPanel.value?.openPanel({operation:'BATCH',missingTeachersOnly:true,firstMonday:store.schedule?.firstMonday})}
 const filledTeachers=computed(()=>store.schedule?.courses.filter(course=>course.teacher?.trim()).length||0)
-defineExpose({ dirty:computed(()=>dirty.value||operationsDirty.value), importing:editing, unavailable, openImport, openManagement, openOperations })
+defineExpose({ dirty:computed(()=>dirty.value||operationsDirty.value), importing:editing, unavailable, openImport, openManagement, openOperations, closeSurface })
 useUnsavedChanges(
   () => dirty.value || operationsDirty.value,
   () => unavailable.value,
@@ -141,7 +144,10 @@ function invalidatePreview() {
   notice.value = ''
   fileNotice.value = ''
 }
-async function openImport() {
+async function openImport(mode='image') {
+  if(unavailable.value||operationsDirty.value)return
+  if(!editing.value&&operationsPanel.value&&!(await operationsPanel.value.closePanel()))return
+  importMode.value=['academic','image','file'].includes(mode)?mode:'image'
   if (!editing.value) { await startImport(); return }
   await nextTick()
   importHeading.value?.focus({ preventScroll: true })
@@ -211,7 +217,7 @@ async function startImport(fromAction = true) {
   })
 }
 async function cancel() {
-  if (unavailable.value) return
+  if (unavailable.value) return false
   if (
     dirty.value &&
     !(await confirm('本次选图及未保存的表格、学期、日期和提醒设置会被放弃，已保存的课表不会改变', {
@@ -220,12 +226,13 @@ async function cancel() {
       cancelText: '继续编辑',
     }))
   )
-    return
+    return false
   fileGeneration++
   editing.value = false
   raw.value = ''
   preview.value = null
   error.value = ''
+  return true
 }
 async function inspect() {
   error.value = ''
@@ -300,6 +307,13 @@ async function afterImageImported(result) {
   notice.value=feedback.message
   const weekdays=result.schedule.courses.filter(c=>c.weeks.includes(result.week)).map(c=>c.weekday)
   emit('imported',{owner:result.owner,date:addDays(result.schedule.firstMonday,7*(result.week-1)+Math.min(...weekdays)-1),count:result.importedRows,week:result.week,warnings:result.warnings?.length||0,...feedback})
+}
+async function afterAcademicImported(result) {
+  if(disposed||result.owner!==store.principal)return
+  try{if(!store.adopt(result.schedule,result.owner))return}catch{error.value='同步回执待核对，请刷新课表';return}
+  fileGeneration++;fileRead?.abort();fileRead=null;editing.value=false;raw.value='';preview.value=null;academicPending.value=false;academicBusy.value=false;error.value='';versionConflict.value=false
+  notice.value=result.message
+  emit('imported',{owner:result.owner,date:result.date,count:result.occurrences,warnings:result.warnings?.length||0,message:result.message,academic:true,profile:result.profile,attendance:result.attendance,revision:result.schedule.revision})
 }
 async function refreshAfterImage(){const owner=store.principal,generation=fileGeneration;await store.load(true);if(!disposed&&owner===store.principal&&generation===fileGeneration&&!store.error)editing.value=false}
 async function save() {
@@ -447,7 +461,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section ref="courseRoot" class="course-panel" aria-label="私人课程表格" :aria-busy="unavailable || store.loading">
-    <PersonalScheduleOperations ref="operationsPanel" v-if="store.principal && !editing" :scope="store.principal" :disabled="busy||reading||confirming" @state="operationsBusy=$event.busy;operationsDirty=$event.dirty" @changed="store.load(true)" />
+    <PersonalScheduleOperations ref="operationsPanel" v-if="store.principal && !editing" :scope="store.principal" :disabled="busy||reading||confirming" @state="operationsBusy=$event.busy;operationsDirty=$event.dirty" @changed="afterPersonalChanged" />
     <p v-if="store.loading" role="status">正在读取课程表格…</p>
     <div v-if="store.error" ref="readErrorTarget" class="course-alert" role="alert" tabindex="-1" :data-workflow-ready="layoutReady">
       <p>{{ store.error }}</p>
@@ -508,11 +522,11 @@ onBeforeUnmount(() => {
             上一周
           </button>
           <label
-            >查看周次<select v-model="selectedWeek">
+            >查看周次<SelectField v-model="selectedWeek">
               <option v-for="week in 30" :key="week" :value="week">
                 第{{ week }}周{{ week === currentWeek ? ' · 本周' : '' }}
               </option>
-            </select></label
+            </SelectField></label
           >
           <button
             class="work-button"
@@ -601,9 +615,12 @@ onBeforeUnmount(() => {
     </div>
     <form v-if="editing" ref="importHeading" class="course-import" tabindex="-1" aria-label="导入课表" :data-workflow-ready="layoutReady" @submit.prevent="inspect">
       <div class="course-import-methods" role="group" aria-label="选择课表导入方式">
+        <button class="work-button" type="button" :aria-pressed="importMode === 'academic'" :disabled="unavailable" @click="importMode = 'academic'">教务同步</button>
         <button class="work-button" type="button" :aria-pressed="importMode === 'image'" :disabled="unavailable" @click="importMode = 'image'"><NavigationIcon name="timetable" />截图</button>
         <button class="work-button" type="button" :aria-pressed="importMode === 'file'" :disabled="unavailable" @click="importMode = 'file'"><NavigationIcon name="sources" />表格</button>
       </div>
+      <SchoolAcademicImport v-if="importMode === 'academic'" :scope="store.principal" :revision="store.schedule?.revision||0" :disabled="baseUnavailable||imageBusy||!store.loaded||!!store.error" @busy="academicBusy=$event" @pending="academicPending=$event" @imported="afterAcademicImported" @refresh="refreshAfterImage" />
+      <button v-if="importMode === 'academic'" class="work-button" type="button" :disabled="academicBusy" @click="cancel">返回课表</button>
       <CourseImageImport v-show="importMode === 'image'" :scope="store.principal" :revision="store.schedule?.revision||0" :disabled="baseUnavailable||!store.loaded||!!store.error" @busy="imageBusy=$event" @pending="imagePending=$event" @imported="afterImageImported" @refresh="refreshAfterImage" />
 <button v-if="importMode === 'image'" class="work-button" type="button" :disabled="imageBusy" @click="cancel">返回课表</button>
       <fieldset v-show="importMode === 'file'" :disabled="unavailable||versionConflict">

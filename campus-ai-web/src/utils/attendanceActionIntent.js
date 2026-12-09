@@ -1,3 +1,5 @@
+import { resolveAcademicIntent } from './academicRecords.js'
+
 const quoted=/[《“「"]([^《》“”「」"\n]*)[》”」"]/g
 const statusWords='旷课|早退|按时(?:到达|到课)?|正常出勤|迟到|请假|缺勤|未到|没来|已到'
 const operation='设为|设置为|设置成|改成|改为|记为|记成|标记为|标为|登记为'
@@ -60,7 +62,8 @@ export function resolveAttendanceContinuation(text,{previous,scope}={}){
 export function unresolvedPrivateAction(text){
   if(typeof text!=='string'||explanatoryActionRequest(text))return null
   const probe=strip(text)
-  if(/(?:我|本人|个人).*(?:考试成绩|成绩|绩点|学号|已修学分)/.test(probe)&&(!/政策|规定|制度|流程|要求|知识点|公式|怎么算/.test(probe)||/修改|更正|设为|改成|录入|删除/.test(probe)))return clarify('可在聊天使用本人学业工具查询已绑定学号，或核读本人选定的成绩文件并按已有绩点试算；不修改教务成绩，不按姓名认领数据。本条未保存或发送模型。')
+  if(resolveAcademicIntent(probe)||/(?:我的|本人的?|个人的?)已修学分/.test(probe))
+    return clarify('可在聊天使用本人学业工具查询已绑定学号，或核读本人选定的成绩文件并按已有绩点试算；不修改教务成绩，不按姓名认领数据。本条未保存或发送模型。')
   if(/保存|存一下|存好|记下|收好/.test(probe)&&/课表|课程表|考勤|学生名单|花名册/.test(probe))return clarify('当前没有打开的对应草稿，不能仅凭这句话声称保存。课表请先导入或新增课程，考勤/名单须走正常授权入口；本条未读写或发给模型。')
   return null
 }

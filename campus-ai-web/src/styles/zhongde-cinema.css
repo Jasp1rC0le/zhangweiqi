@@ -1,0 +1,70 @@
+html, body { background: var(--page-paper); }
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) {
+  --ct-ink: var(--page-ink);
+  --ct-line: var(--page-line);
+  background: var(--page-paper);
+}
+html:root body .workspace.workspace:is(.chat-focused,.calm-workspace) .workspace-pane {
+  border-color: var(--page-line);
+  box-shadow: var(--page-shadow-surface);
+}
+html:root body .work-page>:is(header,.work-heading) h1{letter-spacing:-.035em;text-wrap:balance}
+html:root body .teaching-page .teaching-heading{padding-bottom:24px;border-bottom:1px solid var(--page-line)}
+.zhongde-section-label{margin:0 0 8px;font-size:13px;color:var(--page-muted)}
+html:root body .teaching-page .teaching-heading h1{font-size:clamp(28px,3vw,42px);line-height:1.2}
+.zhongde-demo {
+  --control-face: var(--page-raised);
+  --control-ink: var(--page-ink);
+  --control-muted: var(--page-muted);
+  --control-line: var(--page-control-line);
+  --control-accent: var(--page-accent);
+  --control-selected: var(--page-soft);
+  min-height: 100svh;
+  color: var(--page-ink);
+  background: var(--page-paper);
+  font-family: -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+}
+.zhongde-cover{min-height:340px;padding:28px max(24px,calc((100vw - 1120px)/2)) 80px;color:var(--page-stage-ink);background:linear-gradient(105deg,var(--page-stage-deep) 16%,var(--page-stage-cast)),linear-gradient(var(--page-stage-cast),var(--page-stage-cast)),url('/campus-architecture.jpg') center 47%/cover}
+.zhongde-cover nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px;font-size:13px}
+.zhongde-cover nav a{color:var(--page-stage-ink);font-weight:650;font-size:20px;text-decoration:none;padding:8px 0}
+.zhongde-cover nav span{border:1px solid var(--page-stage-rim);border-radius:24px;padding:7px 14px}
+.zhongde-cover h1{font-size:clamp(38px,5vw,64px);letter-spacing:-.055em;line-height:1.15;margin:14px 0 20px;font-weight:600}
+.zhongde-cover p{font-size:14px;color:var(--page-stage-muted);margin:0;line-height:1.7}
+.zhongde-cover .zhongde-eyebrow{font-size:13px}
+.zhongde-console{position:relative;max-width:1120px;margin:-38px auto 0;background:var(--page-raised);border:1px solid var(--page-line);border-radius:16px 16px 0 0;padding:32px 40px;box-shadow:var(--page-shadow-surface)}
+.zhongde-controls{display:grid;grid-template-columns:1fr 1.5fr;gap:24px;padding-bottom:28px;border-bottom:1px solid var(--page-line)}
+.zhongde-controls label{display:grid;gap:10px;color:var(--page-muted);font-size:13px}
+.zhongde-demo select,.zhongde-demo button{min-height:44px;border:1px solid var(--page-control-line);border-radius:8px;padding:10px 14px;background:var(--page-raised);color:var(--page-ink);font:inherit;font-size:14px}
+.zhongde-demo select{max-width:100%}.zhongde-demo button{cursor:pointer}.zhongde-demo button:disabled{cursor:not-allowed;opacity:.55}
+.zhongde-demo :is(a,button,select,summary):focus-visible{outline:3px solid var(--page-accent);outline-offset:4px}
+.zhongde-demo button:not(:disabled):hover{background:var(--page-soft);border-color:var(--page-accent)}
+.zhongde-lesson-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:28px}
+.zhongde-lesson-heading h2{margin:8px 0;font-size:24px;letter-spacing:-.03em}
+.zhongde-lesson-heading p{font-size:13px;color:var(--page-muted);margin:0}.zhongde-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.zhongde-count strong{font-size:32px;color:var(--page-accent);font-weight:500}
+.zhongde-hint{font-size:13px;color:var(--page-muted);line-height:1.7;margin:10px 0 22px}
+.zhongde-roster{list-style:none;padding:0;margin:0}.zhongde-roster li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--page-line)}
+.zhongde-roster strong{display:block;font-size:15px;font-weight:550}.zhongde-roster small{display:block;margin-top:6px;color:var(--page-muted);font-size:12px;font-variant-numeric:tabular-nums}.zhongde-roster select{min-width:112px}
+.zhongde-actions{display:flex;justify-content:flex-end;gap:12px;padding-top:24px}.zhongde-demo .zhongde-submit{color:var(--page-stage-ink);background:var(--page-accent);border-color:var(--page-accent)}.zhongde-demo .zhongde-submit:not(:disabled):hover{color:var(--page-stage-ink);background:var(--page-deep)}
+.zhongde-notice{min-height:24px;font-size:14px;color:var(--page-success);line-height:1.6}.zhongde-boundary{font-size:13px;color:var(--page-muted);border-top:1px solid var(--page-line);line-height:1.8;padding-top:16px}.zhongde-boundary summary{cursor:pointer;min-height:44px;display:list-item;align-content:center}
+.zhongde-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:no-preference){.zhongde-console{animation:zhongde-arrive .55s cubic-bezier(.22,1,.36,1) both}.zhongde-demo button{transition:background .16s ease,border-color .16s ease}}
+@keyframes zhongde-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.zhongde-cover{min-height:300px;padding:20px 22px 65px;background-position:62% 50%}.zhongde-cover nav{margin-bottom:36px}.zhongde-console{margin:-28px 12px 0;padding:24px 18px}.zhongde-controls{grid-template-columns:1fr;gap:16px}.zhongde-lesson-heading{align-items:flex-start}.zhongde-lesson-heading h2{font-size:20px}.zhongde-count strong{font-size:26px}.zhongde-actions button{flex:1}}
+@media(forced-colors:active){.zhongde-cover{background:Canvas;color:CanvasText;border:1px solid CanvasText}.zhongde-cover p,.zhongde-cover nav a{color:CanvasText}}
+/* QA refinement: keep the roster readable and the commit action within reach. */
+@media(min-width:701px){.zhongde-cover{min-height:304px;padding-bottom:60px}.zhongde-console{max-width:1040px}.zhongde-cover{padding-left:max(24px,calc((100vw - 1040px)/2));padding-right:max(24px,calc((100vw - 1040px)/2))}.zhongde-roster li{padding:12px 0}}
+.zhongde-actions{position:sticky;bottom:0;z-index:2;background:var(--page-raised);padding:16px 0;border-top:1px solid var(--page-line);margin-top:20px}
+@media(max-width:700px){.zhongde-controls{padding-bottom:20px;gap:12px}.zhongde-lesson-heading{margin-top:22px}.zhongde-actions{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+/* Shared palette for the signed-in workspace. */
+html:root body .workspace.workspace:is(.calm-workspace,.chat-focused) .work-page{background:var(--page-paper);color:var(--page-ink)}
+html:root body .workspace.workspace .work-page :is(.work-heading,.teaching-heading)>div>h1{color:var(--page-ink)}
+html:root body .workspace.workspace .work-page :is(.work-heading,.teaching-heading){padding-top:4px}
+html:root body .workspace.workspace .work-page :is(input,select,textarea,button,a):focus-visible{outline:3px solid var(--page-accent);outline-offset:3px}
+html:root body .workspace.workspace.calm-workspace .workspace-content{background:var(--page-paper)}
+html:root body .workspace.workspace.calm-workspace .workspace-content .work-page{background:transparent}
+html:root body .workspace.workspace.calm-workspace .workspace-content :is(.project-studio,.account-page){background:transparent}
+html:root body .workspace.workspace.workspace.calm-workspace{--assistant-bg:var(--page-paper);--assistant-surface:var(--page-raised);--assistant-line:var(--page-line)}
+
+html:root body .workspace[data-section="zhongde-admin"] .workspace-content,html:root body .workspace[data-section="zhongde-admin"] .workspace-page{background:var(--page-paper)}
+.teaching-page{--assistant-bg:var(--page-paper);--assistant-panel:var(--page-recess);--assistant-surface:var(--page-raised);--assistant-line:var(--page-line);--assistant-ink:var(--page-ink)}

@@ -37,7 +37,10 @@ public final class MeteredAiModelClient implements AiModelClient {
         try {
             result = delta == null ? delegate.chat(messages, profile) : delegate.streamChat(messages, profile, delta);
         } catch (RuntimeException failure) {
-            try { guard.failed(ticket); }
+            try {
+                if (failure instanceof OpenAiCompatibleClient.BalanceDenied) guard.balanceDenied(ticket);
+                else guard.failed(ticket);
+            }
             catch (RuntimeException accountingFailure) { failure.addSuppressed(accountingFailure); }
             // If settlement fails the durable PENDING reservation remains occupied.
             throw failure;

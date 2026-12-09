@@ -98,5 +98,5 @@ test('real shared panel and chat integration compile, keep owner fences and expo
   assert.match(handler,/before === JSON.stringify\(form\)/);assert.match(handler,/state.target === original/);assert.match(handler,/epoch !== followupEpoch/)
   const view=readFileSync(new URL('../src/views/ChatView.vue',import.meta.url),'utf8')
   assert.match(view,/action\?\.kind==='TEACHING_LESSON_CHANGE'&&!\['PERSONAL_MANAGE','SCHEDULE_SOURCE'\].includes\(workflow\?\.workflow\)/)
-  assert.ok(view.indexOf('if(action){')<view.indexOf('const privateQuery ='))
+ assert.ok(view.indexOf('if(action){')<view.indexOf('const planned=attendanceReadRequest('))
 })

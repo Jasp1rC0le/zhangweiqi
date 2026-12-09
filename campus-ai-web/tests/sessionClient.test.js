@@ -28,7 +28,7 @@ test('expired session allows only exact public recovery and registration operati
   session.setToken('old-private-token', accountA)
   session.expire()
   const publicPosts = ['/api/auth/login', '/api/users', '/api/auth/password-reset/request',
-    '/api/auth/password-reset/confirm', '/api/auth/email/verify']
+    '/api/auth/password-reset/check', '/api/auth/password-reset/confirm', '/api/auth/email/verify']
   for (const path of publicPosts) await session.http.post(path, {})
   await session.http.get('/api/schools')
   assert.equal(seen.length, publicPosts.length + 1)

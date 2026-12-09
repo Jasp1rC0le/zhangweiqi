@@ -12,6 +12,12 @@ test('workflow speech act and topic slots keep private management requests local
 test('public policy, writing code, third-party downloads and negated operations stay ordinary questions',opts,()=>{
   for(const text of ['我想了解转班流程','复学有什么要求','教师身份申请条件是什么','如何办理退课','帮我设计考勤导出算法','请编写考勤导出接口','解释课程来源核定代码','帮我下载图书馆通知','不要删除考勤记录','别把某人转班','图书馆几点关门'])assert.equal(resolve(text),null,text)
 })
+test('mentioning reenrollment in a follow-up about requirements does not open a student-record workflow', opts, () => {
+  for (const text of ['要是退伍后复学，或者原专业已撤销，也跟2026那批在9月一起交申请吗？去问谁？',
+    '那退伍复学也要交原来的表吗？', '已经复学了需要问哪位老师？']) assert.equal(resolve(text), null, text)
+  assert.equal(resolve('打开复学核对').workflow, 'LIFECYCLE')
+  assert.equal(resolve('帮我把这名学生复学').workflow, 'LIFECYCLE')
+})
 test('same-owner followups reuse semantic subject and date slots, not unrelated old conversation',opts,()=>{
   const first={...resolve('导出上周的考勤'),scope};assert.equal(first.from,'2026-10-05');assert.equal(first.to,'2026-10-11')
   const next=resolve('那这周呢',first);assert.equal(next.workflow,'EVIDENCE');assert.equal(next.from,'2026-10-12');assert.equal(next.to,'2026-10-18')
@@ -31,7 +37,7 @@ test('shared calendar parser covers dates, weeks, months and rolling units witho
 })
 test('management export routes to capability-checked preparation while permanent archive never pretends to execute',opts,()=>{
   const result=resolve('导出本周管理操作历史');assert.equal(result.workflow,'MANAGEMENT_HISTORY');assert.match(result.notice,/先读取/);assert.match(result.notice,/管理员权限与服务能力/);assert.match(resolve('删除一年以前的考勤').workflow,/RETENTION/)
-  const route=teachingWorkflowDestination({...resolve('导出本周考勤'),url:'https://bad.example',userId:999,view:'ADMIN'});assert.equal(route.path,'/teaching');assert.equal(route.query.tool,'evidence');assert.equal(route.query.from,'2026-10-12');assert.equal(route.query.userId,undefined);assert.equal(route.query.view,undefined)
+  const route=teachingWorkflowDestination({...resolve('导出本周考勤'),url:'https://bad.example',userId:999,view:'ADMIN'});assert.equal(route.path,'/zhongde-attendance');assert.equal(route.query.tool,'evidence');assert.equal(route.query.from,'2026-10-12');assert.equal(route.query.userId,undefined);assert.equal(route.query.view,undefined)
 })
 test('route metadata is an allowlist and never authorizes arbitrary targets or silently accepts invalid dates',opts,()=>{
   assert.equal(teachingWorkflowRoute({tool:'sql',statement:'DROP'}),null);assert.equal(teachingWorkflowDestination({workflow:'UNKNOWN'}),null);assert.ok(teachingWorkflowRoute({tool:'evidence',from:'2026-02-30',to:today}).error)
@@ -62,6 +68,16 @@ test('route focus opens the existing disclosure without hiding its title under t
   const calls=[],summary={tagName:'SUMMARY',getAttribute:()=>null,focus:options=>calls.push(['focus',options])},element={style:{},tagName:'DETAILS',querySelector:()=>summary,scrollIntoView:options=>calls.push(['scroll',options])}
   assert.equal(focusWorkflowElement(element),true);assert.equal(element.open,true);assert.equal(element.style.scrollMarginTop,'90px');assert.deepEqual(calls,[['focus',{preventScroll:true}],['scroll',{block:'start',behavior:'auto'}]])
   assert.equal(focusWorkflowElement(null),false)
+})
+test('route focus keeps a native button in the keyboard tab order',opts,()=>{
+  let focused=false
+  const button={
+    style:{},tagName:'BUTTON',tabIndex:0,querySelector:()=>null,
+    getAttribute:()=>null,setAttribute:()=>assert.fail('Native button should keep its tab order'),
+    focus:()=>{focused=true},scrollIntoView:()=>{},
+  }
+  assert.equal(focusWorkflowElement(button),true)
+  assert.equal(focused,true)
 })
 test('a workspace transition delays one focus until enter completes and never steals scroll after user input or cutover',opts,()=>{
   const make=()=>{const handlers=new Map(),calls=[],page={isConnected:true,classList:{contains:()=>true},addEventListener:(name,fn)=>handlers.set(name,fn),removeEventListener:name=>handlers.delete(name)},element={style:{},tagName:'DETAILS',closest:()=>page,querySelector:()=>({tagName:'SUMMARY',getAttribute:()=>null,focus:()=>calls.push('focus')}),scrollIntoView:()=>calls.push('scroll')};return{handlers,calls,element}}

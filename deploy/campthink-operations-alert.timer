@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Campthink health and backup every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

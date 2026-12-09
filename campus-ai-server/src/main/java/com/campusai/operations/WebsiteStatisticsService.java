@@ -34,16 +34,11 @@ public class WebsiteStatisticsService {
     private static final List<String> SOURCES=List.of(
             source("QUESTION","ai_model_usage activity","activity.user_id","activity.created_at",""),
             source("QUESTION","ai_message_feedback activity","activity.user_id","activity.updated_at",""),
-            source("CANTEEN","campus_merchant_ratings activity","activity.user_id","activity.updated_at","activity.school_id=account.school_id"),
-            source("CANTEEN","campus_merchant_reviews activity","activity.user_id","activity.created_at","activity.school_id=account.school_id"),
-            source("CANTEEN","campus_review_likes activity JOIN campus_merchant_reviews review ON review.id=activity.review_id","activity.user_id","activity.created_at","review.school_id=account.school_id"),
             source("TIMETABLE","student_timetables activity","activity.user_id","activity.imported_at",""),
             source("TIMETABLE","student_course_schedules activity","activity.user_id","activity.imported_at",""),
-            source("WALL","campus_wall_entries activity","activity.user_id","activity.created_at","activity.school_id=account.school_id"),
-            source("WALL","campus_wall_likes activity JOIN campus_wall_entries entry ON entry.id=activity.entry_id","activity.user_id","activity.created_at","entry.school_id=account.school_id"),
             source("PROJECT","student_projects activity","activity.user_id","activity.updated_at","")
     );
-    private static final List<String> FEATURES=List.of("QUESTION","CANTEEN","TIMETABLE","WALL","PROJECT");
+    private static final List<String> FEATURES=List.of("QUESTION","TIMETABLE","PROJECT");
 
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ,timeout=8)
     public Statistics read(Long school,int days){

@@ -95,10 +95,10 @@ test('field-only operation drafts remain dirty when choices are cleared, without
 test('new completion cannot change source before a field-only draft is discarded and settled saves clear their fields', opts, () => {
   const source = readFileSync(new URL('../src/components/PersonalScheduleOperations.vue', import.meta.url), 'utf8')
   assert.match(source, /const fieldsDirty = computed\(\(\) => hasDraftFieldChanges\(form, fieldBaseline\)\)/)
-  assert.match(source, /const dirty = computed\(\(\) => fieldsDirty.value \|\| keys.value.length/)
+  assert.match(source, /quickTarget.value \? quickChanged.value : fieldsDirty.value \|\| keys.value.length/)
   assert.match(source, /Object.keys\(defaultForm\).filter\(key => !\['operation', 'destination'\].includes\(key\)\)/)
   assert.match(source, /async function openPanel[\s\S]*?disposed \|\| dirty.value\) return[\s\S]*?resetForm\(\)[\s\S]*?sourceIntent.value = \{/)
-  assert.match(source, /sourceIntent.value = null\s+resetForm\(\)\s+open.value = false/)
+  assert.match(source, /sourceIntent.value = null\s+resetForm\(\)\s+quickTarget.value = null\s+open.value = false/)
   assert.equal((source.match(/keys.value = \[\]\s+resetForm\(\)\s+notice.value/g) || []).length, 2)
   assert.match(source, /清除选择不会放弃字段/)
 })

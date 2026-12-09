@@ -26,6 +26,7 @@ test('source and extracted release layouts resolve without mixing their artifact
   const put = async (name, contents = 'fixture') => { const file = path.join(root, name); await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, contents) }
   await put('deploy/migrations/V20261004__ai_spend.sql')
   await put('deploy/migrations/V20261009__contact_submission_keys.sql')
+  await put('deploy/migrations/2026-11-09-password-reset-dispatch.sql')
   await put('campus-ai-server/target/campus-ai-server-0.0.1-SNAPSHOT.jar')
   await put('campus-ai-server/src/main/resources/schema.sql')
   assert.equal((await resolveSmokeArtifacts(root)).layout, 'source')

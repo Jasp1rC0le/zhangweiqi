@@ -35,7 +35,7 @@ const panel = readFileSync(new URL('../src/views/AdminBatchImportPanel.vue', imp
 const parent = readFileSync(new URL('../src/views/AdminView.vue', import.meta.url), 'utf8')
 test('scan select labels are explicit and do not contain option text', { timeout: 1000 }, () => {
   for (const [id, label] of [['batch-max-pages', '最多页面'], ['batch-max-depth', '链接深度']]) {
-    assert.match(panel, new RegExp(`<label for="${id}">${label}</label><select id="${id}"`))
+    assert.match(panel, new RegExp(`<label for="${id}">${label}</label><SelectField id="${id}"`))
   }
 })
 test('batch editing stays mounted during module switches and participates in leave protection', { timeout: 1000 }, () => {
@@ -49,7 +49,7 @@ test('both import modes and revision choices lock during parsing publishing and 
   for (const mode of ['page', 'site']) {
     assert.match(panel, new RegExp(`:disabled="busy" @click="urlMode = '${mode}'"`))
   }
-  assert.match(panel, /<select v-model="item\.revisionOf" :disabled="busy">/)
+  assert.match(panel, /<SelectField v-model="item\.revisionOf" :disabled="busy">/)
   assert.match(panel, /parsing\.value \|\| publishing\.value \|\| confirming\.value/)
 })
 test('late previews and write results are gated and partial publication is reported honestly', { timeout: 1000 }, () => {

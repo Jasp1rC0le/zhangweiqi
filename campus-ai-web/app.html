@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5efdf" />
+    <link rel="icon" type="image/svg+xml" href="/campthink-mark.svg" />
+    <link rel="mask-icon" href="/campthink-mark.svg" color="#252e42" />
+    <meta name="description" content="Campthink 校园助手支持同步和导入个人课表、查询考勤和提交请假。教师可按课点名，辅导员和书记按权限审批请假，AI 助手按账号权限回答课表与考勤问题。" />
+    <title>Campthink｜校园课表、考勤与请假助手</title>
+    <link rel="stylesheet" href="/startup.css" />
+    <script src="/startup-guard.js" blocking="render"></script>
+  </head>
+  <body>
+    <div id="app">
+      <section id="campthink-startup" class="campthink-startup" role="status" aria-label="正在载入 Campthink">
+        <div class="campthink-opening" aria-hidden="true">
+          <div class="intro-brand">
+            <svg class="camp-mark" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+              <path d="M4 13 21 3v11l-7 4v10L4 34V13Z" />
+              <path d="m36 27-17 10V26l7-4V12l10-6v21Z" />
+            </svg>
+            <span>Campthink</span>
+          </div>
+          <p class="intro-status">PREPARING YOUR CAMPUS</p>
+          <span class="intro-line"></span>
+        </div>
+        <p class="startup-attendance-label">正在读取考勤</p>
+        <div class="startup-recovery">
+          <h1 id="startup-title" data-startup-title>页面暂时没有载入</h1>
+          <p data-startup-message>请检查网络后刷新浏览器，或返回首页重试。</p>
+          <a href="/">返回首页重试</a>
+        </div>
+        <noscript><p class="startup-no-script">请启用 JavaScript 后重新载入 Campthink。</p></noscript>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

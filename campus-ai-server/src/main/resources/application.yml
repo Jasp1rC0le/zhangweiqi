@@ -40,12 +40,15 @@ mybatis:
     map-underscore-to-camel-case: true
 app:
   teaching:
+    intake-enabled: ${APP_TEACHING_INTAKE_ENABLED:false}
     enabled: ${APP_TEACHING_ENABLED:false}
     identity-enabled: ${APP_TEACHING_IDENTITY_ENABLED:${APP_TEACHING_ENABLED:false}}
     roster-enabled: ${APP_TEACHING_ROSTER_ENABLED:false}
     lifecycle-enabled: ${APP_TEACHING_LIFECYCLE_ENABLED:false}
     responsibility-enabled: ${APP_TEACHING_RESPONSIBILITY_ENABLED:false}
     lesson-change-enabled: ${APP_TEACHING_LESSON_CHANGE_ENABLED:false}
+    night-roll-call:
+      boundary: ${APP_TEACHING_NIGHT_ROLL_CALL_BOUNDARY:}
     reminder-delay-ms: ${TEACHING_REMINDER_DELAY_MS:30000}
     reminder-lesson-batch: ${TEACHING_REMINDER_LESSON_BATCH:100}
     reminder-notice-batch: ${TEACHING_REMINDER_NOTICE_BATCH:1000}
@@ -80,7 +83,7 @@ app:
       monthly-cny: ${AI_PLATFORM_MONTHLY_CNY:200}
       max-input-bytes: ${AI_MAX_INPUT_BYTES:48000}
       admin-user-id: ${AI_COST_ADMIN_USER_ID:0}
-    daily-token-limit: ${AI_DAILY_TOKEN_LIMIT:60000}
+    daily-token-limit: ${AI_DAILY_TOKEN_LIMIT:0}
     max-concurrent: ${AI_MAX_CONCURRENT:16}
     circuit-cooldown-seconds: ${AI_CIRCUIT_COOLDOWN_SECONDS:30}
     pricing:

@@ -1,4 +1,5 @@
 <script setup>
+import MotionSwitch from './MotionSwitch.vue'
 import { useId } from 'vue'
 defineProps({state:{type:Object,required:true}, pending:Boolean, busy:Boolean, enabledAllowed:Boolean,
   scope:{type:String,required:true}, notice:{type:String,default:''},
@@ -20,7 +21,7 @@ const helpId = useId()
       <slot name="pending-detail" />
     </div>
     <div class="form-recovery-settings">
-      <label><input type="checkbox" :checked="state.enabled" :disabled="busy || pending || (!state.enabled && !enabledAllowed)"
+      <label><MotionSwitch :checked="state.enabled" :disabled="busy || pending || (!state.enabled && !enabledAllowed)"
         :aria-describedby="helpId" @change="$emit('toggle',$event.target.checked)" />本机暂存 30 分钟</label>
       <details><summary>暂存说明</summary>
         <p>默认关闭；开启后仅在本标签页的浏览器会话存储中{{storageDescription}}。不保存原附件或登录凭据，不上传服务器、不发送给 AI；不是长期备份</p>

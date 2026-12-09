@@ -29,10 +29,22 @@ test('receipt migration matches fresh schema and is packaged explicitly',{timeou
   assert.ok(restore.includes("table_name='contact_submission_keys'"))
 })
 
+test('chat reply receipt has the same definition for migrated and new databases', async () => {
+  const migration = await source('deploy/migrations/2026-11-22-ai-chat-request-receipts.sql')
+  const definition = text => text.match(/CREATE TABLE IF NOT EXISTS ai_chat_request_receipts \([\s\S]+?ENGINE=InnoDB;/)?.[0]
+  const expected = definition(migration)
+  assert.ok(expected)
+  assert.equal(definition(await source('database/schema.sql')), expected)
+  assert.equal(definition(await source('campus-ai-server/src/main/resources/schema.sql')), expected)
+  assert.match(expected, /PRIMARY KEY \(conversation_id, request_id\)/)
+  assert.match(expected, /REFERENCES ai_conversations \(id\) ON DELETE CASCADE/)
+})
+
 test('release verifies mjs tests and uses bounded non-mutating static checks',{timeout:1500},async()=>{
   const build=await source('deploy/build-release.sh')
-  assert.match(build,/bounded 90 node --test --test-timeout=15000 tests\s/)
-  assert.doesNotMatch(build,/tests\/\*\.test\.js/)
+  const frontend=JSON.parse(await source('campus-ai-web/package.json'))
+  assert.match(build,/^bounded 90 npm test$/m)
+  assert.equal(frontend.scripts.test,'node --test --test-timeout=15000')
   assert.match(build,/bounded 60 npx eslint \. --no-cache/)
   assert.match(build,/bounded 60 npx oxlint \. --deny-warnings/)
   assert.doesNotMatch(build,/npx (?:eslint|oxlint).*--fix/)
@@ -44,8 +56,30 @@ test('release explicitly inventories every current migration and forbids blind m
   const {readdir}=await import('node:fs/promises')
   const names=(await readdir(new URL('deploy/migrations/',root))).filter(name=>name.endsWith('.sql'))
   const build=await source('deploy/build-release.sh')
-  for(const name of names)assert.ok(build.includes(name),`missing migration: ${name}`)
+  const inventory=build.match(/^for migration in ([\s\S]+?); do$/m)?.[1]
+  assert.ok(inventory,'explicit migration copy list is required')
+  assert.deepEqual(inventory.replace(/\\\n/g,' ').trim().split(/\s+/).sort(),names.sort())
+  assert.ok(build.includes('cp "$repo_root/deploy/migrations/$migration" "$release_dir/deploy/migrations/"'))
   assert.match(build,/real schema diff remains mandatory/)
   assert.match(build,/isolated source copy/)
   assert.ok(build.includes('schema-new-database-only.sql'))
+})
+
+test('knowledge maintenance is additive with a separate operator audit and fixed CLI scope',{timeout:1500},async()=>{
+  const migration=await source('deploy/migrations/2026-11-13-knowledge-maintenance-audit.sql')
+  const definition=text=>text.match(/CREATE TABLE IF NOT EXISTS knowledge_maintenance_events \([\s\S]+?;/)?.[0].replace(/\s+/g,' ').trim()
+  const expected=definition(migration)
+  assert.ok(expected)
+  for(const file of ['database/schema.sql','campus-ai-server/src/main/resources/schema.sql']) {
+    assert.equal(definition(await source(file)),expected)
+  }
+  assert.doesNotMatch(migration,/\b(?:UPDATE|DELETE|INSERT|ALTER|DROP)\b/i)
+  assert.match(migration,/UNIQUE KEY uk_knowledge_maintenance_operation \(operation_id\)/)
+  assert.match(migration,/operator_kind = 'SSH_OPERATOR'/)
+  assert.doesNotMatch(migration,/REFERENCES users/)
+  const cli=await source('campus-ai-server/src/main/java/com/campusai/operations/KnowledgeReviewCorrection.java')
+  assert.match(cli,/web\(WebApplicationType.NONE\)/)
+  assert.match(cli,/--spring.sql.init.mode=never/)
+  assert.doesNotMatch(cli,/\b(?:FROM|JOIN|INTO|UPDATE) users\b|@(?:RestController|EventListener|Scheduled)/i)
+  for(const id of [135,89,132]) assert.match(cli,new RegExp(`${id}L, "https://`))
 })

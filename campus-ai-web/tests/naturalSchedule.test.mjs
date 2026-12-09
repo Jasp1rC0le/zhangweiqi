@@ -1,11 +1,46 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { naturalScheduleContext, readNaturalSchedule, naturalScheduleNotice } from '../src/utils/naturalSchedule.js'
+import { naturalScheduleContext, readNaturalSchedule, naturalScheduleNotice, planScheduleFacts } from '../src/utils/naturalSchedule.js'
 import { previousScheduleQuery } from '../src/utils/scheduleChat.js'
 import { scheduleQuery, requestScheduleQuery } from '../src/utils/scheduleIntent.js'
 const query = { ...scheduleQuery('2026-10-12', '2026-10-18'), perspective: 'AUTO', course: '' }
 const answer = { version: 1, ...query, anchor: null, asOf: '2026-10-24T12:00:00Z', count: 0, unknownTimes: 0, focus: null, answer: '该范围没有已保存课程', queryScope: { version: 1, requested: 'AUTO', resolved: 'STUDENT' } }
 const response = () => ({ data: { version: 1, query, result: answer, clarification: null, interpreter: { provider: 'deepseek', model: 'synthetic-intent' } } })
+
+test('only a data-free trusted completion offers direct facts on interpreter unavailability', async () => {
+  const terminal = {version:1, query:null, clarification:null, result:null, interpreter:null, narration:null, fallback:'direct_query'}
+  const output = await readNaturalSchedule('今天有课吗', null, null, async body => {
+    assert.equal(body.allowDirectFacts, true)
+    return {data:terminal}
+  })
+  assert.deepEqual(output, {directFacts:true})
+  for (const patch of [{query}, {result:answer}, {interpreter:response().data.interpreter}, {fallback:'other'}, {clarification:'假结果'}])
+    await assert.rejects(readNaturalSchedule('今天有课吗', null, null, async () => ({data:{...terminal,...patch}})), /响应异常/)
+})
+
+test('direct facts retain oral dates, focus and authorized perspective', () => {
+  const today = '2026-11-16'
+  assert.deepEqual(planScheduleFacts('今儿有啥课', {today}), scheduleQuery(today))
+  assert.deepEqual(planScheduleFacts('我今天没课吧', {today}), scheduleQuery(today))
+  assert.deepEqual(planScheduleFacts('上礼拜都上啥', {today}), scheduleQuery('2026-11-09','2026-11-15'))
+  assert.deepEqual(planScheduleFacts('上周什么课表', {today}), scheduleQuery('2026-11-09','2026-11-15'))
+  const previous = {...scheduleQuery(today, today, {perspective:'TEACHER'}), focus:today+'T14:00', focusName:'程序设计'}
+  assert.deepEqual(planScheduleFacts('那明天呢', {today,previous}), scheduleQuery('2026-11-17','2026-11-17',{perspective:'TEACHER'}))
+  const location = planScheduleFacts('这节在哪上', {today,previous})
+  assert.deepEqual(location, scheduleQuery(today,today,{selection:'AT',anchor:previous.focus,detail:'LOCATION',course:'程序设计',perspective:'TEACHER'}))
+  assert.deepEqual(planScheduleFacts('那后天呢', {today,previous:location}), scheduleQuery('2026-11-18','2026-11-18',{perspective:'TEACHER'}))
+  assert.deepEqual(planScheduleFacts('这门课后天呢', {today,previous:location}), scheduleQuery('2026-11-18','2026-11-18',{course:'程序设计',perspective:'TEACHER'}))
+})
+
+test('direct facts do not guess the day or turn people, classes or attendance into course names', () => {
+  const today = '2026-11-16'
+  const pending = planScheduleFacts('我的课表', {today})
+  assert.match(pending.clarification, /哪一天/)
+  assert.deepEqual(planScheduleFacts('那明天呢', {today,previous:{awaiting:true,pendingSchedule:pending.pendingSchedule}}), scheduleQuery('2026-11-17'))
+  for (const question of ['那明天呢','小王今天有课吗','物联网2班今天有课吗','他今天有课吗','今天有课吗，有没有旷课','图书馆今天开门吗'])
+    assert.equal(planScheduleFacts(question,{today}), null, question)
+  assert.deepEqual(planScheduleFacts('明天《程序设计》在哪上',{today}), scheduleQuery('2026-11-17','2026-11-17',{detail:'LOCATION',course:'程序设计'}))
+})
 
 test('colloquial last-week question goes to protected model-backed API unchanged', async () => {
   let request

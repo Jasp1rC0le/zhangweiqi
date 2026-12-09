@@ -8,7 +8,7 @@ const serverFailure = status => {
   const safeStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 502
   const message = ({401:'登录已失效，请重新登录', 403:'无权访问这段对话', 404:'这段对话不存在或无权访问',
     408:'回答等待超时，请核对历史记录后重试',504:'本次回答超时，请核对历史记录后重试',
-    413:'请求内容过大，请精简后重试', 429:'当前额度或请求频率受限，请检查额度后稍后重试'})[safeStatus]
+    413:'请求内容过大，请精简后重试', 429:'当前请求暂时受限，请稍后再试'})[safeStatus]
     || (safeStatus >= 500 ? '回答服务暂时不可用，请稍后重试' : '请求未能完成，请检查输入后重试')
   return createStreamError(safeStatus, {message})
 }
@@ -20,7 +20,7 @@ export function createStreamError(status, data) {
 }
 
 // Keep the session lease alive through body consumption, not just headers.
-export async function readChatStream(response, handlers = {}, { signal, assertActive = () => {}, idleTimeoutMs = 90000, firstAnswerTimeoutMs = 90000, expectedConversationId } = {}) {
+export async function readChatStream(response, handlers = {}, { signal, assertActive = () => {}, idleTimeoutMs = 90000, firstAnswerTimeoutMs = 90000, expectedConversationId, validateCompletion = isChatCompletion, useBusinessErrors = false } = {}) {
   const check = () => { assertActive(); signal?.throwIfAborted() }
   check()
   if (!response.ok || !response.body) {
@@ -79,12 +79,15 @@ export async function readChatStream(response, handlers = {}, { signal, assertAc
       handlers.onDelta?.(payload.content)
     }
     if (event === 'done') {
-      if (!isChatCompletion(payload, expectedConversationId)) throw malformed()
+      if (!validateCompletion(payload, expectedConversationId)) throw malformed()
       completedResponse = payload
       completed = true
       handlers.onDone?.(payload)
     }
-    if (event === 'error') throw serverFailure(payload.status)
+    if (event === 'error') {
+      if (useBusinessErrors && [400,403,404,409,422].includes(payload.status) && typeof payload.message === 'string' && payload.message.length <= 180 && !/[<>]/.test(payload.message) && ![...payload.message].some(ch => ch.charCodeAt(0) < 32)) throw createStreamError(payload.status, {message:payload.message})
+      throw serverFailure(payload.status)
+    }
   }
 
   try {

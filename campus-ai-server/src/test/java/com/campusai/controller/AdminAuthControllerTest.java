@@ -5,7 +5,6 @@ import com.campusai.exception.InvalidCredentialsException;
 import com.campusai.security.JwtService;
 import com.campusai.security.AuthSessionService;
 import com.campusai.security.AuthCookieFactory;
-import com.campusai.security.LoginThrottle;
 import jakarta.servlet.http.HttpServletRequest;
 import com.campusai.service.AuthService;
 import com.campusai.user.entity.User;
@@ -20,9 +19,8 @@ class AdminAuthControllerTest {
     private final JwtService jwtService = mock(JwtService.class);
     private final AuthSessionService sessions = mock(AuthSessionService.class);
     private final AuthCookieFactory cookies = mock(AuthCookieFactory.class);
-    private final LoginThrottle throttle = mock(LoginThrottle.class);
     private final HttpServletRequest servletRequest = mock(HttpServletRequest.class);
-    private final AdminAuthController controller = new AdminAuthController(authService, jwtService, sessions, cookies, throttle);
+    private final AdminAuthController controller = new AdminAuthController(authService, jwtService, sessions, cookies);
 
     @Test
     void rejectsStudentWithoutIssuingToken() {
@@ -32,7 +30,7 @@ class AdminAuthControllerTest {
         User student = new User();
         student.setRole("STUDENT");
         student.setStatus(1);
-        when(authService.login(request)).thenReturn(student);
+        when(authService.login(request, servletRequest, true)).thenReturn(student);
 
         assertThatThrownBy(() -> controller.login(request, servletRequest))
                 .isInstanceOf(InvalidCredentialsException.class);
@@ -49,7 +47,7 @@ class AdminAuthControllerTest {
         admin.setUsername("admin");
         admin.setRole("ADMIN");
         admin.setStatus(1);
-        when(authService.login(request)).thenReturn(admin);
+        when(authService.login(request, servletRequest, true)).thenReturn(admin);
         when(sessions.issue(admin)).thenReturn(new AuthSessionService.IssuedSession(
                 "admin-token", "refresh-token", admin));
         when(jwtService.getExpirationSeconds()).thenReturn(7200L);

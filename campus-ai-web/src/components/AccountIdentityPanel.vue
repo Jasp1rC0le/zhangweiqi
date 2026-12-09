@@ -32,9 +32,9 @@ defineExpose({ busy })
       <p>@{{ auth.user?.username || '未读取' }}</p>
       <span class="identity-role" :title="checked ? `服务器身份已核验 · ${updated}` : '身份以服务器核验结果为准'">{{ busy ? '核验中' : checked ? roleLabel : '待核验' }}</span>
     </div>
-    <div class="identity-actions">
-      <RouterLink v-if="checked && isAdministrator(auth.user)" to="/admin" class="identity-admin-link">管理后台</RouterLink>
-      <button type="button" :disabled="busy || blocked" @click="verify">{{ busy ? '核验中…' : '刷新身份' }}</button>
+    <div v-if="error||(checked&&isAdministrator(auth.user))" class="identity-actions">
+      <RouterLink v-if="checked && isAdministrator(auth.user)" to="/admin" class="identity-admin-link">进入管理后台</RouterLink>
+      <button v-if="error" type="button" :disabled="busy || blocked" @click="verify">重试核验</button>
     </div>
     <p v-if="error" class="identity-error" role="alert">{{ error }}</p>
   </section>

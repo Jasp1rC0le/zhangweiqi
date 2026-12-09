@@ -2,6 +2,7 @@ package com.campusai.controller;
 
 import com.campusai.dto.SchoolResponse;
 import com.campusai.mapper.SchoolMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,6 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class SchoolController {
 
     private final SchoolMapper schoolMapper;
+    @Value("${app.timetable.bell-school-id:1}")
+    private long academicRegistrationSchool = 1;
 
     public SchoolController(SchoolMapper schoolMapper) {
         this.schoolMapper = schoolMapper;
@@ -24,7 +27,7 @@ public class SchoolController {
         List<SchoolResponse> schools = schoolMapper
                 .findAllActive()
                 .stream()
-                .map(SchoolResponse::from)
+                .map(school -> SchoolResponse.from(school, school.getId() == academicRegistrationSchool))
                 .toList();
 
         return ResponseEntity.ok(schools);

@@ -58,7 +58,7 @@ test('summary control compiles with a labelled readonly fallback and no business
 })
 test('callers use full paged aggregates and applied filters, never visible records or half-edited search', () => {
   const calendar = readFileSync(new URL('../src/components/UnifiedWeekCalendar.vue', import.meta.url), 'utf8'), teaching = readFileSync(new URL('../src/views/TeachingView.vue', import.meta.url), 'utf8')
-  const context = teaching.slice(teaching.indexOf('const summaryContext ='), teaching.indexOf('const filtersExpanded'))
+  const context = teaching.slice(teaching.indexOf('const summaryContext ='), teaching.indexOf('const filtered ='))
   assert.match(context, /state\.lessonQuery/); assert.match(context, /state\.lessonPage/); assert.match(context, /query\.search/); assert.doesNotMatch(context, /search\.value|filtered\.value|state\.lessons/)
   const calendarContext = calendar.slice(calendar.indexOf('const summaryContext ='), calendar.indexOf('const noticeError'))
   assert.match(calendarContext, /state\.pagination\.summaryScope/); assert.match(calendarContext, /!selected/); assert.doesNotMatch(calendarContext, /displayed\.value|entries\.length|classSearch\.value/)

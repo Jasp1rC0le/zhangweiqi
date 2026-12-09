@@ -1,5 +1,6 @@
 import http, { requestWithUserSession } from '@/api/http'
 import { readChatStream } from './chatStream.js'
+import { isChatCompletion } from './chatResponse.js'
 
 export async function getDailyAiQuota() {
   const response = await http.get('/api/ai/quota')
@@ -19,6 +20,16 @@ export async function createConversation(title = '新对话', options = {}) {
 export async function getMessages(conversationId, options = {}) {
   const response = await http.get(`/api/conversations/${conversationId}/messages`, options)
   return response.data
+}
+
+export async function getMessageReceipt(conversationId, requestId, options = {}) {
+  const { data } = await http.get(
+    `/api/conversations/${conversationId}/messages/receipts/${requestId}`,
+    { timeout: 6000, ...options },
+  )
+  if (data?.state === 'PROCESSING' || data?.state === 'FAILED') return data
+  if (data?.state === 'COMPLETED' && isChatCompletion(data.response, conversationId)) return data
+  throw new Error('回复回执格式无效')
 }
 
 export async function sendMessage(conversationId, content, model = 'standard', options = {}) {
@@ -47,7 +58,7 @@ export async function sendMessageStream(
         Accept: 'text/event-stream, application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ content, model }),
+      body: JSON.stringify({ content, model, requestId: options.requestId }),
       credentials: 'include',
       signal,
     },

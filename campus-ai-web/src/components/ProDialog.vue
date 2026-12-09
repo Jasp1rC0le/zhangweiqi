@@ -82,10 +82,10 @@ onBeforeUnmount(() => { if (locked) document.body.style.overflow = previousOverf
 
 <style scoped>
 .pro-curtain.pro-inline { position:relative;inset:auto;z-index:0;min-height:calc(100dvh - 90px);background:transparent;backdrop-filter:none;padding:32px; }
-.pro-inline .pro-suite { max-height:none; width:min(1040px,100%);box-shadow:0 16px 50px #2833440c; }
+.pro-inline .pro-suite { max-height:none; width:min(1040px,100%);box-shadow:var(--shadow-surface); }
 @media(max-width:760px){.pro-curtain.pro-inline{padding:16px}}
 .pro-curtain { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 28px; overflow-y: auto; background: #18202275; backdrop-filter: blur(12px); }
-.pro-suite { position: relative; display: grid; grid-template-columns: .82fr 1fr; width: min(820px, 100%); max-height: calc(100dvh - 56px); overflow-y: auto; color: #302d27; background: #fbf9f4; border: 1px solid #e8dfce; border-radius: 22px; box-shadow: 0 40px 140px #0b141a50, 0 1px 0 #fff inset; }
+.pro-suite { position: relative; display: grid; grid-template-columns: .82fr 1fr; width: min(820px, 100%); max-height: calc(100dvh - 56px); overflow-y: auto; color: #302d27; background: #fbf9f4; border: 1px solid #e8dfce; border-radius: 22px; box-shadow: var(--shadow-dialog); }
 .pro-close { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; display: grid; place-items: center; z-index: 2; color: #60594e; background: #eae4d77d; border: 1px solid #ded5c5; border-radius: 50%; cursor: pointer; }
 .pro-close span { position: absolute; width: 13px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
 .pro-close span + span { transform: rotate(-45deg); }
@@ -95,7 +95,7 @@ onBeforeUnmount(() => { if (locked) document.body.style.overflow = previousOverf
 .pro-signature { display: flex; align-items: center; gap: 9px; color: #e7dfd0; font-size: 18px; letter-spacing: -.04em; font-weight: 550; }
 .pro-signature .camp-mark { width: 24px; height: 24px; --mark-color: #ddc494; }
 .pro-object { display: grid; place-items: center; flex: 1; min-height: 280px; perspective: 900px; }
-.pro-plaque { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; width: 205px; height: 262px; padding: 24px; overflow: hidden; border-radius: 10px; color: #3e3522; background: linear-gradient(125deg, #b69863, #e7d7b3 31%, #c5ac7c 65%, #a58855); border: 1px solid #ecdbb2; transform: rotate(-9deg) rotateY(-14deg); box-shadow: -2px 1px 0 #8d7345, -5px 5px 0 #ab9265, 16px 28px 35px #0005, inset 0 0 0 7px #e7d4ac40; }
+.pro-plaque { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; width: 205px; height: 262px; padding: 24px; overflow: hidden; border-radius: 10px; color: #3e3522; background: linear-gradient(125deg, #b69863, #e7d7b3 31%, #c5ac7c 65%, #a58855); border: 1px solid #ecdbb2; transform: rotate(-9deg) rotateY(-14deg); box-shadow: var(--shadow-ornament),inset 0 0 0 7px #e7d4ac40; }
 .pro-plaque::before { content: ''; position: absolute; inset: -25%; z-index: 2; background: linear-gradient(110deg, transparent 30%, #fff8df08 39%, #fff8df88 49%, #fff8df12 58%, transparent 67%); transform: translateX(115%); pointer-events: none; }
 .pro-plaque::after { content: ''; position: absolute; inset: 13px; border: 1px solid #66502e35; border-radius: 4px; pointer-events: none; }
 .pro-plaque .camp-mark { width: 53px; height: 53px; margin-bottom: auto; --mark-color: #544326; }

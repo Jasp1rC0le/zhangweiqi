@@ -1,10 +1,8 @@
 package com.campusai.ai.usage;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Date;
 import java.time.LocalDate;
@@ -21,8 +19,8 @@ public class AiDailyQuotaService implements AiCallAdmission {
     private final int limit;
 
     public AiDailyQuotaService(JdbcTemplate jdbc,
-            @Value("${app.ai.daily-token-limit:60000}") int limit) {
-        if (limit < 1) throw new IllegalArgumentException("每日额度必须大于0");
+            @Value("${app.ai.daily-token-limit:0}") int limit) {
+        if (limit < 0) throw new IllegalArgumentException("每日额度不能为负数；0 表示不限制个人额度");
         this.jdbc = jdbc;
         this.limit = limit;
     }
@@ -43,11 +41,11 @@ public class AiDailyQuotaService implements AiCallAdmission {
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public Reservation reserveTokens(Long userId, int estimatedTokens) {
         if (estimatedTokens < 1) throw new IllegalArgumentException("预留Token必须大于0");
-        boolean unlimited = isActiveAdministrator(userId);
+        boolean unlimited = limit == 0 || isActiveAdministrator(userId);
         Date day = Date.valueOf(LocalDate.now(SCHOOL_ZONE));
         jdbc.update("INSERT IGNORE INTO ai_daily_token_quota (user_id, usage_date, used_tokens) "
                 + "VALUES (?, ?, 0)", userId, day);
-        // Exempt only the account's daily allowance. Keep reservations, actual usage,
+        // Zero disables only personal daily limits. Keep reservations, actual usage,
         // provider spend guards and request throttles for administrator tests too.
         int updated = unlimited
                 ? jdbc.update("UPDATE ai_daily_token_quota SET used_tokens = used_tokens + ? "
@@ -56,8 +54,7 @@ public class AiDailyQuotaService implements AiCallAdmission {
                 + "WHERE user_id = ? AND usage_date = ? AND used_tokens + ? <= ?",
                 estimatedTokens, userId, day, estimatedTokens, limit);
         if (updated != 1) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "今天的AI Token额度不足，明天00:00（北京时间）恢复");
+            throw new AiQuotaExceededException(AiQuotaExceededException.Scope.ACCOUNT_DAY);
         }
         String id=UUID.randomUUID().toString();
         jdbc.update("INSERT INTO ai_token_reservations(id,user_id,usage_date,reserved_tokens,state) VALUES(?,?,?,?,'RESERVED')",id,userId,day,estimatedTokens);
@@ -90,7 +87,7 @@ public class AiDailyQuotaService implements AiCallAdmission {
     }
 
     public DailyQuota status(Long userId) {
-        boolean unlimited = isActiveAdministrator(userId);
+        boolean unlimited = limit == 0 || isActiveAdministrator(userId);
         Date day = Date.valueOf(LocalDate.now(SCHOOL_ZONE));
         Integer used = jdbc.queryForObject("SELECT COALESCE(MAX(used_tokens), 0) "
                 + "FROM ai_daily_token_quota WHERE user_id = ? AND usage_date = ?",

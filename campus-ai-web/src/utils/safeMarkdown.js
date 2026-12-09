@@ -1,16 +1,8 @@
 import DOMPurify from 'dompurify'
-import { Marked } from 'marked'
-import { cjkStrongExtension } from './cjkStrong.js'
+import { Hooks } from 'marked'
+import { linkAnswerCitations, messageMarkdown, safeExternalUrl } from './answerSource.js'
 
-const messageMarkdown = new Marked(cjkStrongExtension())
-
-export function safeExternalUrl(value) {
-  if (!value) return null
-  try {
-    const url = new URL(value)
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : null
-  } catch { return null }
-}
+export { safeExternalUrl }
 
 const reviewedMapLinks = Object.freeze({
   '/campus-map/tsguas-handdrawn-2026-10-09.jpg': '查看校园手绘地图',
@@ -36,15 +28,26 @@ export function reviewedMapTextParts(text) {
   return parts
 }
 
-// Only these reviewed public assets may be linked relatively by a model response.
-// Do not allow arbitrary same-origin URLs (especially /api, admin or logout routes).
+const reviewedSiteLinks = new Set([
+  '/forgot-password', '/account#password-security', '/account#security',
+  '/class-check-in', '/zhongde-attendance?view=STUDENT&self=1',
+])
+
+// Same-origin links must match a reviewed asset or app destination exactly.
 export function safeMessageUrl(value) {
-  if (Object.hasOwn(reviewedMapLinks, value)) return value
+  if (Object.hasOwn(reviewedMapLinks, value) || reviewedSiteLinks.has(value)) return value
   return safeExternalUrl(value)
 }
 
-export function renderMarkdown(content) {
-  const html = DOMPurify.sanitize(messageMarkdown.parse(content || '', { async:false, breaks:true, gfm:true }), {
+export function renderMarkdown(content, message) {
+  const hooks = message ? new Hooks() : undefined
+  if (hooks) hooks.processAllTokens = tokens => {
+    linkAnswerCitations(tokens, message, safeExternalUrl)
+    return tokens
+  }
+  const html = DOMPurify.sanitize(messageMarkdown.parse(content || '', {
+    async: false, breaks: true, gfm: true, hooks,
+  }), {
     USE_PROFILES: { html:true },
     // 防止模型输出的外部图片/媒体自动发送访问信息或携带敏感查询参数。
     FORBID_TAGS: ['img', 'picture', 'source', 'video', 'audio', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style', 'link'],
@@ -82,11 +85,6 @@ export function renderMarkdown(content) {
     node.replaceWith(fragment)
   }
   for (const link of parsed.querySelectorAll('a[href]')) {
-    const text = link.textContent || '', closing = text.indexOf('）')
-    if (/^https?:\/\//.test(text) && closing > 0) {
-      const url = safeExternalUrl(text.slice(0, closing))
-      if (url) { link.href = url; link.textContent = text.slice(0, closing); link.after(parsed.createTextNode(text.slice(closing))) }
-    }
     const safe = safeMessageUrl(link.getAttribute('href'))
     if (safe) { link.href = safe; link.target = '_blank'; link.rel = 'noopener noreferrer' }
     else { link.removeAttribute('href'); link.removeAttribute('target') }

@@ -26,6 +26,7 @@ export const TEACHING_WORKFLOWS=Object.freeze({
   PRIVILEGE:{title:'平台权限不能在聊天中授予',admin:true,description:'不能通过自选身份、聊天、自称或同名匹配授予平台管理员。教学身份和负责范围须走现有正常审核。'},
 })
 const dateWorkflows=new Set(['EVIDENCE','MANAGEMENT_HISTORY','RETENTION','ROLL_CALL'])
+const lifecycleAction = /(?:^|[，,；;。])\s*(?:(?:帮我|麻烦|请|我要|我想)\s*)*(?:把|将|为|给|帮|办理|打开|进入|登记|确认|调整|恢复|申请|转班|离校|复学)/
 export function previousTeachingWorkflow(messages,scope){
   if(!scope)return null
   const last=[...(messages||[])].reverse().find(m=>m.role==='assistant')
@@ -59,7 +60,7 @@ export function resolveTeachingWorkflow(text,{today,previous=null,scope=''}={}){
   else if(/(?:删除|清空|清除|永久删除|归档|备份|恢复备份).*(?:考勤|记录|历史)|(?:考勤|记录|历史).*(?:归档|备份|删除)|考勤.*保存多久/.test(probe)){workflow='RETENTION';expiredOnly=/到期|一年|过期/.test(probe)}
   else if(/管理审计|操作历史|操作记录|绑定历史|绑定记录|学籍变更记录|身份审核记录|来源核定记录|(?:转班|离校|复学|选课|调课|代课|停课|课程变更)(?:的)?(?:记录|历史|审计)|谁.*(?:绑定|转班|复学|撤销身份|修改.*课程|调整.*课程)/.test(probe)&&command)workflow='MANAGEMENT_HISTORY'
   else if(/(?:核定|确认|设置|修改|改为|改成).*(?:课程(?:来源|类型)|整班|逐人)|(?:课程来源|历史课程类型).*(?:核定|确认|修改|查|看)/.test(probe))workflow='COURSE_SOURCE'
-  else if(/转班|离校|复学|恢复学籍|恢复在校/.test(probe)&&command)workflow='LIFECYCLE'
+  else if(/转班|离校|复学|恢复学籍|恢复在校/.test(probe)&&lifecycleAction.test(probe))workflow='LIFECYCLE'
   else if(/退课|退选|重新选课|恢复选课|重新加入课程|重新加回课程/.test(probe)&&command)workflow='COURSE_MEMBERS'
   else if(/(?:绑定|解绑|重新绑定).*(?:账号|帐号|账户)|(?:学生|学号|账号|账户).*(?:绑定|解绑)/.test(probe)&&!/微信|邮箱|手机/.test(probe))workflow='ACCOUNT_BINDING'
   else if(/(?:配置|分配|调整|修改|绑定).*(?:导员|辅导员|书记).*(?:班|学院|范围|负责|权限)|(?:导员|辅导员|书记).*(?:负责范围|负责班级|负责学院).*(?:改|调|配|绑)/.test(probe))workflow='RESPONSIBILITY'
@@ -94,10 +95,10 @@ export function teachingWorkflowDestination(value){
   if(value.workflow==='TIMETABLE'&&value.personalExport===true)query.tool='personal-export'
   if(value.workflow==='TIMETABLE'&&value.scheduleExport===true){const p=value.exportPreset,candidate={tool:'schedule-export',source:p?.source,format:p?.format,period:p?.period,from:p?.from,to:p?.to,scope:p?.scope,...(p?.view?{view:p.view}:{})};const checked=scheduleExportRoute(candidate);if(!checked||checked.error)return null;Object.assign(query,candidate)}
   if(dateWorkflows.has(value.workflow)){if(!validDay(value.from)||!validDay(value.to)||dayNumber(value.to)<dayNumber(value.from)||dayNumber(value.to)-dayNumber(value.from)>30)return null;query.from=value.from;query.to=value.to;if(!['MANAGEMENT_HISTORY','ROLL_CALL'].includes(value.workflow)){query.kind=value.kind==='AUDIT'?'AUDIT':'ATTENDANCE';if(value.expiredOnly===true)query.expiredOnly='1'}}
-  return{path:workflow.path||'/teaching',query,...(workflow.hash?{hash:workflow.hash}:{})}
+  return{path:workflow.path||'/zhongde-attendance',query,...(workflow.hash?{hash:workflow.hash}:{})}
 }
 export function teachingWorkflowRoute(query){
-  const tools=new Set(['evidence','management-history','lifecycle','course-members','course-source','account-binding','responsibility','identity-review','roll-call'])
+  const tools=new Set(['evidence','management-history','lifecycle','course-members','course-source','account-binding','responsibility','identity-review','roll-call','requests','leave','records','exams','grades'])
   if(typeof query?.tool!=='string'||!tools.has(query.tool))return null
   const result={tool:query.tool}
   if(query.from!=null||query.to!=null){if(!validDay(query.from)||!validDay(query.to)||dayNumber(query.to)<dayNumber(query.from)||dayNumber(query.to)-dayNumber(query.from)>30)return{tool:query.tool,error:'链接中的日期无效或超过31天，请重新选择；未套用旧范围。'};result.from=query.from;result.to=query.to}
@@ -115,7 +116,17 @@ export function focusWorkflowElement(element,current=()=>true,observe=callback=>
   let observer,finished=false
   const cleanup=()=>{if(finished)return;finished=true;observer?.disconnect();for(const name of cancellations)eventTarget.removeEventListener?.(name,cancel);page?.removeEventListener('campthink-workspace-ready',entered);pendingWorkflowFocus.delete(element)}
   const cancel=()=>cleanup()
-  const apply=()=>{if(finished)return false;if(!current()){cleanup();return false}element.style.scrollMarginTop='90px';const focus=element.querySelector('summary')||element;if(focus.getAttribute('tabindex')==null&&focus.tagName!=='SUMMARY')focus.setAttribute('tabindex','-1');focus.focus({preventScroll:true});element.scrollIntoView({block:'start',behavior:'auto'});cleanup();return true}
+  const apply=()=>{
+    if(finished)return false
+    if(!current()){cleanup();return false}
+    element.style.scrollMarginTop='90px'
+    const focus=element.querySelector('summary')||element
+    if(focus.getAttribute('tabindex')==null&&focus.tagName!=='SUMMARY'&&!(focus.tabIndex>=0))focus.setAttribute('tabindex','-1')
+    focus.focus({preventScroll:true})
+    element.scrollIntoView({block:'start',behavior:'auto'})
+    cleanup()
+    return true
+  }
   const waitForData=()=>{
     if(finished||!current()){cleanup();return false}
     if(element.tagName==='DETAILS')element.open=true

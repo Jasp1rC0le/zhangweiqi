@@ -1,0 +1,9 @@
+[Unit]
+Description=Clean verified Campthink release uploads every half hour
+
+[Timer]
+OnCalendar=*-*-* *:10,40:00 Asia/Shanghai
+Persistent=true
+
+[Install]
+WantedBy=timers.target

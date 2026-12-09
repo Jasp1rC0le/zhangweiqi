@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import RollingNumber from './RollingNumber.vue'
 import { attendanceDistribution, cockpitCount, distributionPercent } from '@/utils/cockpit'
 import AttendanceDistribution from './AttendanceDistribution.vue'
 import AttendanceSummaryCopy from './AttendanceSummaryCopy.vue'
@@ -18,10 +19,11 @@ const recordedShare = computed(() => distribution.value?.total ? distribution.va
 <template>
   <section class="attendance-cockpit" aria-label="授权范围考勤概览">
     <header class="cockpit-heading">
-      <h2>考勤汇总</h2>
+      <h2>考勤总览</h2>
       <span>{{ from }} — {{ to }}<b v-if="stale">上次数据</b></span>
     </header>
     <template v-if="distribution">
+      <slot name="assistant" />
       <section class="cockpit-attention" :class="{ 'needs-review': reviewCount > 0, 'pending-registration': !reviewCount && counts.unknown > 0 }" aria-label="考勤核对重点">
         <div>
           <h3 v-if="reviewCount > 0">{{ cockpitCount(reviewCount) }} 人次需核对</h3>
@@ -42,7 +44,7 @@ const recordedShare = computed(() => distribution.value?.total ? distribution.va
         </section>
         <section class="cockpit-registration" :class="{'registration-incomplete': counts.unknown > 0, 'registration-empty': !distribution.total}" aria-label="点名登记进度">
           <h3>已点名<span class="registration-percentage">{{ distribution.total ? distributionPercent(recordedShare) : '—' }}</span></h3>
-          <p class="registration-count"><strong>{{ cockpitCount(distribution.recorded) }}</strong><span>/ {{ cockpitCount(distribution.total) }} 人次</span></p>
+          <p class="registration-count"><strong><RollingNumber :value="distribution.recorded" :disabled="stale" /></strong><span>/ {{ cockpitCount(distribution.total) }} 人次</span></p>
           <div v-if="distribution.total" class="registration-track" role="progressbar" aria-label="已填写考勤人次"
             :aria-valuenow="distribution.recorded" :aria-valuemin="0" :aria-valuemax="distribution.total"
             :aria-valuetext="`${cockpitCount(distribution.recorded)} / ${cockpitCount(distribution.total)} 人次已填写，${distributionPercent(recordedShare)}，不是出勤率`">
@@ -51,7 +53,7 @@ const recordedShare = computed(() => distribution.value?.total ? distribution.va
           <p class="registration-pending">未点名 <strong>{{ cockpitCount(counts.unknown) }}</strong> 人次</p>
           <dl class="cockpit-facts">
             <div><dt>旷课人数</dt><dd>{{ cockpitCount(absentStudents) }} <small>人 · 去重</small></dd></div>
-            <div><dt>课程</dt><dd>{{ cockpitCount(planned) }} <small>项</small></dd></div>
+            <div><dt>正式课次</dt><dd>{{ cockpitCount(planned) }} <small>项</small></dd></div>
           </dl>
 
         </section>
@@ -109,4 +111,5 @@ const recordedShare = computed(() => distribution.value?.total ? distribution.va
   .cockpit-body { margin-top: 22px; gap: 24px; }
   .cockpit-definition { font-size: 13px; }
 }
+.cockpit-registration{padding:24px!important;border-radius:20px!important;background:linear-gradient(135deg,#fffaf0,#f0dfbb)!important;border:1px solid #dac9a8!important;color:var(--cinema-ink)}.cockpit-registration h3,.cockpit-registration dd{color:var(--cinema-ink)}.cockpit-registration strong{color:var(--cinema-accent)}.cockpit-registration .registration-count>span,.cockpit-registration .cockpit-facts dt,.cockpit-registration .cockpit-facts small{color:var(--cinema-muted)}.cockpit-registration .registration-track{background:#dfd0b5}.cockpit-registration .registration-track>span{background:#a47b3c}.cockpit-registration .cockpit-facts{border-color:#d7c5a4}.registration-count strong{font-size:36px;letter-spacing:-.03em}.cockpit-body{gap:20px}.cockpit-distribution{padding:22px!important;background:#fffdf7!important;border:1px solid #ded2bd!important;border-radius:20px!important}.cockpit-attention{border-radius:16px}.cockpit-heading h2{font-size:26px;font-weight:600}
 </style>

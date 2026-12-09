@@ -18,7 +18,30 @@ export function timetableGrid(entries = [], bells = []) {
       } else { current.entries.push(entry); current.end = Math.max(current.end, entry.endPeriod) }
     }
   }
-  return { rows, groups: groups.map(group => ({ ...group, key: JSON.stringify(group.entries.map(entry => entry.id)), tone: courseTone(group.entries[0].name) })), extras }
+  // Join only clean, adjacent blocks of the same class. Keep every original
+  // lesson so its attendance and edit actions still target the exact segment.
+  const joined = []
+  for (const group of groups) {
+    const previous = joined.at(-1)
+    if (previous && group.entries.length === 1 && contiguousCourse([...previous.entries, group.entries[0]], bells)) {
+      previous.entries.push(group.entries[0]); previous.end = group.end; previous.continuous = true
+    } else joined.push({ ...group, continuous: false })
+  }
+  return { rows, groups: joined.map(group => ({ ...group, key: JSON.stringify(group.entries.map(entry => entry.id)), tone: courseTone(group.entries[0].name) })), extras }
+}
+export function contiguousCourse(entries, bells = []) {
+  if (entries.length < 2) return false
+  const first = entries[0]
+  if (!first.name?.trim() || !first.date) return false
+  const minutes = value => /^\d{2}:\d{2}(?::\d{2})?$/.test(value || '') ? Number(value.slice(0,2))*60+Number(value.slice(3,5)) : NaN
+  return entries.every((entry, index) => {
+    if (entry.cancelled || entry.conflict || ['date','weekday','name','room','teacher','className'].some(key => (entry[key] ?? '') !== (first[key] ?? ''))) return false
+    if (!index) return true
+    const before = entries[index-1]
+    const end = minutes(before.endTime || bells.find(bell => bell.period === before.endPeriod)?.end)
+    const start = minutes(entry.startTime || bells.find(bell => bell.period === entry.startPeriod)?.start)
+    return entry.startPeriod === before.endPeriod + 1 && Number.isFinite(start-end) && start-end >= 0 && start-end <= 30
+  })
 }
 export function courseTone(name = '') {
   let hash = 0

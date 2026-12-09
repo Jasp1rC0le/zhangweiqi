@@ -30,8 +30,10 @@ class OfficialLibraryTests(unittest.TestCase):
         self.assertIn("K17", [c["id"] for c in search("10月13日", "2026-10-13")["answerCards"]])
         self.assertEqual([], search("10月13日", "2026-10-14")["answerCards"])
 
-    def test_review_due_and_future_evidence_are_removed(self):
-        self.assertEqual([], search("电费", "2026-12-01")["answerCards"])
+    def test_review_due_is_marked_and_future_evidence_is_removed(self):
+        due = search("电费", "2026-12-01")["answerCards"]
+        self.assertTrue(due)
+        self.assertTrue(all(row["reviewStatus"] == "DUE" for row in due))
         self.assertEqual([], search("电费", "2026-10-03")["answerCards"])
 
     def test_scopes_do_not_leak_into_student_answers(self):
@@ -44,7 +46,7 @@ class OfficialLibraryTests(unittest.TestCase):
         self.assertEqual([], search("' OR 1=1 --", "2026-10-04")["answerCards"])
         self.assertEqual([], search("%", "2026-10-04")["answerCards"])
 
-    def test_export_stays_scoped_and_expires_at_review_boundary(self):
+    def test_export_stays_scoped_and_keeps_business_expiry_separate(self):
         result = export(12345,"2026-10-04")
         self.assertEqual(18, len(result))
         self.assertEqual(len(result),len({r["sourceUrl"] for r in result}))

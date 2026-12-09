@@ -1,6 +1,7 @@
 package com.campusai.ai.client;
 
 import com.campusai.ai.model.AiChatMessage;
+import com.campusai.ai.client.ChatCompletionStream;
 import com.campusai.ai.model.AiModelResult;
 import com.campusai.ai.model.AiModelProfile;
 import com.campusai.exception.AiModelException;
@@ -152,6 +153,7 @@ public class DeepSeekClient implements AiModelClient {
 
         StringBuilder content = new StringBuilder();
         Usage finalUsage = null;
+        boolean completed = false;
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
@@ -170,10 +172,12 @@ public class DeepSeekClient implements AiModelClient {
                     continue;
                 }
                 if ("[DONE]".equals(payload)) {
+                    completed = true;
                     break;
                 }
 
                 JsonNode chunk = objectMapper.readTree(payload);
+                completed |= ChatCompletionStream.finishesAnswer(chunk);
                 JsonNode usageNode = chunk.get("usage");
                 if (usageNode != null && !usageNode.isNull()) {
                     finalUsage = new Usage(
@@ -199,13 +203,14 @@ public class DeepSeekClient implements AiModelClient {
                     onDelta.accept(delta);
                 }
             }
-        } catch (IOException exception) {
+        } catch (IOException | tools.jackson.core.JacksonException exception) {
             throw new AiModelException(
                     "读取DeepSeek流式回答失败",
                     exception
             );
         }
 
+        if (!completed) throw ChatCompletionStream.interrupted();
         if (content.isEmpty()) {
             throw new AiModelException("DeepSeek没有返回有效回答");
         }

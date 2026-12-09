@@ -5,7 +5,7 @@ export function quotaPresentation(quota) {
   const format = (value) => Number(value).toLocaleString('zh-CN')
   if (quota.unlimited === true) {
     return {
-      label: '管理员测试不限额',
+      label: '当前账号不限额',
       hint: `不设每日 Token 上限，今日已用 ${format(quota.used)} Token（含进行中的预留）；仍遵循已配置的限流、并发与全站费用保护规则`,
     }
   }

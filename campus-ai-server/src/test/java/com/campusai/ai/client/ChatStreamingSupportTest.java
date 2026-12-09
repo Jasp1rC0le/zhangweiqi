@@ -14,6 +14,16 @@ import static org.mockito.Mockito.*;
 
 @Timeout(5)
 class ChatStreamingSupportTest {
+    @Test void genericPrivateResponseFlushesDeltaWhileTheOperationIsStillRunning() throws Exception {
+        var deltaFlushed=new CountDownLatch(1);var complete=new CountDownLatch(1);
+        var out=new ByteArrayOutputStream(){@Override public void flush(){if(toString(StandardCharsets.UTF_8).contains("event: delta"))deltaFlushed.countDown();}};
+        var caller=Executors.newSingleThreadExecutor();
+        try(var stream=support(1500)){
+            var pending=caller.submit(()->{try{stream.streamValue(out,1,"sid","STUDENT",delta->{delta.accept("第一段");try{complete.await();}catch(InterruptedException e){Thread.currentThread().interrupt();}return java.util.Map.of("version",1,"clarification","完成");});}catch(IOException e){throw new RuntimeException(e);}});
+            assertTrue(deltaFlushed.await(1,TimeUnit.SECONDS));assertFalse(out.toString(StandardCharsets.UTF_8).contains("event: done"));assertFalse(pending.isDone());
+            complete.countDown();pending.get(1,TimeUnit.SECONDS);assertTrue(out.toString(StandardCharsets.UTF_8).contains("event: done"));
+        }finally{complete.countDown();caller.shutdownNow();}
+    }
     final AuthSessionService sessions=mock(AuthSessionService.class);
     @BeforeEach void setup(){when(sessions.active("sid",1L,"STUDENT")).thenReturn(true);}
     ChatStreamingSupport support(long timeout){return new ChatStreamingSupport(new ObjectMapper(),sessions,1,timeout,10);}

@@ -41,11 +41,11 @@ onBeforeUnmount(resource.reset)
 <template>
   <div class="scope-picker">
     <label>{{ label }}
-      <select :value="modelValue" :aria-label="label" :required="!optional" :disabled="disabled || state.loading" @change="choose">
+      <SelectField :value="modelValue" :aria-label="label" :required="!optional" :disabled="disabled || state.loading" @change="choose">
         <option value="">{{ optional?'全部授权班级':`选择${noun}` }}</option>
         <option v-if="modelValue && !options.some(row => row.value === modelValue)" :value="modelValue" disabled>已选目标不可用，请重新选择</option>
         <option v-for="row in options" :key="row.value" :value="row.value">{{ row.description ? `${row.description} · ` : '' }}{{ row.label }}</option>
-      </select>
+      </SelectField>
     </label>
     <div class="scope-search"><input v-model="search" :aria-label="`查找${label}`" :placeholder="kind === 'TEACHER' ? '搜索教师姓名或登录账号' : kind === 'COURSE' ? '搜索课程或学期' : kind === 'COLLEGE' ? '搜索学院' : '搜索班级或学院'" maxlength="100" :disabled="disabled || state.loading" @keydown.enter.prevent="load(0, true)" /><button type="button" :disabled="disabled || state.loading" @click="load(0, true)">查找</button></div>
     <p v-if="state.error" role="alert">{{ state.error }} <button type="button" :disabled="disabled || state.loading" @click="retry">重试</button></p>

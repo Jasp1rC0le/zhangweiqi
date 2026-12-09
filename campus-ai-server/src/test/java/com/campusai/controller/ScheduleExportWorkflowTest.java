@@ -33,6 +33,12 @@ class ScheduleExportWorkflowTest {
         var privateOnly=source.read(2,filter("PERSONAL","STUDENT","JSON"));assertEquals(4,privateOnly.entries().size());assertTrue(privateOnly.entries().stream().allMatch(r->r.teacher().isBlank()&&r.sources().equals(List.of("PERSONAL"))));
         var morning=new ScheduleExportSource.Filter("MY","STUDENT",LocalDate.of(2026,10,12),LocalDate.of(2026,10,25),"","MORNING","JSON","",false);assertEquals(2,source.read(2,morning).entries().size());
     }
+    @Test void personalCalendarBoundsCoverEverySavedWeekIncludingCrossYearWithoutAddingUnimportedDates(){
+        var personal=f.context.getBean(CourseScheduleService.class);int revision=personal.get(2L).schedule().revision();
+        personal.save(2L,new CourseScheduleService.Input(revision,"合成跨年学期",LocalDate.of(2026,9,7),7,List.of(new CourseScheduleService.Course("合成周三",3,"08:30","10:05",List.of(13,17),"D-109"),new CourseScheduleService.Course("合成元旦",5,"08:30","10:05",List.of(17),"D-110"))));
+        var range=source.personalCalendarRange(2,LocalDate.of(2026,11,4));assertEquals(LocalDate.of(2026,12,2),range.from());assertEquals(LocalDate.of(2027,1,1),range.to());
+        var rows=source.read(2,new ScheduleExportSource.Filter("PERSONAL","STUDENT",range.from(),range.to(),"","ALL","ICS","",true,30));assertEquals(3,rows.entries().size());assertEquals(List.of(LocalDate.of(2026,12,2),LocalDate.of(2026,12,30),LocalDate.of(2027,1,1)),rows.entries().stream().map(ScheduleExportSource.Row::date).toList());
+    }
     @Test void fourRolesAndNormalAdminNeverExportPrivateRostersOrInventOtherPeopleAccess()throws Exception{
         for(var pair:List.of(Map.entry(2L,"STUDENT"),Map.entry(6L,"TEACHER"),Map.entry(7L,"COUNSELOR"),Map.entry(8L,"SECRETARY"),Map.entry(1L,"ADMIN"))){var p=service.prepare(pair.getKey(),filter("TEACHING",pair.getValue(),"JSON"));var bytes=service.download(pair.getKey(),new ScheduleExportService.Download(p.token())).bytes();String content=new String(bytes,StandardCharsets.UTF_8);assertFalse(content.contains("synthetic-2"));assertFalse(content.contains("studentNumber"));assertFalse(content.contains("attendance"));assertFalse(content.contains("userId"));assertTrue(p.count()>0);}
         assertEquals(403,code(()->source.read(2,filter("TEACHING","ADMIN","JSON"))));assertEquals(403,code(()->source.read(11,filter("TEACHING","TEACHER","JSON"))));assertEquals(400,code(()->source.read(2,filter("MY","SECRETARY","JSON"))));

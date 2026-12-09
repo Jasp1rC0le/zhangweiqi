@@ -78,15 +78,24 @@ public class KnowledgeSemanticService {
                 double score = cosine(queryVector, client.deserialize(entry.getVectorJson()));
                 if (score >= 0.65) ranked.add(new Scored(entry.getChunkId(), score));
             }
-            List<Scored> top = ranked.stream().sorted(Comparator.comparingDouble(Scored::score).reversed())
+            List<Scored> top = ranked.stream().sorted(Comparator.comparingDouble(Scored::score).reversed()
+                            .thenComparingLong(Scored::id))
                     .limit(12).toList();
             if (top.isEmpty()) return List.of();
-            Map<Long, Double> scores = new HashMap<>();
-            top.forEach(item -> scores.put(item.id(), item.score()));
             List<KnowledgeSearchResult> found = mapper.findActiveChunksByIds(schoolId,
                     top.stream().map(Scored::id).toList());
-            found.forEach(item -> item.setScore(scores.getOrDefault(item.getChunkId(), 0.0) * 4));
-            return found;
+            Map<Long, KnowledgeSearchResult> hydrated = new HashMap<>();
+            found.forEach(item -> hydrated.putIfAbsent(item.getChunkId(), item));
+            List<KnowledgeSearchResult> ordered = new ArrayList<>();
+            // The active/authorized lookup may omit rows and SQL IN does not preserve
+            // cosine rank. Restore only hydrated rows in the original semantic order.
+            for (Scored candidate : top) {
+                KnowledgeSearchResult item = hydrated.get(candidate.id());
+                if (item == null) continue;
+                item.setScore(candidate.score() * 4);
+                ordered.add(item);
+            }
+            return ordered;
         } catch (RuntimeException exception) {
             log.warn("语义检索失败，回退关键词检索: {}", exception.getClass().getSimpleName());
             return List.of();

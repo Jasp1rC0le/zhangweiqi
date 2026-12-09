@@ -1,0 +1,16 @@
+[Unit]
+Description=Campthink encrypted snapshot retention
+After=campthink-backup.service
+ConditionPathExists=/var/backups/campthink/last-success.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/campus-ai/backup-retention.py --apply
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+ProtectHome=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/campthink/daily
+TimeoutStartSec=15min

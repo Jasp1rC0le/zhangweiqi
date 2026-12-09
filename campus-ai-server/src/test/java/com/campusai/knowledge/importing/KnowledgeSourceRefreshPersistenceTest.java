@@ -43,7 +43,8 @@ class KnowledgeSourceRefreshPersistenceTest {
                 + "status VARCHAR(24), source_url VARCHAR(1000), content_hash CHAR(64), raw_content CLOB)");
         jdbc.execute("CREATE TABLE knowledge_update_candidates(id BIGINT PRIMARY KEY, school_id BIGINT, "
                 + "document_id BIGINT, source_url VARCHAR(1000), detected_title VARCHAR(200), detected_content CLOB, "
-                + "previous_hash CHAR(64), detected_hash CHAR(64), status VARCHAR(20), reviewed_by BIGINT, reviewed_at TIMESTAMP)");
+                + "previous_hash CHAR(64), detected_hash CHAR(64), status VARCHAR(20), reviewed_by BIGINT, reviewed_at TIMESTAMP, "
+                + "detected_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
         jdbc.update("INSERT INTO knowledge_documents VALUES (11,7,'PUBLISHED',?,?,?)", url(), hash("old"), "old");
         candidate(29L, "new content");
         var documents = mock(KnowledgeDocumentMapper.class);
@@ -73,9 +74,10 @@ class KnowledgeSourceRefreshPersistenceTest {
                     id, request.getSourceUrl(), hash(request.getContent()), request.getContent());
             return new KnowledgeImportResponse(id, 1, false);
         });
-        var target = new KnowledgeSourceRefreshService(mock(KnowledgeImportPreviewService.class), documents, revisions, jdbc);
+        var transactions = new DataSourceTransactionManager(source);
+        var target = new KnowledgeSourceRefreshService(mock(KnowledgeImportPreviewService.class), documents, revisions, jdbc, transactions);
         var interceptor = new TransactionInterceptor();
-        interceptor.setTransactionManager(new DataSourceTransactionManager(source));
+        interceptor.setTransactionManager(transactions);
         interceptor.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
         var proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
@@ -100,7 +102,7 @@ class KnowledgeSourceRefreshPersistenceTest {
                         failure -> assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         assertThat(status()).isEqualTo("PUBLISHED");
         assertThat(documentCount()).isEqualTo(1);
-        assertThat(candidateStatus(29)).isEqualTo("PENDING");
+        assertThat(candidateStatus(29)).isEqualTo("READY");
     }
 
     @Test void replayCannotCreateAnotherVersion() {
@@ -121,7 +123,8 @@ class KnowledgeSourceRefreshPersistenceTest {
             assertThat((a.get(6, TimeUnit.SECONDS) ? 1 : 0) + (b.get(6, TimeUnit.SECONDS) ? 1 : 0)).isEqualTo(1);
             assertThat(documentCount()).isEqualTo(2);
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM knowledge_update_candidates WHERE status='APPLIED'", Integer.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM knowledge_update_candidates WHERE status='PENDING'", Integer.class)).isEqualTo(1);
+            assertThat(candidateStatus(30)).isEqualTo("APPLIED");
+            assertThat(candidateStatus(29)).isEqualTo("STALE_SOURCE");
         } finally {
             pool.shutdownNow(); assertThat(pool.awaitTermination(2, TimeUnit.SECONDS)).isTrue();
         }
@@ -135,7 +138,7 @@ class KnowledgeSourceRefreshPersistenceTest {
         }
     }
     private void candidate(long id, String content) throws Exception {
-        jdbc.update("INSERT INTO knowledge_update_candidates VALUES (?,7,11,?,'官网标题',?,?,?,'PENDING',NULL,NULL)",
+        jdbc.update("INSERT INTO knowledge_update_candidates VALUES (?,7,11,?,'官网标题',?,?,?,'READY',NULL,NULL,DEFAULT)",
                 id, url(), content, hash("old"), hash(content));
     }
     private String status() { return jdbc.queryForObject("SELECT status FROM knowledge_documents WHERE id=11", String.class); }

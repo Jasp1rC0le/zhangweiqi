@@ -1,0 +1,23 @@
+/* Decorative layers leave native actions, text and hit areas intact. */
+html:root body button[data-tactile-host] { isolation:isolate; }
+html:root body button[data-tactile-host][data-tactile-static] { position:relative; }
+html:root body .tactile-ripple-layer { position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;padding:0;margin:0; }
+.tactile-ripple-layer>i { position:absolute;border-radius:50%;background:currentColor;pointer-events:none; }
+.tactile-like-burst { position:fixed;z-index:4700;width:0;height:0;pointer-events:none; }
+.tactile-like-burst>i { position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor;animation:like-spark 420ms cubic-bezier(.16,1,.3,1) both; }
+.tactile-like-burst>i:nth-child(even) { width:3px;height:6px;background:#d39b4a; }
+@keyframes like-spark { from { transform:translate(-2px,-2px) scale(.5); } to { transform:translate(var(--burst-x),var(--burst-y)) scale(.3); } }
+html:root body :is(#app,.login-overlay) input[type=checkbox]:checked:not(:indeterminate):after { width:14px;height:14px;border:0;transform:none;background:#fff;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m3 10 4 4 10-10' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+html:root body :is(#app,.login-overlay) input[type=checkbox][data-check-draw]:checked:not(:indeterminate):after { animation:check-draw 230ms cubic-bezier(.2,.8,.3,1) both; }
+@keyframes check-draw { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+html:root body :is(#app,.login-overlay) .motion-switch>input { position:absolute;inset:0;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;margin:0!important;opacity:0; }
+@media(max-width:600px) {
+ html:root body .course-detail-overlay .course-detail-dialog.el-dialog { height:var(--course-sheet-size,54dvh);max-height:92dvh;transition:height 300ms cubic-bezier(.22,.8,.24,1); }
+ html:root body .course-detail-overlay .course-detail-dialog.course-sheet-dragging { transition:none; }
+ html:root body .course-detail-dialog .el-dialog__header { padding-top:0; }
+ html:root body .course-detail-dialog .sheet-handle { display:grid;width:100%;min-height:44px;padding:0;margin:0;border:0;background:transparent;box-shadow:none;touch-action:none!important; }
+}
+@media(prefers-reduced-motion:reduce) { .tactile-ripple-layer,.tactile-like-burst { display:none; } html:root body :is(#app,.login-overlay) input[data-check-draw]:after { animation:none!important; } }
+@media(prefers-reduced-motion:reduce) { html:root body .course-detail-overlay .course-detail-dialog.el-dialog { transition:none; } }
+@media(forced-colors:active) { .tactile-ripple-layer,.tactile-like-burst { display:none; } html:root body :is(#app,.login-overlay) input[type=checkbox]:checked:after { background:HighlightText; } }
+@media(forced-colors:active) { html:root body :is(#app,.login-overlay) input[type=checkbox]:checked { forced-color-adjust:none;background:Highlight!important;border-color:Highlight!important; } }

@@ -1,0 +1,108 @@
+/* Shared attendance surfaces: one focal plane, quiet controls, explicit saved states. */
+html:root body #app .workspace .teaching-page .roll-call { position:relative;padding:24px;border-radius:26px;background:linear-gradient(145deg,#ffffff,#fdfcfb);box-shadow:inset 0 1px 0 #ffffff,0 3px 5px #443d2d09,0 18px 40px -25px #443d2d44; }
+html:root body #app .workspace .teaching-page .roll-call>header { padding:22px 24px;margin:-8px -8px 20px;border-radius:20px;background:linear-gradient(125deg,#342e22,#584f3a);color:#fdfcf9;border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff32,0 12px 22px -20px #3e382a; }
+html:root body #app .workspace .teaching-page .roll-call>header h2 { color:#fdfcf9;font-size:clamp(21px,2.5vw,28px);font-weight:600;letter-spacing:-.025em;line-height:1.45; }
+html:root body #app .workspace .teaching-page .roll-call>header :is(p,.roll-call-class) { color:#e6e2d9;background:transparent; }
+html:root body #app .workspace .teaching-page .roll-call>header .teaching-button { background:#ffffff12;color:#fdfcf9;border-color:#ffffff46;box-shadow:inset 0 1px 0 #ffffff1f; }
+html:root body #app .workspace .teaching-page .roll-call-list { margin:10px 0 0;padding:0; }
+html:root body #app .workspace .teaching-page .roll-call-list>li { display:grid;grid-template-columns:minmax(130px,1fr) minmax(330px,1.5fr);gap:16px;align-items:center;padding:18px 0;border-bottom:1px solid #f2ede0; }
+html:root body #app .workspace .teaching-page .student-label strong { font-size:17px;font-weight:600;color:#3e3729; }
+html:root body #app .workspace .teaching-page .student-label>span { color:#7c6f52;font-size:12px; }
+html:root body #app .workspace .teaching-page .row-save-state { display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.6;color:#3a725e;min-height:20px; }
+html:root body #app .workspace .teaching-page [data-status='UNKNOWN'] .row-save-state { color:#918261; }
+html:root body #app .workspace .teaching-page .is-recording .row-save-state { color:#998966; }
+html:root body #app .workspace .teaching-page .is-unconfirmed .row-save-state { color:#a13c32; }
+html:root body #app .workspace .teaching-page .quick-marks { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0; }
+html:root body #app .workspace .teaching-page .quick-mark { display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:48px;padding:10px 4px;border:1px solid #f0e9d9;border-radius:12px;color:#7c6f52;background:linear-gradient(#ffffff,#fcfaf6);box-shadow:inset 0 1px 0 #ffffff,0 2px 3px #443d2d0a;white-space:nowrap;font-size:14px;font-weight:500; }
+html:root body #app .workspace .teaching-page .quick-mark[aria-pressed='true'] { border-color:#7c6f52;background:linear-gradient(145deg,#6f644a,#423b2c);color:#ffffff;box-shadow:inset 0 1px 0 #ffffff3d,0 4px 8px -4px #433c2c80; }
+html:root body #app .workspace .teaching-page .quick-mark[data-status='ABSENT'][aria-pressed='true'] { background:linear-gradient(145deg,#ac4459,#812d46);border-color:#812d46; }
+html:root body #app .workspace .teaching-page .quick-mark[data-status='ON_TIME'][aria-pressed='true'] { background:linear-gradient(145deg,#2b7e67,#1c5e50);border-color:#1c5e50; }
+html:root body #app .workspace .teaching-page .quick-mark svg { width:13px;height:13px;flex:none; }
+html:root body #app .workspace .teaching-page .roll-call-actions { position:sticky;bottom:0;z-index:3;margin:16px -8px -8px;padding:16px;background:#fefdfcf5;border:1px solid #f2ecde;border-radius:18px;box-shadow:0 -8px 20px -16px #443d2d33; }
+html:root body #app .workspace .teaching-page .instant-progress { display:grid;gap:2px;min-width:0;font-variant-numeric:tabular-nums; }
+html:root body #app .workspace .teaching-page .instant-progress strong { color:#4d4534;font-size:15px;font-weight:600; }
+html:root body #app .workspace .teaching-page .instant-progress>span { color:#807355;font-size:12px; }
+html:root body #app .workspace .teaching-page .page-fill-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:10px; }
+html:root body #app .workspace .teaching-page .page-fill-actions:empty { display:none; }
+html:root body #app .workspace .teaching-page .page-fill-actions>.teaching-button { width:auto;min-height:44px;padding:9px 12px;font-size:13px; }
+@media(max-width:1100px){html:root body #app .workspace .teaching-page .roll-call-list>li { grid-template-columns:minmax(0,1fr);gap:12px; }html:root body #app .workspace .teaching-page .student-label { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px; }html:root body #app .workspace .teaching-page .student-label>span { grid-column:1; }html:root body #app .workspace .teaching-page .row-save-state { grid-column:2;grid-row:1/3;align-self:center; }html:root body #app .workspace .teaching-page .additional-status { display:none; }}
+@media(max-width:760px){html:root body #app .workspace .teaching-page .roll-call { padding:16px;border-radius:24px; }html:root body #app .workspace .teaching-page .roll-call>header { padding:18px;margin:-4px -4px 18px; }html:root body #app .workspace .teaching-page .quick-marks { gap:5px; }html:root body #app .workspace .teaching-page .quick-mark { font-size:13px;gap:2px;padding:10px 2px; }html:root body #app .workspace .teaching-page .roll-call-actions { margin-inline:-4px;padding:12px; }html:root body #app .workspace .teaching-page .quick-mark svg { width:11px;height:11px; }}
+@media(forced-colors:active){html:root body #app .workspace .teaching-page .quick-mark[aria-pressed='true'] { border:2px solid Highlight; }html:root body #app .workspace .teaching-page .roll-call>header { color:CanvasText;background:Canvas; }}
+
+/* The statistic is the artwork: actual source values, split paths for missing days. */
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview { position:relative;isolation:isolate;overflow:hidden;padding:26px 28px 20px;border-radius:28px;background:linear-gradient(130deg,#342e22,#554c38 64%,#615740);color:#fcfbf8;box-shadow:inset 0 1px 0 #ffffff38,0 4px 6px #342e2212,0 24px 48px -30px #342e228c;border:1px solid #ffffff40; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-heading { display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 22px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-heading h2 { margin:0;font-size:17px;line-height:1.5;font-weight:500;color:#faf7f2;letter-spacing:.025em; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-heading>span { font-size:11px;color:#d9d2c3; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics { display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,22px);padding:0;margin:0; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article { display:block;padding:0 0 0 20px;border:0;border-left:1px solid #ffffff29;border-radius:0;background:transparent;box-shadow:none; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article:first-child { display:block;border-left:0;padding-left:0; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article>span { font-size:13px;color:#e6e1d7; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics strong { display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin:10px 0 0;color:#fcfbf8;font-size:clamp(32px,4vw,47px);font-weight:450;letter-spacing:-.04em;line-height:1.15;font-variant-numeric:tabular-nums; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics small { font-size:12px;color:#dcd6c8;display:inline;font-weight:400;letter-spacing:0;line-height:1.5; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .metric-absence strong { color:#ffd2cc; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .metric-track { height:3px;margin:16px 0 0;background:#ffffff20;max-width:240px;border:0; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-overview .metric-track i { background:linear-gradient(90deg,#c4baa3,#9be0ce); }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend { border:0;border-top:1px solid #ffffff24;border-radius:0;background:transparent;padding:18px 0 0;margin-top:24px;color:#faf7f2;box-shadow:none; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend header { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend h3 { font-size:12px;font-weight:500;color:#e6e2d8; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend header>span { color:#dcd6c8;font-size:11px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend svg { width:100%;min-height:100px;max-height:175px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend svg text { fill:#dcd6c8;font-size:12px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-grid { stroke:#eee7d63b;stroke-width:1;stroke-dasharray:2 6; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-line { stroke:#9be0ce;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-point { fill:#d6fff2;stroke:#4d4534;stroke-width:2; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-values { margin-top:0;color:#dcd6c8;font-size:11px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-values summary { min-height:36px;cursor:pointer;align-content:center; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-empty { color:#faf7f2;font-size:14px; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-empty span { color:#d9d2c3;font-size:12px; }
+html:root body #app .workspace.workspace .teaching-analytics .leadership-class-list { gap:12px; }
+html:root body #app .workspace.workspace .teaching-analytics .leadership-class-list li { border:1px solid #f2ecde;border-radius:20px;background:#ffffffd9;box-shadow:inset 0 1px 0 #ffffff,0 8px 20px -16px #443d2d3d;overflow:hidden; }
+html:root body #app .workspace.workspace .teaching-analytics .leadership-class-list li.has-absence { border-color:#e7ccd2;box-shadow:inset 1px 0 0 #ae465d,0 8px 20px -16px #443d2d3d; }
+@media (max-width: 700px) {
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview {
+    padding: 20px 18px 16px;
+    border-radius: 24px;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    margin-bottom: 14px;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article {
+    padding-left: 12px;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article:first-child {
+    grid-column: auto;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .leadership-metrics article strong {
+    font-size: clamp(26px, 6vw, 32px);
+    margin-top: 4px;
+    gap: 4px;
+  }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-overview .metric-track { margin-top: 8px; }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-trend { margin-top: 16px; }
+  html:root body #app .workspace.workspace .teaching-analytics .studio-trend svg { min-height: 130px; }
+}
+@media(forced-colors:active){html:root body #app .workspace.workspace .teaching-analytics .studio-overview { background:Canvas;color:CanvasText;border-color:CanvasText; }html:root body #app .workspace.workspace .teaching-analytics .studio-overview * { color:CanvasText; }}
+html:root body #app .workspace.workspace .admin-workbench .mark-actions { display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px; }
+html:root body #app .workspace.workspace .admin-workbench .mark-actions button { min-height:46px;padding:8px 5px;white-space:nowrap;font-size:13px;background:#fcfaf7;color:#6d6249;border-color:#f0e9d9; }
+html:root body #app .workspace.workspace .admin-workbench .mark-actions button[aria-pressed='true'] { background:linear-gradient(145deg,#6f644a,#423b2c);color:#ffffff;border-color:#423b2c;box-shadow:inset 0 1px 0 #ffffff38,0 4px 8px -4px #433c2c80; }
+html:root body #app .workspace .teaching-page .roll-call>header { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px; }
+html:root body #app .workspace .teaching-page .roll-call>header>button { grid-column:2;grid-row:1/3;align-self:start;margin:0;min-height:44px; }
+html:root body #app .workspace .teaching-page .roll-call>header h2 { grid-column:1;grid-row:1;margin:0; }
+html:root body #app .workspace .teaching-page .roll-call>header .roll-call-class { grid-column:1;grid-row:2;margin:0;padding:0; }
+html:root body #app .workspace .teaching-page .roll-call>header p { grid-column:1/-1;margin:3px 0 0; }
+html:root body #app .workspace .teaching-page .teaching-layout.focused-lesson { max-width:100%; }
+html:root body #app .workspace.workspace .teaching-analytics .studio-trend .trend-values summary { min-height:44px; }
+
+@media(max-width:700px){html:root body #app .workspace.workspace .teaching-analytics .studio-trend svg text { font-size:20px; }}

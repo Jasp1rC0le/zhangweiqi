@@ -281,7 +281,7 @@ html:root .admin-login-intro h1 { font-weight: 550; font-size: clamp(38px, 5vw, 
 html:root .admin-login-intro h1 em { color: var(--ct-blue); font-style: normal; }
 html:root .admin-login-intro > p { color: #6d78aa; }
 html:root .admin-login-intro > span { color: #7b8375; font-size: 15px; }
-html:root .admin-login-card { background: #fffefa; border-color: #dee1d4; border-radius: 12px; box-shadow: 9px 9px 0 #e6e9dd; }
+html:root .admin-login-card { background: #fffefa; border-color: #dee1d4; border-radius: 12px; box-shadow: var(--shadow-dialog); }
 html:root .admin-login-card h2 { font-weight: 550; }
 html:root .admin-login-card input { background: #f4f5ee; border: 1px solid #dce1d2; border-radius: 7px; }
 html:root .admin-login-card button { background: var(--ct-blue); border-radius: 7px; }
@@ -291,7 +291,6 @@ html:root .admin-page .admin-brand { margin: 24px 8px 32px; gap: 10px; }
 html:root .admin-page .admin-brand .camp-mark { width: 30px; height: 30px; }
 html:root .admin-page .admin-brand strong { font-size: 22px; letter-spacing: -.055em; }
 html:root .admin-page .admin-brand small { color: #8b9482; font-size: 8px; }
-html:root .admin-mobile-section { display: none; }
 html:root .admin-page .admin-sidebar nav { gap: 3px; }
 html:root .admin-page .admin-sidebar nav button { min-height: 41px; border-radius: 7px; color: #66735d; font-size: 12px; }
 html:root .admin-page .admin-sidebar nav button.active { color: #334bcb; background: #dce2f1; box-shadow: none; }
@@ -314,7 +313,7 @@ html:root .admin-page .career-form { background: #f1f3e9; border-radius: 7px; }
 html:root .admin-page .career-actions button, html:root .admin-page .row-actions button { border-radius: 5px; }
 html:root .admin-page .overview-section-heading h2, html:root .admin-page .batch-heading h2 { font-weight: 550; }
 html:root .admin-page .overview-section, html:root .admin-page .editor, html:root .admin-page .candidate-panel, html:root .admin-page .batch-panel, html:root .admin-page .import-panel, html:root .admin-page .detail-panel { border-color: #dfe3d5; border-radius: 10px; background: #fffefa; box-shadow: none; }
-html:root .admin-page .overview-toolbar { margin-bottom: 22px; color: #7e8874; }
+html:root .admin-page .overview-toolbar { margin-bottom: 22px; color: var(--assistant-muted, #536377); }
 html:root .admin-page .overview-queue-row { border-color: #e5e8dc; }
 html:root .admin-page .editor-grid, html:root .admin-page .career-grid { gap: 20px; }
 html:root .admin-page .batch-sources > *, html:root .admin-page .batch-draft, html:root .admin-page .candidate-item, html:root .admin-page .admin-row { border-color: #dce2d0; border-radius: 8px; box-shadow: none; }
@@ -467,14 +466,11 @@ html:root .admin-page .empty-state { border-radius: 10px; border: 1px dashed #d2
   html:root .admin-login-brand { font-size: 20px; }
   html:root .admin-login-brand .camp-mark { width: 28px; height: 28px; }
   html:root .admin-login-content { padding: 40px 0; }
-  html:root .admin-login-card { box-shadow: 5px 5px 0 #e6e9dd; }
+  html:root .admin-login-card { box-shadow: var(--shadow-dialog); }
   html:root .admin-page { display: block; }
   html:root .admin-page .admin-sidebar { position: relative; height: auto; padding: 18px; }
   html:root .admin-page .admin-brand { display: flex; margin: 15px 0 20px; }
-  html:root .admin-page .admin-sidebar nav { display: none; }
-  html:root .admin-mobile-section { display: flex; align-items: center; gap: 14px; color: #66735d; font-size: 12px; }
-  html:root .admin-mobile-section select { flex: 1; min-width: 0; height: 42px; padding: 0 13px; border: 1px solid #cbd5bf; }
-  html:root .admin-page .admin-sidebar nav button { flex: 0 0 auto; min-height: 38px; display: flex; gap: 8px; padding: 0 11px; border: 1px solid #d3dacb; }
+  html:root .admin-page .admin-sidebar nav button { min-height: 44px; display: flex; gap: 8px; padding: 8px 11px; }
   html:root .admin-page .admin-sidebar nav i { display: none; }
   html:root .admin-page .admin-user { display: flex; flex-direction: row; align-items: center; gap: 16px; padding: 12px 0 0; }
   html:root .admin-page .admin-user small { display: none; }
@@ -497,10 +493,10 @@ html:root {
   --ct-radius-control: 16px;
   --ct-radius-panel: 24px;
 }
-html:root body .workspace :is(.compose-button,.nav-item,.history-search,.conversation-item,.profile,.fresh-conversation,.lookup-options button,.send-button),
+html:root body .workspace :is(.compose-button,.nav-item,.history-search,.conversation-item,.profile,.fresh-conversation,.send-button),
 html:root body :is(.account-card,.action-card,.admin-login-card) :is(input,textarea,button),
 html:root body .canteen-page :is(.merchant-search,.merchant-sort select,.canteen-filters button,.rate-submit,.merchant-photo) { border-radius:var(--ct-radius-control); }
-html:root body .workspace :is(.suggestion-card,.campus-quick-lookups,.composer,.profile-menu),
+html:root body .workspace :is(.suggestion-card,.composer,.profile-menu),
 html:root body :is(.account-card,.action-card,.admin-login-card),
 html:root body .canteen-page :is(.merchant-row,.empty-state,.rating-note) { border-radius:var(--ct-radius-panel); }
 /* 3 px inset + 1 px outer border gives concentric 22/18 px curves. */

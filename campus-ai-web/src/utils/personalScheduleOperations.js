@@ -1,5 +1,6 @@
 import {
   courseKey,
+  isPeriodCourse,
   normalizeCourse,
   normalizeCourses,
   parseCourseWeeks,
@@ -23,7 +24,7 @@ const dto = (snapshot) => ({
   remindDays: snapshot.remindDays,
   courses: rows(snapshot.courses),
 })
-export function planPersonalOperation(source, keys, form, destination = null) {
+export function planPersonalOperation(source, keys, form, destination = null, segment = null) {
   const snapshot = validatedCourseSnapshot(source),
     selected = snapshot?.courses.filter((c) => keys.includes(courseKey(c))) || []
   if (!selected.length || selected.length !== new Set(keys).size)
@@ -35,6 +36,17 @@ export function planPersonalOperation(source, keys, form, destination = null) {
   let remaining = snapshot.courses.filter((c) => !keys.includes(courseKey(c))),
     changed = [],
     target = destination ? validatedCourseSnapshot(destination) : null
+  function editPart(original, weeks) {
+    if (!segment) return original
+    if (selected.length !== 1 || !segment.parts[segment.index]) throw new Error('未能核对所选课段')
+    const pieces = segment.parts.map(slot => ({
+      ...original, weeks,
+      ...(isPeriodCourse(original) ? {startPeriod:slot.startPeriod,endPeriod:slot.endPeriod}
+        : {startTime:slot.startTime,endTime:slot.endTime}),
+    }))
+    remaining.push(...pieces.filter((_,index) => index !== segment.index))
+    return pieces[segment.index]
+  }
   const describe = (c) =>
     `${c.name} · 周${'一二三四五六日'[c.weekday - 1]} ${courseTimeLabel(c)} · ${c.room || '未填教室'} · 任课教师${c.teacher || '未录入'} · 第${c.weeks.join('、')}周`
   const before = selected.map((c) => `原：${describe(c)}`)
@@ -53,7 +65,8 @@ export function planPersonalOperation(source, keys, form, destination = null) {
       if (weeks.length) remaining.push({ ...original, weeks })
       changed.push(
         normalizeCourse({
-          ...original,
+          ...editPart(original, [originalWeek]),
+          ...(form.replaceFields ? { name: form.name, room: form.room.trim(), teacher: (form.teacher || '').trim() } : {}),
           weekday: newDay,
           weeks: [week],
           ...(form.room.trim() ? { room: form.room.trim() } : {}),
@@ -79,7 +92,8 @@ export function planPersonalOperation(source, keys, form, destination = null) {
       if (keep.length) remaining.push({ ...original, weeks: keep })
       changed.push(
         normalizeCourse({
-          ...original,
+          ...editPart(original, weeks),
+          ...(form.replaceFields ? { name: form.name, room: form.room.trim(), teacher: (form.teacher || '').trim() } : {}),
           weeks,
           ...(form.room.trim() ? { room: form.room.trim() } : {}),
           ...((form.teacher || '').trim() ? { teacher: form.teacher.trim() } : {}),

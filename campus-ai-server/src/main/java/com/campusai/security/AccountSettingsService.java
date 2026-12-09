@@ -44,5 +44,8 @@ public class AccountSettingsService {
         db.update("UPDATE auth_sessions SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL",user);
         // Recovery, pending mailbox changes and private calendar capabilities cannot undo a password change.
         db.update("DELETE FROM account_action_tokens WHERE user_id=?",user);
+        if (com.campusai.database.DatabaseTables.exists(db, "account_username_changes")) {
+            db.update("UPDATE account_username_changes SET pending_username=NULL, pending_email=NULL, code_hash=NULL, expires_at=NULL WHERE user_id=?", user);
+        }
     }
 }

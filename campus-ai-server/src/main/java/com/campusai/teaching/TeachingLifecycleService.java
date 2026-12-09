@@ -153,8 +153,10 @@ public class TeachingLifecycleService {
             int rosterRevision=db.queryForObject("SELECT revision FROM teaching_course_rosters WHERE course_id=?",Integer.class,course);
             db.update("INSERT INTO teaching_enrollment_audit(id,school_id,course_id,student_id,actor_id,action,reason,revision,recorded_at) VALUES(?,?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),school,course,id,actor,in.action(),why,rosterRevision,now);
         }
+        var withdrawnLessons=new ArrayList<String>();
         for(Row r:rows){
             boolean withdrawn=!plans.get(r.course());
+            if(withdrawn)withdrawnLessons.add(r.lesson());
             if(r.status()==null){
                 db.update("INSERT INTO teaching_attendance(lesson_id,student_id,student_number,student_name) VALUES(?,?,?,?)",r.lesson(),id,before.studentNumber(),before.name());
                 db.update("INSERT INTO teaching_attendance_scopes(lesson_id,student_id,school_id,admin_class_id,college,withdrawn,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",r.lesson(),id,school,target,colleges.get(0),withdrawn,scopeSource,now);
@@ -166,6 +168,9 @@ public class TeachingLifecycleService {
         int changed=db.update("UPDATE teaching_student_lifecycle SET status=?,revision=?,changed_at=? WHERE student_id=? AND school_id=?",state,revision,now,id,school);
         if(changed==0)db.update("INSERT INTO teaching_student_lifecycle(student_id,school_id,status,revision,changed_at) VALUES(?,?,?,?,?)",id,school,state,revision,now);
         db.update("INSERT INTO teaching_student_transition_audit(school_id,request_id,student_id,actor_id,action,old_class_id,new_class_id,old_status,new_status,reason,revision,affected_lessons,request_hash,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",school,in.requestId(),id,actor,in.action(),before.classId(),target,before.status(),state,why,revision,rows.size(),hash,now);
+        teaching.closePendingRequests(school,withdrawnLessons,id,"学籍变更后已退出本课次，原申请已关闭。");
+        CheckInRoundStore.closeRoundsAfterWithdrawal(db, school, withdrawnLessons, clock.instant());
+        for(var plan:plans.entrySet())if(plan.getValue())teaching.syncDayLeaves(school,plan.getKey());
         return new Receipt(in.requestId(),id,target,state,revision,rows.size());
     }
 }

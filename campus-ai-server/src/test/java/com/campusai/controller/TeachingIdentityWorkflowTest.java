@@ -61,7 +61,7 @@ class TeachingIdentityWorkflowTest {
         context.refresh();identities=context.getBean(TeachingIdentityService.class);teaching=context.getBean(TeachingService.class);registration=context.getBean(UserServiceImpl.class);
         byte[] key=new byte[64];new SecureRandom().nextBytes(key);var jwt=new JwtService(Base64.getEncoder().encodeToString(key),60000);sessions=mock(AuthSessionService.class);
         for(long i=1;i<=9;i++){User u=user(i);tokens.put(i,jwt.generateToken(u,"identity-"+i));when(sessions.active("identity-"+i,i,u.getRole())).thenReturn(true);}
-        mvc=MockMvcBuilders.standaloneSetup(new TeachingIdentityController(identities,json),new TeachingController(teaching,json),new AdminTeachingController(teaching,json),new UserController(registration))
+        mvc=MockMvcBuilders.standaloneSetup(new TeachingIdentityController(identities,json),new TeachingController(teaching,json,new TeacherAttendanceWrite(sessions)),new AdminTeachingController(teaching,json),new UserController(registration))
                 .setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
         teaching.createClass(1,new TeachingService.ClassInput(classId,"合成学院","合成班",List.of(new TeachingService.Member("synthetic-2","合成同学",2L))));
     }
@@ -82,9 +82,14 @@ class TeachingIdentityWorkflowTest {
     TeachingService.CourseInput course(long teacher){return new TeachingService.CourseInput(UUID.randomUUID().toString(),classId,teacher,"合成课程","合成学期",LocalDate.of(2026,10,12),5,"08:30","10:05",List.of(1),"合成教室");}
     @Test void registrationStoresPendingIdentityWithoutElevatingPlatformRoleOrGrantingAnyScope() throws Exception {
         String password=UUID.randomUUID().toString();
-        var result=mvc.perform(post("/api/users").contentType("application/json").content(json.writeValueAsString(Map.of("schoolId",1,"username","synthetic-registration","nickname","合成新用户","password",password,"privacyAccepted",true,"policyVersion",PrivacyPolicyVersion.CURRENT,"teachingIdentity","TEACHER"))))
-                .andExpect(status().isCreated()).andReturn();
-        assertFalse(result.getResponse().getContentAsString().contains(password));assertEquals("STUDENT",user(100).getRole());
+        var input=Map.of("schoolId",1,"username","synthetic_registration","nickname","合成新用户","password",password,
+                "privacyAccepted",true,"policyVersion",PrivacyPolicyVersion.CURRENT,"teachingIdentity","TEACHER");
+        mvc.perform(post("/api/users").contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isGone());
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM users WHERE username='synthetic_registration'",Integer.class));
+        var retained=registration.register(json.convertValue(input,CreateUserRequest.class));
+        assertEquals(100L,retained.getId());
+        assertEquals("STUDENT",retained.getRole());
         var own=identities.mine(100);assertEquals("PENDING",own.items().get(0).status());assertTrue(teaching.access(100).views().isEmpty());
         assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM teaching_grants",Integer.class));assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM teaching_identity_audit",Integer.class));
         var invalid=new CreateUserRequest();invalid.setTeachingIdentity("ADMIN");assertEquals(400,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->registration.register(invalid)).getStatusCode().value());

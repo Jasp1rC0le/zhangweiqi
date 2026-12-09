@@ -9,6 +9,9 @@ import '@/styles/teaching-confirmation.css'
 const props=defineProps({owner:{type:String,required:true},actorId:{type:Number,required:true},refresh:{type:Number,default:0},disabled:Boolean})
 const emit=defineEmits(['state'])
 const userId=ref(''),role=ref('COUNSELOR'),scopeKey=ref(''),reason=ref(''),opened=ref(false),list=ref(null),listBusy=ref(false),listError=ref(''),resultElement=ref(),previewElement=ref(),editorElement=ref()
+const secretaryScope=ref('CLASS')
+const classSecretary=computed(()=>role.value==='SECRETARY'&&secretaryScope.value==='CLASS')
+const pickerValue=computed({get:()=>classSecretary.value?(scopeKey.value.startsWith('CLASS:')?scopeKey.value.slice(6):''):scopeKey.value,set:value=>{scopeKey.value=classSecretary.value&&value?'CLASS:'+value:value}})
 const state=reactive({data:null,preview:null,pending:null,result:null,busy:false,blocked:false,canRetry:false,error:'',notice:''})
 let disposed=false,listEpoch=0,listController,settling=false
 const scope=()=>!disposed&&props.owner?`${props.owner}:${userId.value}:${role.value}:${scopeKey.value}`:''
@@ -35,7 +38,7 @@ async function readTarget(){
   const owner=props.owner,key=scope()
   if(await resource.load({userId:Number(userId.value),viewRole:role.value,scopeKey:scopeKey.value})){await nextTick();if(!disposed&&owner===props.owner&&key===scope()){editorElement.value?.focus({preventScroll:true});editorElement.value?.scrollIntoView({block:'start',behavior:'auto'})}}
 }
-async function selectExisting(item){if(locked.value)return;scopeKey.value=item.scopeKey;await nextTick();await readTarget()}
+async function selectExisting(item){if(locked.value)return;if(role.value==='SECRETARY')secretaryScope.value=item.scopeKey.startsWith('CLASS:')?'CLASS':'COLLEGE';scopeKey.value=item.scopeKey;await nextTick();await readTarget()}
 async function prepare(){
   if(locked.value||!state.data)return
   const owner=props.owner,key=scope()
@@ -58,6 +61,7 @@ async function reconcile(){if(!busy.value)await afterSave(await resource.reconci
 async function retry(){if(busy.value||!state.canRetry)return;if(await confirm('只重试同一个已确认请求编号和原内容。服务器会核对回执，不创建第二次权限变更。',{title:'重试原请求',confirmText:'重试同一个请求',className:'ct-teaching-change-confirm'}))await afterSave(await resource.retry())}
 function resetTarget(){resource.reset();settling=true;reason.value='';settling=false}
 watch(scopeKey,resetTarget,{flush:'sync'})
+watch(secretaryScope,()=>{scopeKey.value='';resetTarget()},{flush:'sync'})
 watch([userId,role],()=>{listEpoch++;listController?.abort();listBusy.value=false;list.value=null;listError.value='';scopeKey.value='';resetTarget()},{flush:'sync'})
 watch(reason,()=>{if(!settling)resource.invalidatePreview()},{flush:'sync'})
 watch(()=>props.owner,()=>{listEpoch++;listController?.abort();listBusy.value=false;list.value=null;listError.value='';userId.value='';scopeKey.value='';resetTarget()},{flush:'sync'})
@@ -66,21 +70,22 @@ onBeforeUnmount(()=>{disposed=true;listEpoch++;listController?.abort();resource.
 <template>
   <details :open="opened" class="responsibility-panel" data-teaching-tool="responsibility" @toggle="opened=$event.target.open">
     <summary>辅导员与书记负责范围</summary>
-    <p class="help">辅导员按班级、书记按学院。先核对账号和现有权限，再明确授予或撤销；每次变更必须填写原因。</p>
+    <p class="help">辅导员按班级；书记可按班级或学院。先核对范围，变更留审计。</p>
     <form class="target-form" @submit.prevent="readList(0)">
       <label>已核实账号编号<input v-model="userId" inputmode="numeric" pattern="[1-9][0-9]*" required :disabled="locked" placeholder="账号编号，不是学号" /></label>
-      <label>教学身份<select v-model="role" aria-label="教学身份" :disabled="locked"><option value="COUNSELOR">辅导员</option><option value="SECRETARY">书记</option></select></label>
+      <label>教学身份<SelectField v-model="role" aria-label="教学身份" :disabled="locked"><option value="COUNSELOR">辅导员</option><option value="SECRETARY">书记</option></SelectField></label>
       <button class="primary" :disabled="locked||!validUser">读取当前负责范围</button>
     </form>
     <p v-if="listError" class="failure" role="alert">{{listError}} <button type="button" :disabled="busy" @click="readList(0)">重新读取清单</button></p>
     <section v-if="list" class="current-scopes" aria-label="当前授权范围">
-      <h3>{{list.account}}</h3><p>当前{{roleName}}负责 {{list.total}} 个{{role==='COUNSELOR'?'班级':'学院'}} · 范围版本{{list.revision}}</p>
+      <h3>{{list.account}}</h3><p>当前{{roleName}}负责 {{list.total}} 个范围 · 版本{{list.revision}}</p>
       <p v-if="!list.total" class="help">还没有负责范围。可在下方选择一个本校范围，核对后授予。</p>
       <ul><li v-for="item in list.items" :key="item.scopeKey"><span>{{item.scopeLabel}}</span><button type="button" :disabled="locked" @click="selectExisting(item)">核对并撤销</button></li></ul>
       <nav v-if="list.totalPages>1" aria-label="负责范围分页"><button type="button" :disabled="locked||list.page===0" @click="readList(list.page-1)">上一页</button><span>{{list.page+1}} / {{list.totalPages}}页</span><button type="button" :disabled="locked||list.page+1>=list.totalPages" @click="readList(list.page+1)">下一页</button></nav>
     </section>
     <section v-if="validUser" ref="editorElement" tabindex="-1" class="scope-editor" aria-label="单个负责范围变更">
-      <TeachingScopePicker v-model="scopeKey" :owner="owner" :kind="role==='SECRETARY'?'COLLEGE':'CLASS'" :label="role==='SECRETARY'?'选择要调整的学院':'选择要调整的班级'" :disabled="locked" :refresh="refresh" />
+      <label v-if="role==='SECRETARY'">范围类型<SelectField v-model="secretaryScope" aria-label="书记范围类型" :disabled="locked"><option value="CLASS">指定班级</option><option value="COLLEGE">整个学院</option></SelectField></label>
+      <TeachingScopePicker v-model="pickerValue" :owner="owner" :kind="role==='SECRETARY'&&!classSecretary?'COLLEGE':'CLASS'" :label="role==='SECRETARY'&&!classSecretary?'选择要调整的学院':'选择要调整的班级'" :disabled="locked" :refresh="refresh" />
       <button type="button" :disabled="locked||!scopeKey" @click="readTarget">核对这个范围</button>
       <template v-if="state.data">
         <h3>{{state.data.scopeLabel}}</h3><p>{{state.data.account}} · {{roleName}}</p>

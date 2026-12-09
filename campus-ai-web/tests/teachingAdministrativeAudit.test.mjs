@@ -13,7 +13,7 @@ test('management history has real complete paging, literal search and exact resu
   const f=fixture(),access=validatedAdministrativeAuditAccess((await request(f,'/access')).data);assert.equal(access.categories.length,6)
   const seen=new Set();for(let page=0;page<3;page++){const data=validatedAdministrativeAuditPage((await request(f,'/page',{...filter,page,size:25})).data,filter,page);assert.equal(data.total,65);assert.equal(data.totalPages,3);data.items.forEach(row=>{assert.equal(row.kind,'ACCOUNT_BINDING');assert.ok(!seen.has(row.id));seen.add(row.id)})}assert.equal(seen.size,65)
   const empty=await request(f,'/page',{...filter,search:'不存在%_',size:25});assert.equal(empty.data.total,0)
-  assert.throws(()=>administrativeAuditFilter({...filter,to:'2026-12-31'}));assert.throws(()=>administrativeAuditFilter({...filter,from:'2026-02-30'}))
+  assert.throws(()=>administrativeAuditFilter({...filter,from:'2026-11-01',to:'2026-12-31'}));assert.throws(()=>administrativeAuditFilter({...filter,from:'2026-02-30'}))
   assert.throws(()=>validatedAdministrativeAuditAccess({...access,deletionEnabled:true}))
 })
 test('actual DEV transition, identity approval and source review become new audit evidence, not fixed success rows',opts,async()=>{

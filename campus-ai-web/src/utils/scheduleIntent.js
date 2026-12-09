@@ -99,7 +99,7 @@ export function calendarRangeForText(text,{today,previous=null,maxDays=31}={}) {
   return{from,to,explicit:true}
 }
 
-export function planScheduleQuestion(text, { today, previous = null, retry = null, scope = '' } = {}) {
+export function planScheduleQuestion(text, { today, previous = null, retry = null, scope = '', explicitScope = false } = {}) {
   if (typeof text !== 'string' || text.length > 300 || !validDate(today)) return null
   // Quoted titles are data, not calendar/person/operator tokens. This also
   // preserves grammatical characters inside titles rather than stripping them.
@@ -107,6 +107,15 @@ export function planScheduleQuestion(text, { today, previous = null, retry = nul
   let value = clean(text.normalize('NFKC').replace(/《([^》]+)》|“([^”]+)”|「([^」]+)」|"([^"\n]+)"/g,(_whole,...parts)=>{
     titles.push(parts.slice(0,4).find(part=>typeof part==='string').trim());return ''
   }))
+  if(!titles.length){
+    value=value.replace(/^(我?(?:今天|明天|后天))(?:(?:可以|能)休息(?:吗|不)|上啥)$/, '$1有啥课')
+    if (explicitScope && new RegExp(timeLexeme.source).test(value)) {
+      value = value.replace(/(?:没有|没)课(?:吧|对吧|是不是|了吧)?$/, '有课吗')
+        .replace(/(上|有)(啥|什么|哪些)([吗么呢呀啊吧]?)$/, '$1$2课$3')
+        .replace(/什么课表$/, '课表')
+    }
+  }
+  const literalCourse = titles[0]
   const readContext=validScheduleQuery(previous)||validDate(previous?.date)||previous?.awaiting===true
   if(readContext&&!titles.length&&isScheduleReadCancellation(value))
     return {clarification:'已取消这次课表查询，没有读取或修改课程。',cancelled:true}
@@ -190,6 +199,8 @@ export function planScheduleQuestion(text, { today, previous = null, retry = nul
   residual = residual.replace(/所有|全部|一共|总共|都|还|开始|结束/g, '').replace(requestPrefix,'')
   const entity = titles.length===1&&!residual ? titles[0] : residual && !titles.length && /^[\p{L}\p{N}《》·+#()（）-]{2,100}$/u.test(residual) && !/怎么|怎样|为何|取消|停课|调课|带|难|适合|推荐|选修吗|最近|这[几两]天|星期|礼拜|给我|去哪|哪儿|换个|需要|应该|知道|告诉|放学|用去/.test(residual) && (times.length || prior || containerQuestion || pending) && (details.length || topic)
     ? residual.replace(/[《》]/g, '') : !residual?pending?.course||null:null
+  // A local read cannot decide whether an unquoted name refers to a course or another person.
+  if (explicitScope && entity && ![literalCourse, prior?.course, prior?.focusName, pending?.course].includes(entity)) return null
   const elliptical = hasContext && (!explicitList || changedPerspective && !times.length) && (times.length > 0 || periods.length > 0 || details.length > 0 || selector || courseReference || topic) && (!residual || entity)
   const courseOperator = selections.some(x => ['NEXT', 'PREVIOUS', 'FIRST', 'LAST'].includes(x))
   if (!topic && !courseOperator && !elliptical && !courseReference && !(times.length && details.length)) return null
@@ -200,13 +211,15 @@ export function planScheduleQuestion(text, { today, previous = null, retry = nul
   if (periods.length > 1 || selections.length > 1) return clarify('请先指定一个时段或一种顺序，例如“今天上午”或“下一节”；我不会自行取其中一个条件。')
   if (times.length > 2 || (times.length === 2 && !/到|至|—/.test(value.slice(times[0].index + times[0].token.length, times[1].index))))
     return clarify('你要查哪一天，还是一段连续日期？可以说“今天到周五有什么课”。')
-  if((containerQuestion||pending)&&!times.length&&!prior)return clarify('想查哪一天或哪一周？例如“明天”或“这周”。课程名称会保留，不会默认只查今天。',{
+  const asksWhichDay = /哪(?:几)?天|星期几|周几|礼拜几/.test(value)
+  const needsDate = containerQuestion || pending || (explicitScope && !selector && !timing.detail && !asksWhichDay)
+  if (needsDate && !times.length && !prior) return clarify('想查哪一天或哪一周？例如“明天”或“这周”。课程名称会保留，不会默认只查今天。',{
     ...(entity?{course:entity}:{}),period:periods[0]||pending?.period||'ALL',detail:details.length===1?details[0]:pending?.detail||'SUMMARY',
     ...(perspective||pending?.perspective?{perspective:perspective||pending.perspective}:{})
   })
   if(prior && prior.from!==prior.to && !prior.focus && times.some(time=>/^(?:下一天|第二天|后一天)$/.test(time.token)))return clarify('上次查询是一段日期范围，尚未定位到具体一天。请明确日期，不会默认从范围第一天向后算。')
   const referenceDate = prior?.focus && (courseReference || ['NEXT','PREVIOUS','AT','FIRST','LAST'].includes(prior.selection)) ? prior.focus.slice(0,10) : prior?.from
-  let range = times.length ? timeRange(times[0].token, today, referenceDate) : /哪(?:几)?天|星期几|周几|礼拜几/.test(value) ? { from: mondayOf(today), days: 7 } : null
+  let range = times.length ? timeRange(times[0].token, today, referenceDate) : asksWhichDay ? { from: mondayOf(today), days: 7 } : null
   if (times.length && !range) return clarify('这个日期无效，请给出完整有效日期。')
   if (times.length === 2) {
     const last = timeRange(times[1].token, today, range.from)
@@ -223,6 +236,7 @@ export function planScheduleQuestion(text, { today, previous = null, retry = nul
   // Reselect from the service clock without inheriting its old course or period.
   const freshNextTiming = nextTiming && !repeatUpcoming
   const continuePeriod = !freshNextTiming && elliptical && (!['NEXT','PREVIOUS'].includes(selections[0]) || ['NEXT', 'PREVIOUS', 'AT'].includes(prior?.selection))
+  const continueCourse = continuePeriod && !(explicitScope && newTime && prior?.selection === 'AT')
   const period = periods[0] || (continuePeriod ? prior?.period || pending?.period || 'ALL' : 'ALL')
   let selection = selections[0] || timing.defaultSelection || (!newTime && elliptical ? prior?.selection || 'ALL' : 'ALL')
   let anchor
@@ -239,13 +253,14 @@ export function planScheduleQuestion(text, { today, previous = null, retry = nul
     else if(selection==='PREVIOUS' && !detailOnly)range={from:addDays(anchor?.slice(0,10)||today,-13),days:14}
     else if (elliptical && prior) range = { from: prior.from, days: dayNumber(prior.to) - dayNumber(prior.from) + 1 }
     else if (elliptical) return clarify('还需要先明确日期，例如“明天上午”或“这周”，再继续问老师、地点或时间。')
+    else if (explicitScope && prior && !selector) range = { from: prior.from, days: dayNumber(prior.to) - dayNumber(prior.from) + 1 }
     else range = { from: today, days: 1 }
   }
   if (!Number.isInteger(range.days) || range.days < 1 || range.days > 14) return clarify('一次最多查询14天，请缩小范围；日期前后顺序也需要正确。')
   const query = scheduleQuery(range.from, addDays(range.from, range.days - 1), {
     period, selection, detail: details.length === 1 ? details[0] : details.length > 1 ? 'SUMMARY' : pending?.detail || (detailOnly ? prior?.detail || 'SUMMARY' : 'SUMMARY'),
     ...(anchor ? { anchor } : {}),
-    ...(entity ? { course: entity } : courseReference && prior?.focusName ? { course: prior.focusName } : (continuePeriod || courseReference) && prior?.course ? { course: prior.course } : {}),
+    ...(entity ? { course: entity } : courseReference && prior?.focusName ? { course: prior.focusName } : (continueCourse || courseReference) && prior?.course ? { course: prior.course } : {}),
     ...(perspective || elliptical && (prior?.perspective||pending?.perspective) ? { perspective: perspective || prior?.perspective || pending.perspective } : {}),
   })
   return validScheduleQuery(query) ? query : clarify('日期或课程定位已失效，请重新指定日期或下一节。')

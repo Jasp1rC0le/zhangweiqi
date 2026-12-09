@@ -61,4 +61,30 @@ class AiDailyQuotaServiceTest {
         quota.release(7L, reservation);
         verifyNoInteractions(jdbc);
     }
+    @Test
+    void disabledPersonalLimitStillReservesUsageForAnOrdinaryAccount() {
+        var unlimited = new AiDailyQuotaService(jdbc, 0);
+        when(jdbc.update(startsWith("UPDATE ai_daily_token_quota"), eq(1800), eq(7L), any(Date.class))).thenReturn(1);
+        var reservation = unlimited.reserveTokens(7L, 1800);
+        assertThat(reservation.id()).isNotBlank();
+        verify(jdbc).update(startsWith("INSERT INTO ai_token_reservations"), anyString(), eq(7L), any(Date.class), eq(1800));
+        verify(jdbc, never()).update(anyString(), eq(1800), eq(7L), any(Date.class), eq(1800), anyInt());
+    }
+
+    @Test
+    void disabledPersonalLimitReportsUnlimitedWhilePreservingRecordedUsage() {
+        var unlimited = new AiDailyQuotaService(jdbc, 0);
+        when(jdbc.queryForObject(startsWith("SELECT COALESCE"), eq(Integer.class), eq(7L), any(Date.class))).thenReturn(500000);
+        var status = unlimited.status(7L);
+        assertThat(status.used()).isEqualTo(500000);
+        assertThat(status.unlimited()).isTrue();
+        assertThat(status.limit()).isNull();
+        assertThat(status.remaining()).isNull();
+    }
+
+    @Test
+    void invalidNegativeLimitsAreRejected() {
+        assertThatThrownBy(() -> new AiDailyQuotaService(jdbc, -1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
 }

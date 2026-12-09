@@ -3,7 +3,7 @@
 const statuses = [
   ['onTime', '按时', 'success'], ['absent', '旷课', 'danger'],
   ['earlyLeave', '早退', 'warning'], ['unknown', '待点名', 'neutral'],
-  ['late', '历史迟到', 'warning'], ['excused', '历史请假', 'neutral'],
+  ['late', '迟到', 'warning'], ['excused', '请假', 'neutral'],
 ]
 export function cockpitCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString('zh-CN') : '未返回'

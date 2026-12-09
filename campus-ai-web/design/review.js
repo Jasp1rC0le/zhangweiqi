@@ -1,12 +1,41 @@
 /** Local-only component fixtures. No real auth, backend requests, or mutations. Not a build entry. */
 import { createApp } from 'vue'
+import SelectField from '../src/components/SelectField.vue'
+import DateField from '../src/components/DateField.vue'
+import TimeField from '../src/components/TimeField.vue'
+import DateTimeField from '../src/components/DateTimeField.vue'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ElButton, ElForm, ElFormItem, ElIcon, ElInput, ElOption, ElSelect } from 'element-plus'
-import 'element-plus/dist/index.css'
+import 'element-plus/es/components/base/style/css'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/dropdown/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/icon/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
+import 'element-plus/es/components/option/style/css'
+import 'element-plus/es/components/select/style/css'
 import '../src/styles/campthink.css'
 import '../src/styles/readability.css'
 import '../src/styles/public-refinement.css'
+import '../src/styles/site-depth.css'
+import '../src/styles/zhongde-cinema.css'
+import '../src/styles/campus-cinema.css'
+import '../src/styles/cinema-controls.css'
+import '../src/styles/surface-lighting.css'
+// Keep the review harness on the same global style stack as src/main.js.
+import '../src/styles/confirmation.css'
+import '../src/styles/attendance-material.css'
+import '../src/styles/control-motion.css'
+import '../src/styles/warm-unified.css'
+import '../src/styles/page-palettes.css'
+import '../src/styles/tactile-feedback.css'
+import '../src/styles/squircle.css'
+import '../src/styles/campthink-system.css'
 import App from '../src/App.vue'
 import http, { adminHttp, userSessionEnded } from '../src/api/http.js'
 import { createSessionSync } from '../src/api/sessionSync.js'
@@ -14,7 +43,6 @@ import { useAuthStore } from '../src/stores/auth.js'
 import { useAdminAuthStore } from '../src/stores/adminAuth.js'
 import LoginView from '../src/views/LoginView.vue'
 import ConnectionIssueView from '../src/views/ConnectionIssueView.vue'
-import CanteenView from '../src/views/CanteenView.vue'
 import AdminView from '../src/views/AdminView.vue'
 import PrivacyView from '../src/views/PrivacyView.vue'
 import ProjectStudioView from '../src/views/ProjectStudioView.vue'
@@ -24,17 +52,15 @@ import SafetyFixture from './SafetyFixture.vue'
 import ReviewExit from './ReviewExit.vue'
 import { createDemoLogout } from './demoLogout.js'
 import { createProjectFixture } from './projectFixture.js'
-import { createCanteenFixture } from './canteenFixture.js'
 import { createMaterialIntakeFixture } from './materialIntakeFixture.js'
 import { createPrivateMaterialFixture } from './privateMaterialFixture.js'
 import { installVoiceInputFixture } from './voiceInputFixture.js'
 import { mergeWeeklyImage } from '../src/utils/weeklyImageMerge.js'
-import { createWallFixture } from './wallFixture.js'
 import ChatView from '../src/views/ChatView.vue'
-import WallView from '../src/views/WallView.vue'
 import StudyView from '../src/views/StudyView.vue'
 import TimetableView from '../src/views/TimetableView.vue'
 import { createTimetableFixture } from './timetableFixture.js'
+import {chinaDate,addDays} from '../src/utils/timetable.js'
 import InstrumentView from '../src/views/InstrumentView.vue'
 import FeedbackView from '../src/views/FeedbackView.vue'
 import ProView from '../src/views/ProView.vue'
@@ -46,14 +72,13 @@ import TeachingView from '../src/views/TeachingView.vue'
 import { createTeachingFixture } from './teachingFixture.js'
 import { createTeachingFlowFixture } from './teachingFlowFixture.js'
 import { prepareTeachingChangeDemo } from './teachingChangeDemo.js'
+import { createTeachingAnalyticsFixture } from './teachingAnalyticsFixture.js'
 
 if (!import.meta.env.DEV) throw new Error('Design fixtures are development-only')
 if(new URLSearchParams(window.location.search).has('voiceDemo'))installVoiceInputFixture(window)
 if (new URLSearchParams(window.location.search).get('stream') === 'paused') installPausedChatFixture()
 const chatAssistantFixture = new URLSearchParams(window.location.search).has('assistant') ? installChatAssistantFixture({messageSpacing:new URLSearchParams(window.location.search).has('spacing')}) : null
 const projectFixture = createProjectFixture({reviewDraft:new URLSearchParams(window.location.search).get('page')==='reviews'})
-const canteenFixture = createCanteenFixture()
-const wallFixture=createWallFixture()
 const timetableFixture=createTimetableFixture({saved:new URLSearchParams(window.location.search).get('timetable')==='saved', coursesSaved:new URLSearchParams(window.location.search).get('courses')==='saved'})
 
 const draftFixture = new URLSearchParams(window.location.search).has('draftRecovery')
@@ -70,21 +95,23 @@ const teachingFixture = createTeachingFixture(new URLSearchParams(window.locatio
 const teachingFlow = teachingFlowRequested ? createTeachingFlowFixture({ largeScope: new URLSearchParams(window.location.search).has('paging'),largeClass:new URLSearchParams(window.location.search).has('bigClass'),legacyCourse:new URLSearchParams(window.location.search).has('legacyCourse'),managementHistory:new URLSearchParams(window.location.search).has('managementAudit'),responsibilities:new URLSearchParams(window.location.search).has('responsibilities'),calendarDelayMs:new URLSearchParams(window.location.search).has('calendarDelay')?600:0,privateReadFailure:new URLSearchParams(window.location.search).get('privateReadFailure')||'',privateEditDemo:privateEditDemoRequested,dualRoleDemo:new URLSearchParams(window.location.search).get('dualRoleDemo')==='1',sourceDemo:new URLSearchParams(window.location.search).get('sourceDemo')||'' }) : null
 if(teachingFlow&&requested==='teaching'&&!changeDemoRequested&&!new URLSearchParams(window.location.search).has('teachingFlow'))teachingFlow.setActor(({STUDENT:2,TEACHER:4,COUNSELOR:5,SECRETARY:6})[new URLSearchParams(window.location.search).get('view')]||4)
 let changeDemoState=null
+const analyticsFixture=requested==='teaching'?createTeachingAnalyticsFixture({today:chinaDate()}):null
 if(changeDemoRequested){try{changeDemoState={ready:true,...await prepareTeachingChangeDemo(teachingFlow)}}catch(error){changeDemoState={ready:false,message:error.response?.data?.message||error.message||'示例准备未核对，没有自动重发'}}}
 const student = { id: materialDemo ? 900019 : draftFixture ? 900001 : -1, username: 'design-fixture', nickname: '设计验收', role: adminFixturePage || new URLSearchParams(window.location.search).has('teachingAdmin') ? 'ADMIN' : 'STUDENT', schoolId: materialDemo ? 900019 : draftFixture ? 900001 : -1 }
 const materialFixture = materialDemo ? createMaterialIntakeFixture({ principal: () => fixtureAuth.user }) : null
 const privateMaterialFixture = materialDemo ? createPrivateMaterialFixture({principal:()=>fixtureAuth.user}) : null
 const canteens = [{ id: 1, name: '第一食堂（设计示例）', status: 'PUBLISHED' }, { id: 2, name: '第二食堂（设计示例）', status: 'DRAFT' }]
-const merchants = [
-  { id: 1, canteenId: 1, canteenName: canteens[0].name, name: '一碗热面（示例）', location: '一楼 · 08 号窗口', description: '仅用于检查布局的模拟商家，不是真实营业信息。', ratingCount: 28, averageScore: 4.6, reviewCount: 1, myScore: 0, operatingStatus: 'OPEN', status: 'PUBLISHED', hasPhoto: false },
-  { id: 2, canteenId: 2, canteenName: canteens[1].name, name: '今日饭食（示例）', location: '二楼 · 12 号窗口', description: '长名称与缺少评分时的展示测试。', ratingCount: 0, averageScore: null, reviewCount: 0, myScore: 0, operatingStatus: 'UNKNOWN', status: 'DRAFT', hasPhoto: false },
-]
+
 const overview = { pendingSubmissions: 0, unresolvedFeedback: 0, openContactMessages: 0, pendingEmployerCandidates: 0, searchableDocuments: 0, recentModelCalls: 0, recentModelTokens: 0, pendingBackgroundJobs: 0, failedBackgroundJobs: 0 }
 const feedbackReceipts=new Map()
 let failFeedback=new URLSearchParams(window.location.search).has('failFeedback')
 const adapter = async (config) => {
+  if(config.url==='/api/timetable/calendar-link')return{data:{active:false,minutes:30,from:chinaDate(),to:addDays(chinaDate(),27)},status:200,statusText:'OK',headers:{},config}
+  if(config.url==='/api/teaching/intake-status')return{data:{enabled:true,pending:2,published:1,active:6},status:200,statusText:'OK',headers:{},config}
+  if(config.url==='/api/admin/teaching/intake/candidates')return{data:[],status:200,statusText:'OK',headers:{},config}
   // Explicitly synthetic local OCR review; never calls a provider.
   if(config.url==='/api/timetable/courses/image-capabilities')return{data:{version:2,provider:'local-ocr',engine:'synthetic-local',external:false,automaticImport:true,maxBytes:2097152,available:true},status:200,statusText:'OK',headers:{},config}
+  if(config.url==='/api/teaching/selection')return{data:{enabled:false},status:200,statusText:'OK',headers:{},config}
   if(config.url==='/api/timetable/courses/import-image'){
     document.documentElement.dataset.autoImageImports=String(Number(document.documentElement.dataset.autoImageImports||0)+1)
     if(new URLSearchParams(window.location.search).has('visionFailure')||!teachingFlow)throw{response:{status:503,data:{message:'模拟识别失败，未自动保存'}},config}
@@ -101,6 +128,7 @@ const adapter = async (config) => {
   }
   if(privateMaterialFixture){const response=await privateMaterialFixture(config);if(response)return response}
   if (materialFixture) { const response = await materialFixture.adapter(config); if (response) return response }
+  if (analyticsFixture) { const response = analyticsFixture.adapter(config); if (response) return response }
   if (teachingFlow) { const response = await teachingFlow.adapter(config); if (response) return response }
   if(new URLSearchParams(window.location.search).has('chatActions')&&config.url.startsWith('/api/admin/knowledge/')){
     if(teachingFlow?.principal().role!=='ADMIN')throw{response:{status:403,data:{message:'只有模拟管理员会话可维护知识库'}}}
@@ -108,7 +136,7 @@ const adapter = async (config) => {
   }
   if (config.url.startsWith('/api/teaching/') || config.url.startsWith('/api/admin/teaching/')) return teachingFixture.adapter(config)
   if (chatAssistantFixture) { const response = chatAssistantFixture.adapter(config); if (response) return response }
-  if(adminFixturePage||teachingFlow?.principal().role==='ADMIN') { const response = await adminFixture.adapter(config); if(response) return response }
+  if(adminFixturePage||student.role==='ADMIN'||teachingFlow?.principal().role==='ADMIN') { const response = await adminFixture.adapter(config); if(response) return response }
   if(config.url==='/api/contact-messages/capabilities')return{data:{requestIdVersion:1},status:200,statusText:'OK',headers:{},config}
   if(config.url==='/api/contact-messages'&&config.method==='post'){
     if(failFeedback)throw{response:{status:503,data:{message:'模拟发送失败：内容仍在本页，请重试'}},config}
@@ -119,10 +147,8 @@ const adapter = async (config) => {
     return{data:{id:1},status:201,statusText:'Created',headers:{},config}
   }
   if(new URLSearchParams(window.location.search).has('failSave')&&config.url==='/api/projects'&&config.method==='post')throw{response:{status:503,data:{message:'模拟保存失败：字段仍保留，可稍后重试'}},config}
-  if(config.url.startsWith('/api/wall')||config.url.startsWith('/api/admin/wall'))return wallFixture.adapter(config)
   if(config.url==='/api/conversations'&&config.method==='post')return{data:{id:901,title:'示例学习辅导'},status:200,statusText:'OK',headers:{},config}
   if(config.url==='/api/conversations/901/messages'&&config.method==='post')return{data:{assistantMessage:{content:'## 模拟辅导结果\n这是设计验收内容，不是实际 AI 回复。\n\n先核对题目给出的单位，再逐项记录原始数据。\n\n- [ ] 对照教师材料核验\n- [ ] 记录真实测量结果'}},status:200,statusText:'OK',headers:{},config}
-  if (config.url === '/api/canteens' || config.url.startsWith('/api/canteens/')) return canteenFixture.adapter(config)
   if (config.url === '/api/timetable' || config.url.startsWith('/api/timetable/')) return timetableFixture.adapter(config)
   if (config.url.startsWith('/api/projects') || config.url.startsWith('/api/project-reviews')) return projectFixture.adapter(config)
   if (config.method !== 'get') throw new Error('设计验收模式不执行保存、发布或其他写入')
@@ -138,8 +164,6 @@ const adapter = async (config) => {
   else if (config.url === '/api/schools') data = [{ id: student.schoolId, name: '天津中德应用技术大学（示例）' }]
   else if (config.url.endsWith('/overview')) data = overview
   else if (config.url.endsWith('/canteens')) data = canteens
-  else if (config.url.endsWith('/canteens/merchants')) data = merchants
-  else if (/\/merchants\/\d+\/reviews$/.test(config.url)) data = [{ id: 1, score: 5, comment: '用于核对长短评排版的模拟内容。', mine: false, status: 'PUBLISHED' }]
   return { data, status: 200, statusText: 'OK', headers: {}, config }
 }
 http.defaults.adapter = adapter
@@ -159,8 +183,8 @@ fixtureAuth.logout = createDemoLogout({ auth: fixtureAuth, navigate: path => win
 if (draftFixture && !exitedDemo) sessionDraftRecovery.bind(student)
 const admin = useAdminAuthStore(pinia)
 admin.loadCurrentUser = async () => { await fixtureAuth.loadCurrentUser(); return admin.user }
-const pages = { login: LoginView, exit: ReviewExit, canteens: CanteenView, admin: AdminView, projects: ProjectStudioView, account: AccountView, safety: SafetyFixture }
-const workspaceFixture=['workspace','wall','study','instruments','canteens','workspace-admin','feedback','reviews','timetable','teaching'].includes(requested)
+const pages = { login: LoginView, exit: ReviewExit, admin: AdminView, projects: ProjectStudioView, account: AccountView, safety: SafetyFixture }
+const workspaceFixture=['workspace','study','instruments','workspace-admin','feedback','reviews','timetable','teaching'].includes(requested)
 const router = createRouter({
   history: createMemoryHistory(),
   routes: workspaceFixture ? [
@@ -168,14 +192,12 @@ const router = createRouter({
     {path:'/connection-error',name:'connection-error',component:ConnectionIssueView},
     {path:'/chat',name:'workspace',component:ChatView,meta:{requiresAuth:true},children:[
       {path:'',name:'chat',component:{render:()=>null}},
-      {path:'/wall',name:'wall',component:WallView},
       {path:'/study',name:'study',component:StudyView},
       {path:'/timetable',name:'timetable',component:TimetableView},
-      {path:'/teaching',name:'teaching',component:TeachingView},
+      {path:'/zhongde-attendance',alias:'/teaching',name:'teaching',component:TeachingView},
       {path:'/instruments',name:'instruments',component:InstrumentView},
       {path:'/projects/:id?',name:'projects',component:ProjectStudioView},
       {path:'/reviews/:id?',name:'reviews',component:ProjectReviewsView},
-      {path:'/canteens',name:'canteens',component:CanteenView,props:{demo:true}},
       {path:'/account',name:'account',component:AccountView},
       {path:'/feedback',name:'feedback',component:FeedbackView},
       {path:'/pro',name:'pro',component:ProView},
@@ -183,7 +205,7 @@ const router = createRouter({
     ]},
     {path:'/privacy',component:PrivacyView},
   ] : [
-    requested === 'projects' ? {path:'/',redirect:'/projects'} : { path: '/', component: pages[requested] || LoginView, props: requested === 'canteens' ? { demo: true } : {} },
+    requested === 'projects' ? {path:'/',redirect:'/projects'} : { path: '/', component: pages[requested] || LoginView },
     { path: '/login', component: LoginView },
     { path: '/privacy', component: PrivacyView },
     { path: '/projects/:id?', name: 'projects', component: ProjectStudioView },
@@ -193,7 +215,10 @@ const router = createRouter({
 })
 app.use(router)
 for (const component of [ElButton, ElForm, ElFormItem, ElIcon, ElInput, ElOption, ElSelect]) app.component(component.name, component)
+for (const [name,component] of Object.entries({SelectField,DateField,TimeField,DateTimeField})) app.component(name,component)
 await router.isReady()
+const qaRoute=new URLSearchParams(window.location.search).get('qaRoute')
+if(['/account','/projects','/admin'].includes(qaRoute))await router.replace(qaRoute)
 app.mount('#app')
 const label = document.createElement('div')
 label.textContent = exitedDemo ? '模拟验收已退出 · 正式账号未受影响' : materialDemo ? '资料验收 · 合成人员与店铺 · 仅本页内存保存，刷新重置' : draftFixture ? '草稿验收 · 假账号 · 独立浏览器暂存 · 不连接后台' : ['projects','canteens','admin','workspace-admin','timetable'].includes(requested) ? '设计验收 · 修改只在本页内存中，刷新即重置' : '设计验收 · 模拟数据 · 不连接后台、不执行写入'
@@ -236,13 +261,6 @@ if (workspaceFixture && new URLSearchParams(window.location.search).has('session
   invalidate.onclick = () => { userSessionEnded.value = true; fixtureSync.publish(); invalidate.remove() }
   document.body.append(invalidate)
   window.addEventListener('pagehide', () => fixtureSync.close(), {once:true})
-}
-if (requested === 'canteens') {
-  const approve = document.createElement('button')
-  approve.textContent = '模拟通过我的短评审核'
-  Object.assign(approve.style, { position: 'fixed', right: '10px', bottom: '30px', zIndex: '10000', fontSize: '11px', padding: '8px', borderRadius: '10px' })
-  approve.onclick = () => { canteenFixture.approveMine(); approve.textContent = '已模拟通过 · 收起再展开可查看' }
-  document.body.append(approve)
 }
 if (requested === 'projects') {
   const conflict = document.createElement('button')

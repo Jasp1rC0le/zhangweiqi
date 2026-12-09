@@ -6,14 +6,22 @@ import { useAuthStore } from '@/stores/auth'
 import { userSessionGeneration } from '@/api/http'
 import { useClassReminderStore } from '@/stores/classReminders'
 
-const props = defineProps({ paused: Boolean })
+const props = defineProps({ paused: Boolean, inline: Boolean, target: { type: Object, default: null } })
+const emit = defineEmits(['focus-return'])
 const auth = useAuthStore(), reminders = useClassReminderStore(), router = useRouter(), navigationError = ref('')
+const noticeElement = ref(null)
 const owner = computed(() => auth.user && !props.paused ? `${auth.user.id}:${auth.user.schoolId}:${auth.user.role}:${userSessionGeneration.value}` : '')
 const preferenceOwner = () => auth.user ? `${auth.user.id}:${auth.user.schoolId}` : ''
-const banner = computed(() => reminders.state.banner?.owner === owner.value ? reminders.state.banner : null)
-let timer
-function foreground() { if (document.visibilityState === 'visible' && !props.paused) void reminders.pulse(); else reminders.suspend() }
-function changedStorage(event) { reminders.storageChanged(event.key) }
+const banner = computed(() => {
+  const route = router.currentRoute.value
+  const timetable = route.name === 'timetable'
+  const shownHere = props.inline ? timetable : props.target && !timetable && route.name !== 'teaching'
+  return shownHere && reminders.state.banner?.owner === owner.value ? reminders.state.banner : null
+})
+const announcement = computed(() => {
+  const row = banner.value?.rows[0]
+  return row ? `即将上课，${row.name}，${row.minutesUntil} 分钟后` : ''
+})
 async function openCourse() {
   const notice = banner.value
   if (!notice || props.paused) return
@@ -23,43 +31,126 @@ async function openCourse() {
     if (notice.owner === owner.value && (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated))) reminders.dismiss()
   } catch { if (notice.owner === owner.value) navigationError.value = '课表暂未打开，请重试' }
 }
-watch(owner, () => { navigationError.value = ''; reminders.syncOwner() }, { flush: 'sync' })
-onMounted(() => {
-  reminders.attach(() => owner.value, preferenceOwner)
-  timer = window.setInterval(foreground, 15000)
-  document.addEventListener('visibilitychange', foreground)
-  window.addEventListener('focus', foreground)
-  window.addEventListener('storage', changedStorage)
-})
-onBeforeUnmount(() => {
-  window.clearInterval(timer); reminders.detach()
-  document.removeEventListener('visibilitychange', foreground)
-  window.removeEventListener('focus', foreground)
-  window.removeEventListener('storage', changedStorage)
-})
+watch(banner, next => {
+  navigationError.value = ''
+  if (!next && noticeElement.value?.contains(document.activeElement)) emit('focus-return')
+}, { flush: 'sync' })
+
+// The workspace instance owns delivery. The calendar displays the same reminder.
+if (!props.inline) {
+  let timer
+  function foreground() {
+    if (document.visibilityState === 'visible' && !props.paused) void reminders.pulse()
+    else reminders.suspend()
+  }
+  const changedStorage = event => reminders.storageChanged(event.key)
+  watch(owner, () => reminders.syncOwner(), { flush: 'sync' })
+  onMounted(() => {
+    reminders.attach(() => owner.value, preferenceOwner)
+    timer = window.setInterval(foreground, 15000)
+    document.addEventListener('visibilitychange', foreground)
+    window.addEventListener('focus', foreground)
+    window.addEventListener('storage', changedStorage)
+  })
+  onBeforeUnmount(() => {
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', foreground)
+    window.removeEventListener('focus', foreground)
+    window.removeEventListener('storage', changedStorage)
+    reminders.detach()
+  })
+}
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="class-notice">
-      <section v-if="banner" class="class-reminder-toast" aria-label="课前提醒" role="status" aria-live="polite">
-        <div class="class-notice-heading"><Bell aria-hidden="true" /><strong>即将上课</strong><button type="button" aria-label="关闭这次上课提醒" @click="reminders.dismiss"><Close aria-hidden="true" /></button></div>
-        <ul><li v-for="row in banner.rows.slice(0, 2)" :key="row.id"><strong>{{ row.name }}</strong><span>{{ row.startTime.slice(0, 5) }}<template v-if="row.room"> · {{ row.room }}</template> · {{ row.minutesUntil }} 分钟后<template v-if="row.conflict"> · 时间重叠，请核对</template></span></li></ul>
-        <p v-if="banner.rows.length > 2" class="class-notice-warning">还有 {{ banner.rows.length - 2 }} 项即将上课</p>
+  <Teleport :to="target || 'body'" :disabled="inline || !target">
+    <p class="class-notice-announcement" role="status" aria-atomic="true">{{ announcement }}</p>
+    <Transition name="class-notice" :css="!inline">
+      <aside v-if="banner" ref="noticeElement" class="class-reminder" :class="{ 'class-reminder-calendar': inline }" aria-label="课前提醒">
+        <div class="class-notice-copy">
+          <p class="class-notice-heading"><Bell aria-hidden="true" />即将上课</p>
+          <ul role="list">
+            <li v-for="row in banner.rows.slice(0, 2)" :key="row.id">
+              <strong>{{ row.name }}</strong>
+              <span>{{ row.startTime.slice(0, 5) }}<template v-if="row.room"> · {{ row.room }}</template> · {{ row.minutesUntil }} 分钟后<template v-if="row.conflict"> · 时间重叠，请核对</template></span>
+            </li>
+          </ul>
+          <p v-if="banner.rows.length > 2" class="class-notice-warning">还有 {{ banner.rows.length - 2 }} 项即将上课</p>
+        </div>
+        <div class="class-notice-actions">
+          <button type="button" class="class-notice-open" @click="openCourse">查看课表</button>
+          <button type="button" class="class-notice-close" aria-label="关闭这次上课提醒" @click="reminders.dismiss"><Close aria-hidden="true" /></button>
+        </div>
         <p v-if="navigationError" class="class-notice-warning" role="alert">{{ navigationError }}</p>
-        <button type="button" class="class-notice-open" @click="openCourse">查看课表</button>
-      </section>
+      </aside>
     </Transition>
   </Teleport>
 </template>
 
 <style scoped>
-.class-reminder-toast{position:fixed;z-index:70;top:max(80px,env(safe-area-inset-top));right:24px;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:55dvh;overflow:auto;padding:16px 18px;border-radius:16px;background:#fff;color:#29323c;box-shadow:0 12px 48px #1c30492b;font-family:inherit}
-.class-notice-heading{display:flex;align-items:center;gap:8px;color:#165dc4;font-size:14px}.class-notice-heading>svg{width:20px;height:20px}.class-notice-heading button{margin-left:auto}
-.class-reminder-toast button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;border-radius:10px;background:#edf3fd;color:#245b9e;font:inherit;font-size:14px;cursor:pointer;transition:background-color 160ms ease,scale 180ms cubic-bezier(.22,.8,.24,1)}
-.class-reminder-toast button:active{scale:.98}.class-reminder-toast button:focus-visible{outline:2px solid #0b62db;outline-offset:2px}.class-notice-heading button{background:transparent}.class-notice-heading button svg{width:18px;height:18px}
-.class-reminder-toast ul{list-style:none;margin:4px 0 12px;padding:0}.class-reminder-toast li+li{margin-top:12px}.class-reminder-toast li strong{display:block;font-size:17px;line-height:1.45;overflow-wrap:anywhere}.class-reminder-toast li span{display:block;margin-top:4px;color:#5d6876;font-size:13px;line-height:1.5}.class-notice-open{width:100%}.class-notice-warning{margin:8px 0;color:#805617;font-size:13px;line-height:1.5}
-.class-notice-enter-active{transition:opacity 240ms ease,transform 280ms cubic-bezier(.22,.8,.24,1)}.class-notice-leave-active{transition:opacity 140ms ease,transform 180ms ease}.class-notice-enter-from,.class-notice-leave-to{opacity:0;transform:translateY(-8px)}
-@media(max-width:760px){.class-reminder-toast{right:16px;top:max(76px,env(safe-area-inset-top))}}
-@media(prefers-reduced-motion:reduce){.class-notice-enter-active,.class-notice-leave-active,.class-reminder-toast button{transition:none}.class-notice-enter-from,.class-notice-leave-to{transform:none}.class-reminder-toast button:active{scale:1}}
+.class-notice-announcement {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 0;
+}
+.class-reminder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-inline-size: 0;
+  margin-block-end: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--page-line, #dedde7);
+  border-radius: 12px;
+  background: var(--assistant-surface, #fff);
+  color: var(--assistant-ink, #29323c);
+}
+.class-reminder-calendar { margin-block-end: 12px; }
+.class-notice-copy { min-inline-size: 0; overflow-wrap: anywhere; }
+.class-notice-heading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 3px;
+  color: var(--assistant-accent, #245b9e);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.class-notice-heading svg { inline-size: 14px; block-size: 14px; flex: none; }
+.class-notice-copy ul { list-style: none; margin: 0; padding: 0; }
+.class-notice-copy li + li { margin-block-start: 4px; }
+.class-notice-copy li strong { display: block; font-size: .875rem; line-height: 1.4; }
+.class-notice-copy li span { display: block; color: var(--assistant-muted, #58667a); font-size: .75rem; line-height: 1.45; }
+.class-notice-actions { display: flex; align-items: center; gap: 3px; }
+.class-notice-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--assistant-accent, #245b9e);
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.class-notice-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+button.class-notice-open { background: var(--assistant-soft, #edf3fd); white-space: nowrap; }
+.class-notice-close svg { inline-size: 17px; block-size: 17px; }
+.class-notice-warning { grid-column: 1 / -1; margin: 3px 0 0; color: var(--page-warning, #805617); font-size: .75rem; }
+.class-notice-enter-active,.class-notice-leave-active { transition: opacity 160ms ease; }
+.class-notice-leave-active { pointer-events: none; }
+.class-notice-enter-from,.class-notice-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .class-notice-enter-active,.class-notice-leave-active { transition: none; }
+}
 </style>

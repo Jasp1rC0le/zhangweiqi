@@ -11,7 +11,7 @@ const scope='owner:school:session:mode:conversation',today='2026-10-18',opts={ti
 const resolve=(text,previous)=>resolveTeachingWorkflow(text,{scope,today,previous})
 test('roll-call speech act, subject and date slots route to a teacher selection without marking anyone',opts,()=>{
   for(const text of ['开始点名','打开今天的点名名单','我要点一下名','进入明天的点名','帮我开始本周点名','我想点个名']){
-    const r=resolve(text);assert.equal(r?.workflow,'ROLL_CALL',text);const route=teachingWorkflowDestination(r);assert.equal(route.query.tool,'roll-call');assert.equal(route.path,'/teaching');assert.equal(route.query.view,undefined);assert.equal(route.query.studentId,undefined)
+    const r=resolve(text);assert.equal(r?.workflow,'ROLL_CALL',text);const route=teachingWorkflowDestination(r);assert.equal(route.query.tool,'roll-call');assert.equal(route.path,'/zhongde-attendance');assert.equal(route.query.view,undefined);assert.equal(route.query.studentId,undefined)
   }
   const initial=resolve('开始点名');assert.equal(initial.from,today);assert.equal(initial.to,today)
   const prior={...resolve('打开明天的点名名单'),scope},next=resolve('那下周呢',prior);assert.equal(next.workflow,'ROLL_CALL');assert.equal(next.from,'2026-10-19');assert.equal(next.to,'2026-10-25')

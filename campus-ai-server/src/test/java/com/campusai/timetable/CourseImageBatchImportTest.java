@@ -36,6 +36,13 @@ class CourseImageBatchImportTest {
         assertEquals("18:20",result.recognized().get(0).startTime());assertEquals("19:55",result.recognized().get(0).endTime());
         verify(schedules,times(1)).saveImported(eq(7L),argThat(i->i.revision()==4),eq(1L),any());
     }
+    @Test void anUnresolvedSymbolInALaterImageCannotPartiallySaveTheEarlierImage(){
+        var ambiguous=new SchoolTimetableImageParser.Row("疑似课程川",2,null,null,3,4,List.of(10),"合成教室","","名称中的符号需对照原图核对");
+        when(ocr.recognizeBatch(eq(7L),anyList())).thenReturn(List.of(page(9,row(9,"清晰课程",1,2)),page(10,ambiguous)));
+        var failure=assertThrows(ResponseStatusException.class,()->service.importImages(7,0,images));
+        assertEquals(422,failure.getStatusCode().value());assertTrue(failure.getReason().contains("第2张"));
+        verify(schedules,never()).saveImported(anyLong(),any(),anyLong(),any());
+    }
     @Test void identicalImageBytesAreRemovedBeforeCpuRecognition(){
         var result=service.importImages(7,0,List.of(images.get(0),new byte[]{1},images.get(1)));
         assertEquals(2,result.imageCount());assertEquals(1,result.duplicateImages());
@@ -77,5 +84,14 @@ class CourseImageBatchImportTest {
     @Test void reverseSelectionOrderStillHasTheSameWeeksAndCourseSemantics(){
         when(ocr.recognizeBatch(eq(7L),anyList())).thenReturn(List.of(page(10,row(10,"合成课程",9,10)),page(9,row(9,"合成课程",9,10))));
         var result=service.importImages(7,0,images);assertEquals(9,result.week());assertEquals(List.of(9,10),result.weeks());assertEquals(List.of(9,10),result.schedule().courses().get(0).weeks());
+    }
+    @Test void missingHeaderErrorsIdentifySemesterWeekAndDateAndNeverWrite(){
+        for(int missing=0;missing<3;missing++){
+            var incomplete=new LocalTimetableOcrService.Result(2,"local-ocr","synthetic",false,missing==0?null:"合成学期",null,missing==1?null:9,null,List.of(row(9,"晚课",9,10)),List.of());
+            when(ocr.recognizeBatch(eq(7L),anyList())).thenReturn(List.of(incomplete,page(10,row(10,"课程",1,2))));
+            var error=assertThrows(ResponseStatusException.class,()->service.importImages(7,0,images));
+            assertTrue(error.getReason().contains(List.of("学期","周次","日期").get(missing)));assertEquals(422,error.getStatusCode().value());
+        }
+        verify(schedules,never()).saveImported(anyLong(),any(),anyLong(),any());
     }
 }

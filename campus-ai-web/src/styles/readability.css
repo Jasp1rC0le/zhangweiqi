@@ -58,8 +58,8 @@ html:root body .contact-dialog .el-textarea__inner:focus {
   html:root body .workspace .workspace-switcher span { font-size: 15px; }
   html:root body .workspace .workspace-switcher button { min-height: 45px; }
   html:root body .workspace .welcome-subtitle { font-size: 15px; }
-  html:root body .workspace :is(.suggestion-copy small, .quick-tool-action, .campus-quick-lookups > small) { font-size: 13px; }
-  html:root body .workspace :is(.quick-tools-label > span, .lookup-options button) { font-size: 14px; }
+  html:root body .workspace :is(.suggestion-copy small, .quick-tool-action) { font-size: 13px; }
+  html:root body .workspace :is(.quick-tools-label > span) { font-size: 14px; }
   html:root body .workspace .suggestion-copy strong { font-size: 17px; }
   html:root body .workspace .suggestion-card { min-height: 194px; }
   html:root body .workspace :is(.answer-markdown, .message-row.user .message-content > p, .composer textarea) { font-size: 16px; }

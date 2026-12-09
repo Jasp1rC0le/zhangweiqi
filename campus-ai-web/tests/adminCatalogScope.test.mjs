@@ -335,7 +335,7 @@ timed('catalog list validation rejects unsafe IDs while preserving valid empty s
   assert.equal(sameCatalogEntry([{ ...row, name: '变化' }], row), false)
 })
 timed(
-  'all twenty catalog API methods forward caller cancellation without altering payload',
+  'recruitment catalog API methods forward caller cancellation without altering payload',
   async () => {
     let source = await readFile(new URL('../src/api/admin.js', import.meta.url), 'utf8')
     source = source
@@ -353,16 +353,6 @@ timed(
       ]),
     )
     const names = [
-      'getAdminCanteens',
-      'getAdminCanteenMerchants',
-      'saveAdminCanteen',
-      'saveAdminCanteenMerchant',
-      'setAdminCanteenPublished',
-      'setAdminMerchantPublished',
-      'setAdminMerchantOperatingStatus',
-      'uploadAdminMerchantPhoto',
-      'getAdminMerchantReviews',
-      'setAdminMerchantReviewStatus',
       'getCareerEmployers',
       'getEmployerCandidates',
       'discoverEmployerCandidates',
@@ -384,17 +374,12 @@ timed(
     const payload = { name: '固定资料' },
       options = { signal }
     for (const name of [
-      'getAdminCanteens',
-      'getAdminCanteenMerchants',
-      'getAdminMerchantReviews',
       'getCareerEmployers',
       'getCareerJobs',
     ])
       await api[name](options)
     await api.getEmployerCandidates('PENDING', options)
     for (const name of [
-      'saveAdminCanteen',
-      'saveAdminCanteenMerchant',
       'saveCareerEmployer',
       'saveCareerJob',
     ]) {
@@ -402,31 +387,22 @@ timed(
       await api[name](payload, 1, options)
     }
     for (const name of [
-      'setAdminCanteenPublished',
-      'setAdminMerchantPublished',
       'setCareerEmployerPublished',
       'setCareerJobPublished',
     ])
       await api[name](1, true, options)
-    await api.setAdminMerchantOperatingStatus(1, 'OPEN', options)
-    await api.uploadAdminMerchantPhoto(1, {}, options)
-    await api.setAdminMerchantReviewStatus(1, 'PUBLISHED', '固定短评', options)
     await api.discoverEmployerCandidates('软件', options)
     await api.importEmployerCandidate(1, payload, options)
     await api.rejectEmployerCandidate(1, options)
-    assert.equal(calls.length, 24)
+    assert.equal(calls.length, 12)
     for (const call of calls) assert.equal(call.args.at(-1).signal, signal)
-    assert.equal(
-      calls.find((call) => call.args[0].endsWith('/reviews/1/status')).args[1].expectedComment,
-      '固定短评',
-    )
   },
 )
 
 timed(
-  'both panels synchronously watch identity lock forms and use scoped confirmation',
+  'career panel synchronously watch identity lock forms and use scoped confirmation',
   async () => {
-    for (const name of ['AdminCanteenPanel', 'AdminCareerPanel']) {
+    for (const name of ['AdminCareerPanel']) {
       const source = await readFile(new URL(`../src/views/${name}.vue`, import.meta.url), 'utf8')
       assert.match(source, /watch\(owner,[^\n]*flush: 'sync'/)
       assert.match(source, /userSessionGeneration\.value/)
@@ -607,70 +583,6 @@ async function panelFixture(name, overrides = {}) {
     employerRow: employer,
   }
 }
-timed('actual canteen save freezes ID and payload and never clears later form edits', async () => {
-  const d = deferred(),
-    p = await panelFixture('AdminCanteenPanel', { saveAdminCanteen: () => d.promise })
-  p.canteenId.value = 1
-  p.canteenForm.name = '原食堂'
-  const saving = p.submitCanteen()
-  await Promise.resolve()
-  await Promise.resolve()
-  p.canteenId.value = 9
-  p.canteenForm.name = '后填食堂'
-  d.resolve({})
-  await saving
-  const call = p.calls.find((c) => c.method === 'saveAdminCanteen')
-  assert.equal(call.args[0].name, '原食堂')
-  assert.equal(call.args[1], 1)
-  assert.equal(p.canteenForm.name, '后填食堂')
-  assert.equal(p.canteenId.value, 9)
-})
-timed('actual merchant save retains later parent selection and description', async () => {
-  const d = deferred(),
-    p = await panelFixture('AdminCanteenPanel', { saveAdminCanteenMerchant: () => d.promise })
-  Object.assign(p.merchantForm, { canteenId: 1, name: '原商家', description: '原说明' })
-  const saving = p.submitMerchant()
-  await Promise.resolve()
-  await Promise.resolve()
-  p.merchantForm.name = '后填商家'
-  p.merchantForm.description = '后说明'
-  d.resolve({})
-  await saving
-  const call = p.calls.find((c) => c.method === 'saveAdminCanteenMerchant')
-  assert.equal(call.args[0].canteenId, 1)
-  assert.equal(call.args[0].description, '原说明')
-  assert.equal(p.merchantForm.name, '后填商家')
-  assert.equal(p.merchantForm.description, '后说明')
-})
-timed('actual photo upload aborts on unmount and cannot create an old preview', async () => {
-  const d = deferred(),
-    p = await panelFixture('AdminCanteenPanel', { uploadAdminMerchantPhoto: () => d.promise })
-  p.photoPreviews[99] = 'blob:old'
-  const target = { files: [{ type: 'image/png', size: 20 }], value: 'chosen' }
-  const saving = p.uploadPhoto(p.state.merchants[0], { target })
-  await Promise.resolve()
-  await Promise.resolve()
-  const signal = p.calls.find((c) => c.method === 'uploadAdminMerchantPhoto').args[2].signal
-  p.unmount()
-  assert.equal(signal.aborted, true)
-  assert.equal(target.value, '')
-  d.resolve({})
-  await saving
-  assert.deepEqual(p.urls, ['blob:old'])
-  assert.equal(Object.keys(p.photoPreviews).length, 0)
-})
-timed(
-  'actual review rechecks the comment after confirmation and does not publish changed text',
-  async () => {
-    const d = deferred(),
-      p = await panelFixture('AdminCanteenPanel', { confirm: () => d.promise })
-    const reviewing = p.moderate(p.state.reviews[0], 'PUBLISHED')
-    p.state.reviews = [{ ...p.state.reviews[0], comment: '修改后短评' }]
-    d.resolve(true)
-    assert.equal(await reviewing, false)
-    assert.equal(p.calls.filter((c) => c.method === 'setAdminMerchantReviewStatus').length, 0)
-  },
-)
 timed(
   'actual edit-employer clears a previous candidate ID and saves via the correct endpoint',
   async () => {
@@ -718,60 +630,6 @@ timed(
   },
 )
 
-timed('actual canteen editor baselines distinguish prefill change and restoration', async () => {
-  const p = await panelFixture('AdminCanteenPanel')
-  assert.equal(p.dirty.value, false)
-  assert.equal(await p.editCanteen(p.state.canteens[0]), true)
-  assert.equal(p.canteenDirty.value, false)
-  p.canteenForm.name = '尚未保存的修改'
-  assert.equal(p.canteenDirty.value, true)
-  p.canteenForm.name = p.state.canteens[0].name
-  assert.equal(p.canteenDirty.value, false)
-  p.merchantForm.description = '只填写商家介绍也算未保存'
-  assert.equal(p.dirty.value, true)
-})
-timed('actual cancelled canteen replacement retains both independent forms', async () => {
-  const p = await panelFixture('AdminCanteenPanel', { confirm: async () => false })
-  p.canteenForm.name = '当前新食堂'
-  p.merchantForm.description = '当前商家'
-  assert.equal(await p.editCanteen(p.state.canteens[0]), false)
-  assert.equal(p.canteenId.value, null)
-  assert.equal(p.canteenForm.name, '当前新食堂')
-  assert.equal(p.merchantForm.description, '当前商家')
-  assert.equal(p.calls.filter((c) => c.method.startsWith('save')).length, 0)
-})
-timed('actual confirmed merchant clear affects no canteen draft or saved row', async () => {
-  const p = await panelFixture('AdminCanteenPanel')
-  p.canteenForm.name = '保留食堂填写'
-  p.merchantForm.name = '放弃商家填写'
-  assert.equal(await p.cancelMerchant(), true)
-  assert.equal(p.merchantDirty.value, false)
-  assert.equal(p.merchantForm.name, '')
-  assert.equal(p.canteenForm.name, '保留食堂填写')
-  assert.equal(p.calls.filter((c) => c.method.startsWith('save')).length, 0)
-})
-timed('actual accepted canteen discard cannot clear a later login draft', async () => {
-  const d = deferred(),
-    p = await panelFixture('AdminCanteenPanel', { confirm: () => d.promise })
-  p.canteenForm.name = '旧登录草稿'
-  const cancelling = p.cancelCanteen()
-  p.epoch.value = 2
-  p.canteenForm.name = '新登录草稿'
-  d.resolve(true)
-  assert.equal(await cancelling, false)
-  assert.equal(p.canteenForm.name, '新登录草稿')
-  assert.equal(p.dirty.value, true)
-})
-timed('actual successful canteen save resets baseline only after acknowledgement', async () => {
-  const d = deferred(),
-    p = await panelFixture('AdminCanteenPanel', { saveAdminCanteen: () => d.promise })
-  p.canteenForm.name = '待保存草稿'
-  const saving = p.submitCanteen()
-  assert.equal(p.dirty.value, true)
-  d.resolve({})
-  assert.equal(await saving, true)
-  assert.equal(p.dirty.value, false)
-})
 timed(
   'actual candidate edit cancellation retains personal input and independent job draft',
   async () => {

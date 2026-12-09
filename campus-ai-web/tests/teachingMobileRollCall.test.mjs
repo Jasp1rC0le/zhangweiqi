@@ -85,16 +85,12 @@ test('all 15 pages can be recorded without completing early; a reasoned correcti
   assert.equal(s.state.detail.lesson.finalized,true)
 })
 
-test('the mobile save dock is one real form with explicit progress, paging, reconciliation, and native validation',options,()=>{
+test('mobile recording has direct choices, global progress, nearby paging and exception recovery',options,()=>{
   const source=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8'),{descriptor,errors}=parse(source)
   assert.deepEqual(errors,[]);compileScript(descriptor,{id:'mobile-call'})
   assert.deepEqual(compileTemplate({source:descriptor.template.content,id:'mobile-call',filename:'TeachingView.vue'}).errors,[])
-  assert.equal((source.match(/aria-label="点名保存与翻页"/g)||[]).length,1)
-  assert.match(source,/position: sticky;\s*bottom: 0/)
-  assert.match(source,/env\(safe-area-inset-bottom\)/)
-  assert.match(source,/保存并下一页/);assert.match(source,/名单就近翻页/)
-  assert.match(source,/state\.writeBlocked/);assert.match(source,/重新核对保存结果/)
-  assert.match(source,/advance && !state\.error && owner\.value===principal/)
-  assert.match(source,/correctionRequired\.value && !reason\.value\.trim\(\)/)
+  assert.equal((source.match(/aria-label="点名进度"/g)||[]).length,1)
+  assert.match(source,/async function saveDraftMarks\(/);assert.match(source,/名单翻页/);assert.match(source,/点名名单状态/);assert.match(source,/核对并重试/);assert.match(source,/changedDraftCount/);assert.match(source,/rosterTotal/)
+  assert.doesNotMatch(descriptor.template.content,/保存并下一页|保存点名|完成点名/)
   assert.doesNotMatch(source,/localStorage|sendMessageStream|document\.cookie/)
 })

@@ -1,0 +1,298 @@
+/* Campthink Apple HIG Unified Design System · 2026-12-09
+   Loaded last in main.js. Brings consistent iOS 18 / macOS Sequoia visual hierarchy,
+   hairline surfaces, Apple Blue accent, tactile press feel, and explicit draft-and-save
+   roll-call controls across all Campthink workspaces and admin consoles. */
+
+:root {
+  --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --apple-canvas: #f5f5f7;
+  --apple-card: #ffffff;
+  --apple-ink: #1d1d1f;
+  --apple-secondary: #6e6e73;
+  --apple-tertiary: #86868b;
+  --apple-line: rgba(0, 0, 0, 0.07);
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0064c9;
+  --apple-blue-soft: rgba(0, 113, 227, 0.1);
+  --apple-green: #248a3d;
+  --apple-orange: #ff9500;
+  --apple-red: #d70015;
+  --apple-segment-track: #e9e9ee;
+
+  /* Replace heavy 3D lighting tokens from surface-lighting.css with quiet Apple depth. */
+  --surface-sheen-button: none;
+  --surface-sheen-sand: none;
+  --surface-sheen-paper: none;
+  --surface-sheen-field: none;
+  --surface-sheen-field-dark: none;
+  --surface-sheen-glass: none;
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, .04);
+  --shadow-button-hover: 0 2px 8px rgba(0, 0, 0, .07);
+  --shadow-button-pressed: 0 1px 1px rgba(0, 0, 0, .03);
+  --shadow-button-dark: 0 1px 2px rgba(0, 0, 0, .18);
+  --shadow-button-dark-hover: 0 3px 10px rgba(0, 0, 0, .24);
+  --shadow-button-dark-pressed: 0 1px 2px rgba(0, 0, 0, .14);
+  --shadow-field: 0 1px 2px rgba(0, 0, 0, .03);
+  --shadow-field-dark: 0 1px 2px rgba(0, 0, 0, .16);
+  --shadow-surface: 0 1px 2px rgba(0, 0, 0, .03), 0 4px 16px rgba(0, 0, 0, .04);
+  --shadow-raised: 0 2px 6px rgba(0, 0, 0, .04), 0 10px 26px rgba(0, 0, 0, .07);
+  --shadow-floating: 0 4px 14px rgba(0, 0, 0, .07), 0 18px 40px rgba(0, 0, 0, .11);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, .12), 0 28px 64px rgba(0, 0, 0, .18);
+  --shadow-disabled: none;
+  --shadow-inset-light: none;
+  --shadow-inset-dark: none;
+}
+
+/* Global typography & smoothing across all views */
+html, body {
+  font-family: var(--apple-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Harmonize all authenticated workspace pages to crisp Apple light tokens */
+html:root body #app .workspace.workspace.workspace.workspace {
+  --page-paper: var(--apple-canvas);
+  --page-face: #fbfbfd;
+  --page-raised: var(--apple-card);
+  --page-card: var(--apple-card);
+  --page-ink: var(--apple-ink);
+  --page-muted: var(--apple-secondary);
+  --page-line: var(--apple-line);
+  --page-recess: var(--apple-segment-track);
+  --page-accent: var(--apple-blue);
+  --page-deep: var(--apple-blue-hover);
+  --page-soft: var(--apple-blue-soft);
+  --page-on-accent: #ffffff;
+  --assistant-accent: var(--apple-blue);
+  --assistant-accent-hover: var(--apple-blue-hover);
+  --assistant-ink: var(--apple-ink);
+  --assistant-muted: var(--apple-secondary);
+  --assistant-line: var(--apple-line);
+  --assistant-panel: var(--apple-canvas);
+  --assistant-surface: var(--apple-card);
+  --assistant-soft: var(--apple-blue-soft);
+  background: var(--apple-canvas);
+  color: var(--apple-ink);
+}
+
+/* Sidebar: Apple macOS translucent rail with crisp white selected row */
+html:root body #app .workspace.workspace.workspace.workspace .sidebar {
+  background: rgba(248, 248, 250, 0.9);
+  border-color: var(--apple-line);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.primary-navigation) :is(.nav-item.active,.history-item.active) {
+  background: var(--apple-card);
+  color: var(--apple-ink);
+  font-weight: 620;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 0 0 1px rgba(0, 0, 0, .04);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.primary-navigation) :is(.nav-item:not(.active):hover,.sidebar-action:hover) {
+  background: rgba(0, 0, 0, 0.045);
+  color: var(--apple-ink);
+  border-radius: 12px;
+}
+
+/* Primary actions across every page: Apple Blue solid pill/rounded fill */
+html:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary,.work-button.primary,.teaching-button.primary,.nickname-form>button,.ls-primary) {
+  background: var(--apple-blue);
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.22);
+  text-shadow: none;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(.2,.8,.2,1), box-shadow 140ms ease;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary,.work-button.primary,.teaching-button.primary,.nickname-form>button,.ls-primary):hover:not(:disabled) {
+  background: var(--apple-blue-hover);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.28);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(button, a.student-check-in-entry):active:not(:disabled):not([aria-disabled=true]) {
+  transform: scale(0.985);
+}
+
+/* Secondary buttons, inputs, cards across Timetable, Chat, Account, Check-in, Night Roll Call */
+html:root body #app .workspace.workspace.workspace.workspace :is(.teaching-button:not(.primary), .work-button:not(.primary)) {
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  background: var(--apple-card);
+  color: var(--apple-ink);
+  font-weight: 560;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.teaching-button:not(.primary), .work-button:not(.primary)):hover:not(:disabled) {
+  background: #f2f2f7;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .account-card, .timetable-card, .night-card, .checkin-card, .roll-call) {
+  background: var(--apple-card);
+  border: 1px solid var(--apple-line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-surface);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button.chosen {
+  background: var(--apple-blue);
+  background-image: none;
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+}
+
+/* Teacher Roll-Call: Apple HIG header, crisp status pills, draft-dirty highlight & sticky save bar */
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header {
+  background: #fbfbfd;
+  background-image: none;
+  border-bottom: 1px solid var(--apple-line);
+  box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-list > li.is-draft-dirty {
+  background: rgba(0, 113, 227, 0.045);
+  border-radius: 14px;
+  padding-inline: 12px;
+  box-shadow: inset 3px 0 0 var(--apple-blue);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .row-save-state.is-draft-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 113, 227, 0.12);
+  color: var(--apple-blue);
+  font-weight: 600;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark {
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f5f5f7;
+  color: #3a3a3c;
+  font-weight: 560;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 110ms ease;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark:hover:not(:disabled):not([aria-pressed=true]) {
+  background: #e9e9ee;
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark[aria-pressed=true][data-status=ON_TIME] {
+  background: var(--apple-green);
+  border-color: var(--apple-green);
+  color: #ffffff;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark[aria-pressed=true][data-status=LATE],
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark[aria-pressed=true][data-status=EARLY_LEAVE] {
+  background: var(--apple-orange);
+  border-color: var(--apple-orange);
+  color: #ffffff;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark[aria-pressed=true][data-status=ABSENT] {
+  background: var(--apple-red);
+  border-color: var(--apple-red);
+  color: #ffffff;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark[aria-pressed=true][data-status=EXCUSED] {
+  background: #5856d6;
+  border-color: #5856d6;
+  color: #ffffff;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark-revert {
+  background: transparent;
+  border: 1px dashed rgba(0, 113, 227, 0.35);
+  color: var(--apple-blue);
+  font-size: 12.5px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark-revert:hover:not(:disabled) {
+  background: rgba(0, 113, 227, 0.08);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-draft-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-actions {
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.06);
+}
+
+/* Segmented control sliding pill: crisp Apple pill without 3D inner bevel. */
+html:root body #app [data-depth-group] > .motion-selection-indicator {
+  background-image: none;
+  border-color: rgba(0, 0, 0, .06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .09);
+}
+
+/* Leadership tabs (书记 and 辅导员 share one clean Apple segmented/underline bar). */
+#app .workspace.workspace .teaching-page .statistics-nav { gap: 4px 20px; margin: 0 0 20px; }
+#app .workspace.workspace .teaching-page .statistics-nav a { padding-inline: 2px; font-size: .9375rem; }
+#app .workspace.workspace .teaching-page .statistics-nav a[aria-current=page] { color: var(--apple-ink); font-weight: 650; }
+#app .workspace.workspace .teaching-page .statistics-heading h1,
+#app .workspace.workspace .teaching-page .teaching-heading h1 { letter-spacing: -.025em; }
+
+/* Empty detail beside the lesson list reads as a clean placeholder, not loose text. */
+html:root body #app .workspace.workspace.workspace .teaching-selection-empty {
+  display: grid; align-content: center; justify-items: start; gap: 4px; min-height: 180px;
+  padding: 24px 28px; border: 1.5px dashed rgba(0, 0, 0, 0.12); border-radius: 18px; background: rgba(255, 255, 255, 0.65);
+}
+html:root body #app .workspace.workspace.workspace .teaching-selection-empty h2 { margin: 0; font-size: 1.0625rem; font-weight: 650; color: var(--apple-ink); }
+html:root body #app .workspace.workspace.workspace .teaching-selection-empty p { margin: 0; font-size: .875rem; color: var(--apple-secondary); }
+
+@media (max-width: 760px) {
+  html:root body #app .workspace.workspace.workspace .teaching-selection-empty { min-height: 0; padding: 18px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body #app .workspace.workspace.workspace.workspace :is(button, a.student-check-in-entry):active {
+    transform: none;
+  }
+}
+
+/* Dark-mode / dark-browser-theme guard: strip every specular top highlight and harsh rim. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-key-light: transparent;
+    --page-action-highlight: transparent;
+    --page-stage-glint: transparent;
+    --page-shadow-surface: 0 1px 2px rgba(0, 0, 0, .28);
+    --page-shadow-control: 0 1px 2px rgba(0, 0, 0, .24);
+    --page-shadow-action: 0 2px 6px rgba(0, 0, 0, .28);
+  }
+  html:root body #app .workspace.workspace.workspace.workspace :is(.visual-timetable .visual-days button.chosen, .calendar-import-primary, .work-button.primary, .teaching-button.primary, .nickname-form > button, .ls-primary) {
+    background-image: none;
+    box-shadow: none;
+  }
+  html:root body #app [data-depth-group] > .motion-selection-indicator {
+    background-image: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .24);
+  }
+}

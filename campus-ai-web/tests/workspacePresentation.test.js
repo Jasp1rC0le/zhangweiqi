@@ -29,6 +29,7 @@ function navigationContext(push, currentPath = '/wall') {
     errors: [],
   }
   state.closeProfileMenu = () => { state.closedMenus++ }
+  state.chinaDate = () => '2026-11-16'
   state.ElMessage = { error: message => state.errors.push(message) }
   state.navigationCompleted = actualFunction('navigationCompleted', { isNavigationFailure, NavigationFailureType })
   state.nextTick = async () => {}
@@ -65,6 +66,25 @@ test('actual primary navigation closes the drawer after successful navigation', 
   await actualFunction('navigatePrimary', state)('/timetable')
   assert.equal(state.mobileSidebarOpen.value, false)
   assert.equal(state.closedMenus, 1)
+})
+test('the sidebar opens today in single-day mode even on a previously visited timetable route', async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/timetable', name: 'timetable', component: {} },
+  ] })
+  await router.push('/timetable')
+  const state = navigationContext(target => router.push(target))
+  state.route = router.currentRoute.value
+  let scrollResets = 0
+  state.resetWorkspaceScroll = () => { scrollResets++ }
+  const navigate = actualFunction('navigatePrimary', state)
+
+  assert.equal(await navigate('/timetable'), true)
+  assert.deepEqual(router.currentRoute.value.query, { display: 'day', date: '2026-11-16' })
+  assert.equal(scrollResets, 1)
+
+  state.chinaDate = () => '2026-11-17'
+  assert.equal(await navigate('/timetable'), true)
+  assert.deepEqual(router.currentRoute.value.query, { display: 'day', date: '2026-11-17' })
 })
 test('actual same-page navigation closes the drawer despite duplicate-navigation result', async () => {
   const failure = await realRouterFailure('duplicate')

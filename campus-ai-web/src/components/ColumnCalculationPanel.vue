@@ -20,14 +20,14 @@ function calculate(){report.value=calculateColumns(props.sheet);checked.value=sn
     <summary>公式复算与结果核对</summary>
     <p>把表格列对应到 x、y，逐行算一次；如果报告已有结果，再选一列来比较。不会修改原始数据。</p>
     <div class="formula-fields">
-      <label>从常见算式开始<select aria-label="选择常见算式" @change="usePreset"><option value="">选择模板（可选）</option><option v-for="(preset,index) in calculationPresets" :key="preset.label" :value="index">{{ preset.label }}</option></select></label>
+      <label>从常见算式开始<SelectField aria-label="选择常见算式" @change="usePreset"><option value="">选择模板（可选）</option><option v-for="(preset,index) in calculationPresets" :key="preset.label" :value="index">{{ preset.label }}</option></SelectField></label>
       <label class="formula-wide">你的算式<input :value="settings.expression" maxlength="200" placeholder="例如 (x - y) / y * 100" spellcheck="false" @input="update('expression',$event.target.value)" /></label>
-      <label>x 对应哪一列<select :value="settings.xColumn" @change="update('xColumn',Number($event.target.value))"><option :value="-1">请选择</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></select></label>
+      <label>x 对应哪一列<SelectField :value="settings.xColumn" @change="update('xColumn',Number($event.target.value))"><option :value="-1">请选择</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></SelectField></label>
       <label>x 的单位<input :value="settings.xUnit" maxlength="40" placeholder="例如 元、mm、无量纲" @input="update('xUnit',$event.target.value)" /></label>
-      <label>y 对应哪一列（算式用到才填）<select :value="settings.yColumn" @change="update('yColumn',Number($event.target.value))"><option :value="-1">不使用</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></select></label>
+      <label>y 对应哪一列（算式用到才填）<SelectField :value="settings.yColumn" @change="update('yColumn',Number($event.target.value))"><option :value="-1">不使用</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></SelectField></label>
       <label>y 的单位<input :value="settings.yUnit" maxlength="40" placeholder="例如 元、mm、无量纲" @input="update('yUnit',$event.target.value)" /></label>
       <label>结果单位<input :value="settings.outputUnit" maxlength="40" placeholder="例如 %、元、无量纲" @input="update('outputUnit',$event.target.value)" /></label>
-      <label>与报告中的结果比较（选填）<select :value="settings.resultColumn" @change="update('resultColumn',Number($event.target.value))"><option :value="-1">只计算，不比较</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></select></label>
+      <label>与报告中的结果比较（选填）<SelectField :value="settings.resultColumn" @change="update('resultColumn',Number($event.target.value))"><option :value="-1">只计算，不比较</option><option v-for="(header,index) in headers" :key="index" :value="index">{{ index+1 }} · {{ header||'空表头' }}</option></SelectField></label>
       <label v-if="settings.resultColumn>=0">允许绝对差（结果单位）<input :value="settings.tolerance" type="number" min="0" max="1000000" step="any" @input="update('tolerance',$event.target.value===''?null:Number($event.target.value))" /></label>
     </div>
     <p class="data-help">支持 + − * /、括号、abs()、sqrt()；不支持Excel函数、脚本或自动单位换算。变化率的 y 是基期，毛利率的 x 是收入。%按百分数填写（20%填20）。数值限±10¹²，浮点结果显示10位有效数字，容差由你设置。</p>

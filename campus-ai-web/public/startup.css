@@ -1,11 +1,53 @@
-/* Static fallback remains readable even when the main application never starts. */
-.campthink-startup { position: fixed; inset: 0; box-sizing: border-box; display: grid; place-items: center; overflow: auto; padding: 24px; background: #eef2f8; color: #29323c; font: 16px/1.8 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
-.campthink-startup > div { box-sizing: border-box; width: min(100%, 560px); padding: 36px; border: 1px solid #e2e7ec; border-radius: 16px; background: #ffffff; }
-.campthink-startup .startup-mark { display: block; width: 40px; height: 40px; margin-bottom: 24px; color: #0b62db; }
+/* Use the same opening frame before the application mounts and during the reveal. */
+.campthink-opening { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 26% 26%, #274673 0, transparent 54%), radial-gradient(ellipse at 78% 35%, #49385e 0, transparent 55%), radial-gradient(ellipse at 58% 100%, #4c403c 0, transparent 52%), #101b29; }
+.campthink-opening .intro-brand { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 20px; font-weight: 650; letter-spacing: -.03em; transition: opacity .32s ease, transform .52s cubic-bezier(.22,1,.36,1); }
+.campthink-opening .intro-brand .camp-mark { display: block; width: 36px; height: 36px; color: #83b6f2; }
+.campthink-opening .camp-mark path + path { fill: #bea5e9; }
+.campthink-opening .intro-status { position: absolute; bottom: 36px; margin: 0; color: #ffffffa0; font-size: 10px; font-weight: 650; letter-spacing: .2em; transition: opacity .22s ease; }
+.campthink-opening .intro-line { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg,#69adf5,#b69ae6,#e997ac,#edbc87); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .campthink-opening .intro-brand { animation: intro-arrive 520ms cubic-bezier(.22,1,.36,1) both; }
+  .campthink-opening .intro-line { animation: intro-progress 1.35s ease-in-out infinite; }
+}
+@keyframes intro-arrive { from { opacity: .5; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.campthink-opening.is-ready .intro-brand { opacity: 0; transform: translateY(-14px) scale(.98); }
+.campthink-opening.is-ready .intro-status { opacity: 0; }
+.campthink-opening.is-ready .intro-line { animation: none; transform: scaleX(1); }
+.intro-leave-active { transition: opacity .5s ease, transform .7s cubic-bezier(.76,0,.24,1); }
+.intro-leave-to { opacity: 0; transform: translateY(-100%); }
+@keyframes intro-progress { 0% { transform: scaleX(.08); } 55% { transform: scaleX(.68); } 100% { transform: scaleX(.97); } }
+
+.campthink-startup { position: fixed; inset: 0; box-sizing: border-box; display: grid; place-items: center; overflow: auto; padding: 24px; background: #101b29; color: #f0ede6; font: 16px/1.8 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
+.campthink-startup .startup-recovery { display: none; box-sizing: border-box; width: min(100%, 560px); padding: 36px; border: 1px solid #6b7b8a; border-radius: 16px; background: #23313f; }
+.campthink-startup[data-state="error"] .campthink-opening { display: none; }
+.campthink-startup[data-state="error"] .startup-recovery { display: block; }
 .campthink-startup h1 { margin: 0 0 16px; font-size: clamp(28px, 4vw, 36px); line-height: 1.3; letter-spacing: -0.03em; font-weight: 600; }
-.campthink-startup p { margin: 0 0 24px; color: #5d6876; overflow-wrap: anywhere; }
-.campthink-startup a { display: flex; min-height: 48px; padding: 10px 20px; box-sizing: border-box; align-items: center; justify-content: center; border-radius: 12px; background: #0b62db; color: #ffffff; text-decoration: none; }
-.campthink-startup a:hover { background: #084db0; }
-.campthink-startup a:focus-visible { outline: 2px solid #0b62db; outline-offset: 4px; }
-.campthink-startup ::selection { background: #eaf2ff; color: #29323c; }
-@media (max-width: 600px) { .campthink-startup { padding: 20px; } .campthink-startup > div { padding: 24px; } }
+.campthink-startup .startup-recovery p { margin: 0 0 24px; color: #b7c0c8; overflow-wrap: anywhere; }
+.campthink-startup .startup-no-script { position: fixed; z-index: 2001; inset: auto 20px 28px; margin: 0; color: #c5c8d1; text-align: center; }
+.campthink-startup:has(.startup-no-script) .intro-status { display: none; }
+.campthink-startup:has(.startup-no-script) .intro-line { animation: none; }
+.campthink-startup a { display: flex; min-height: 48px; padding: 10px 20px; box-sizing: border-box; align-items: center; justify-content: center; border-radius: 12px; background: #e0ba90; color: #17212c; text-decoration: none; }
+.campthink-startup a:hover { background: #edcda7; }
+.campthink-startup a:focus-visible { outline: 2px solid #e0ba90; outline-offset: 4px; }
+.campthink-startup ::selection { background: #35414b; color: #f0ede6; }
+.startup-attendance-label { display: none; }
+html[data-attendance-startup] .campthink-startup { background: #f3f5f9; color: #4c5a71; }
+html[data-attendance-startup] .campthink-startup .campthink-opening { display: none; }
+html[data-attendance-startup] .campthink-startup:not([data-state='error']) .startup-attendance-label { display: block; margin: 0; font-size: 14px; }
+html[data-attendance-startup] .campthink-startup .startup-recovery { background: #fff; }
+html[data-attendance-startup] .campthink-startup :is(.startup-recovery p, .startup-no-script) { color: #4c5a71; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-attendance-startup] .startup-attendance-label { animation: attendance-loading-label 180ms ease 200ms both; }
+  @keyframes attendance-loading-label { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (max-width: 600px) { .campthink-startup { padding: 20px; } .campthink-startup .startup-recovery { padding: 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .campthink-opening :is(.intro-brand, .intro-status), .intro-leave-active { transition: none; }
+}
+@media (forced-colors: active) {
+  .campthink-opening, .campthink-startup, .campthink-startup .startup-recovery { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .campthink-opening .intro-brand, .campthink-opening .intro-status, .campthink-startup .startup-no-script { color: CanvasText; }
+  .campthink-opening .camp-mark path, .campthink-opening .camp-mark path + path { fill: CanvasText; }
+  .campthink-opening .intro-line { background: Highlight; }
+  .campthink-startup a { background: ButtonFace; color: LinkText; border: 1px solid ButtonText; }
+}

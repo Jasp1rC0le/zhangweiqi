@@ -1,14 +1,18 @@
 package com.campusai.controller;
 
+import com.campusai.teaching.TeacherAttendanceWrite;
 import com.campusai.exception.GlobalExceptionHandler;
 import com.campusai.security.*;
 import com.campusai.user.entity.User;
+import com.campusai.teaching.DayLeaveService;
 import com.campusai.teaching.TeachingService;
 import com.campusai.teaching.TeachingLifecycleService;
 import com.campusai.teaching.TeachingReenrollmentService;
 import com.campusai.teaching.TeachingGovernanceService;
 import com.campusai.timetable.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.*;
@@ -50,13 +54,14 @@ class TeachingRosterWorkflowTest {
         context.registerBean(TeachingService.class,()->new TeachingService(db,json,true,clock,null,100,1000,0,true,true));
         context.registerBean(TeachingLifecycleService.class,()->new TeachingLifecycleService(db,context.getBean(TeachingService.class),clock));
         context.registerBean(TeachingReenrollmentService.class,()->new TeachingReenrollmentService(db,context.getBean(TeachingService.class),context.getBean(TeachingLifecycleService.class),clock));
+        context.registerBean(DayLeaveService.class,()->new DayLeaveService(db,context.getBean(TeachingService.class),clock));
         context.registerBean(TeachingGovernanceService.class,()->new TeachingGovernanceService(db,context.getBean(TeachingService.class),clock));
         context.registerBean(CourseScheduleService.class,()->new CourseScheduleService(db,json));
         context.registerBean(UnifiedTimetableService.class,()->new UnifiedTimetableService(db,context.getBean(CourseScheduleService.class),context.getBean(TeachingService.class),1,clock));context.refresh();service=context.getBean(TeachingService.class);unified=context.getBean(UnifiedTimetableService.class);
         lifecycle=context.getBean(TeachingLifecycleService.class);
         byte[] key=new byte[64];new java.security.SecureRandom().nextBytes(key);var jwt=new JwtService(Base64.getEncoder().encodeToString(key),3600000);var sessions=mock(AuthSessionService.class);
         for(long i=1;i<=11;i++){User u=new User();u.setId(i);u.setUsername("roster-demo-"+i);u.setRole(i==1?"ADMIN":"STUDENT");tokens.put(i,jwt.generateToken(u,"roster-demo-"+i));when(sessions.active("roster-demo-"+i,i,u.getRole())).thenReturn(true);}
-        mvc=MockMvcBuilders.standaloneSetup(new TeachingController(service,json),new AdminTeachingController(service,json),new TeachingLifecycleController(lifecycle,context.getBean(TeachingReenrollmentService.class),json),new TeachingGovernanceController(context.getBean(TeachingGovernanceService.class),service,json),new UnifiedTimetableController(unified)).setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
+        mvc=MockMvcBuilders.standaloneSetup(new TeachingController(service,json,new TeacherAttendanceWrite(sessions)),new AdminTeachingController(service,json),new TeachingLifecycleController(lifecycle,context.getBean(TeachingReenrollmentService.class),json),new TeachingGovernanceController(context.getBean(TeachingGovernanceService.class),service,json),new UnifiedTimetableController(unified)).setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
         service.createClass(1,new TeachingService.ClassInput(a,"合成学院甲","行政班甲",List.of(new TeachingService.Member("synthetic-2","模拟同学甲",2L),new TeachingService.Member("synthetic-3","模拟同学乙",3L))));
         service.createClass(1,new TeachingService.ClassInput(b,"合成学院乙","行政班乙",List.of(new TeachingService.Member("synthetic-4","模拟同学丙",4L))));
         service.createClass(1,new TeachingService.ClassInput(c,"合成学院甲","行政班丙",List.of(new TeachingService.Member("synthetic-5","模拟同学丁",5L))));
@@ -150,6 +155,47 @@ class TeachingRosterWorkflowTest {
         send(6,put("/api/teaching/lessons/"+second+"/attendance"),new TeachingService.RollCall(1,List.of(new TeachingService.Mark(studentB,"ON_TIME")),"",false),400);
         assertEquals(1,service.withdrawMember(1,course,studentB,new TeachingService.WithdrawInput(1,"重复核对")));assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM teaching_enrollment_audit WHERE action='WITHDRAW'",Integer.class));
         migration("2026-10-15-teaching-rosters.sql");assertFalse(service.courseRoster(1,course).members().stream().filter(m->m.studentId().equals(studentB)).findFirst().orElseThrow().active());
+    }
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void restoringTheSameElectivePreservesAnActiveDayLeave(boolean approvedBeforeReturn) throws Exception {
+        migration("2026-11-03-attendance-corrections.sql");
+        db.execute("ALTER TABLE teaching_attendance_requests ADD COLUMN leave_type VARCHAR(16) NOT NULL DEFAULT 'UNSPECIFIED'");
+        db.execute("ALTER TABLE teaching_attendance_requests ADD COLUMN parent_leave_id VARCHAR(36)");
+        migration("2026-11-13-day-leave-applications.sql");
+        LeaveEvidenceFixtures.install(db);
+
+        var leaves = context.getBean(DayLeaveService.class);
+        LocalDate date = LocalDate.of(2026,10,14);
+        var preview = leaves.preview(2,date,date);
+        String application = UUID.randomUUID().toString();
+        leaves.submit(2,new DayLeaveService.Draft(application,date,date,"SICK","合成按天请假",preview.fingerprint()),
+                LeaveEvidenceFixtures.files());
+        String request = db.queryForObject("SELECT request_id FROM teaching_day_leave_lessons WHERE application_id=? AND lesson_id=?",
+                String.class,application,first);
+        String memberEndpoint = "/api/admin/teaching/courses/"+course+"/members/"+studentA;
+        send(1,post(memberEndpoint+"/withdraw"),new TeachingService.WithdrawInput(0,"合成退课"),200);
+        assertEquals("CLOSED",db.queryForObject("SELECT status FROM teaching_attendance_requests WHERE id=?",String.class,request));
+
+        var decision = new DayLeaveService.Decision(0,true,"同意合成请假","COUNSELOR");
+        if (approvedBeforeReturn) assertEquals(0,leaves.review(7,application,decision).synchronizedLessons());
+
+        var reenroll = new TeachingReenrollmentService.Input(UUID.randomUUID().toString(),1,0,a,"合成重新选课");
+        var restored = send(1,post(memberEndpoint+"/reenroll"),reenroll,200);
+        assertEquals(restored,send(1,post(memberEndpoint+"/reenroll"),reenroll,200));
+        assertEquals(approvedBeforeReturn ? "APPROVED" : "PENDING",
+                db.queryForObject("SELECT status FROM teaching_attendance_requests WHERE id=?",String.class,request));
+        var approved = approvedBeforeReturn ? leaves.receipt(2,"STUDENT",application) : leaves.review(7,application,decision);
+        assertEquals(1,approved.synchronizedLessons());
+        assertEquals(0,approved.closedLessons());
+        var entry = service.detail(6,"TEACHER",first).entries().stream()
+                .filter(item -> studentA.equals(item.studentId())).findFirst().orElseThrow();
+        assertEquals("EXCUSED",entry.status());
+        assertTrue(entry.leaveApproved());
+        assertEquals("UNKNOWN",db.queryForObject("SELECT status FROM teaching_attendance WHERE lesson_id=? AND student_id=?",
+                String.class,second,studentA));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM teaching_day_leave_lessons WHERE application_id=?",
+                Integer.class,application));
     }
     @Test void crossSchoolDuplicateAndUnapprovedConfigurationFailWithoutPartialCourseOrPrivilege()throws Exception{
         String id=UUID.randomUUID().toString(),path="/api/admin/teaching/courses/roster";int before=db.queryForObject("SELECT COUNT(*) FROM teaching_courses",Integer.class);
@@ -396,7 +442,8 @@ class TeachingRosterWorkflowTest {
         send(6,put("/api/teaching/lessons/"+first+"/attendance/page"),new TeachingService.RollCall(0,List.of(new TeachingService.Mark(studentA,"EARLY_LEAVE")),"",false),400);
         assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM teaching_attendance_audit",Integer.class));
         clock.value=Instant.parse("2026-10-14T06:02:00Z");
-        service.markPage(6,first,new TeachingService.RollCall(0,List.of(new TeachingService.Mark(studentA,"ON_TIME"),new TeachingService.Mark(studentB,"EXCUSED")),"",true),0,50,"");
+        db.update("UPDATE teaching_attendance SET status='EXCUSED' WHERE lesson_id=? AND student_id=?",first,studentB);
+        service.markPage(6,first,new TeachingService.RollCall(0,List.of(new TeachingService.Mark(studentA,"ON_TIME")),"",true),0,50,"");
         send(6,put("/api/teaching/lessons/"+first+"/attendance/page"),new TeachingService.RollCall(1,List.of(new TeachingService.Mark(studentA,"EARLY_LEAVE")),"",false),400);
         var saved=service.markPage(6,first,new TeachingService.RollCall(1,List.of(new TeachingService.Mark(studentA,"EARLY_LEAVE")),"合成早退核验原因",false),0,50,"");
         assertEquals(1,saved.detail().lesson().counts().earlyLeave());assertEquals(1,saved.detail().lesson().counts().excused());assertEquals(0,saved.detail().lesson().counts().onTime());assertEquals(2,saved.detail().lesson().counts().total());

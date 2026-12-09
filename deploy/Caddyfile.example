@@ -25,9 +25,18 @@ campthink.cn {
     header Strict-Transport-Security "max-age=31536000"
     header X-Frame-Options DENY
     # Voice remains opt-in in the app and still requires browser permission.
-    header Permissions-Policy "camera=(), microphone=(self), geolocation=()"
-    # Same-origin production build. Re-evaluate explicit origins before adding external assets or APIs.
-    header Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+    @check_in_geo path /class-check-in /class-check-in/
+    @night_roll_call_geo path /zhongde-attendance/night-roll-call /zhongde-attendance/night-roll-call/ /night-roll-call /night-roll-call/
+    @run_route_geo path /run-route /run-route/ /run-route/index.html
+    @no_check_in_geo not path /class-check-in /class-check-in/ /zhongde-attendance/night-roll-call /zhongde-attendance/night-roll-call/ /night-roll-call /night-roll-call/ /run-route /run-route/ /run-route/index.html
+    header @check_in_geo Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+    header @night_roll_call_geo Permissions-Policy "camera=(), microphone=(self), geolocation=(self)"
+    header @run_route_geo Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+    header @no_check_in_geo Permissions-Policy "camera=(), microphone=(self), geolocation=()"
+    # Only the opt-in route drawing map displays external raster tiles. Scripts stay same-origin.
+    @non_route_doc not path /run-route /run-route/ /run-route/index.html
+    header @non_route_doc Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+    header @run_route_geo Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
 
     # Hide dotfiles and development fixtures even if mistakenly copied into the web root.
     @private path /.git /.git/* /.env* /design /design/* /design-review.html
@@ -50,13 +59,53 @@ campthink.cn {
         }
     }
 
-    handle {
-        @immutable path /assets/*
-        header @immutable Cache-Control "public, max-age=31536000, immutable"
-        @shell not path /assets/*
-        header @shell Cache-Control "no-cache"
-        try_files {path} /index.html
+    handle /index.html {
+        redir * / 308
+    }
+
+    @privacy_alias path /privacy/ /privacy.html
+    handle @privacy_alias {
+        redir * /privacy 308
+    }
+
+    handle /privacy {
+        header Cache-Control "no-cache"
+        rewrite * /privacy.html
         file_server
+    }
+
+    @internal_html path /app.html /404.html
+    handle @internal_html {
+        respond 404
+    }
+
+    # Only routes handled by the production Vue router get the application shell.
+    @app_page path_regexp app_page (?i)^/(?:login|chat|account|timetable|zhongde-attendance(?:/night-roll-call)?|teaching|class-check-in|night-roll-call|zhongde-admin|admin(?:/login)?|feedback|connection-error|teacher-activation|forgot-password|reset-password|verify-email|canteens|campus|wall|instruments|study|pro|projects(?:/[^/]+)?|reviews(?:/[^/]+)?)/?$
+    handle @app_page {
+        header Cache-Control "no-cache"
+        header X-Robots-Tag "noindex"
+        rewrite * /app.html
+        file_server
+    }
+
+    handle {
+        @immutable {
+            path /assets/*
+            file
+        }
+        header @immutable Cache-Control "public, max-age=31536000, immutable"
+        @uncached not path /assets/*
+        header @uncached Cache-Control "no-cache"
+        file_server
+    }
+
+    handle_errors {
+        @missing expression `{http.error.status_code} == 404`
+        handle @missing {
+            header Cache-Control "no-cache"
+            rewrite * /404.html
+            file_server
+        }
     }
 }
 

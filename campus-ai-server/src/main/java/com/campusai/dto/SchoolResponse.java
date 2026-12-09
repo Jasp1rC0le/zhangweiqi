@@ -11,12 +11,14 @@ public class SchoolResponse {
     private Long id;
     private String name;
     private String code;
+    private boolean academicRegistration;
 
-    public static SchoolResponse from(School school) {
+    public static SchoolResponse from(School school, boolean academicRegistration) {
         return new SchoolResponse(
                 school.getId(),
                 school.getName(),
-                school.getCode()
+                school.getCode(),
+                academicRegistration
         );
     }
 }

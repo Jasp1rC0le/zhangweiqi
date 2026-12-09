@@ -36,7 +36,8 @@ export async function resolveSmokeArtifacts(sourceRoot, releaseDirectory) {
   const jar = packaged ? packagedJar : path.join(root, 'campus-ai-server/target/campus-ai-server-0.0.1-SNAPSHOT.jar')
   const schema = packaged ? packagedSchema : path.join(root, 'campus-ai-server/src/main/resources/schema.sql')
   const migrations = path.join(root, 'deploy/migrations')
-  const required = [jar, schema, ...['V20261004__ai_spend.sql', 'V20261009__contact_submission_keys.sql'].map(name => path.join(migrations, name))]
+  const required = [jar, schema, ...['V20261004__ai_spend.sql', 'V20261009__contact_submission_keys.sql',
+    '2026-11-09-password-reset-dispatch.sql'].map(name => path.join(migrations, name))]
   for (const file of required) assert.ok(await exists(file), `missing smoke artifact: ${file}`)
   return { root, jar, schema, migrations, layout: packaged ? 'release' : 'source' }
 }

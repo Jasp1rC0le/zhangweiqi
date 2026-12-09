@@ -1,8 +1,6 @@
 import http from './http'
 const routes = {
   KNOWLEDGE_SUBMISSION: 'knowledge',
-  MERCHANT_DRAFT: 'merchant',
-  MERCHANT_APPLICATION: 'merchant-application',
 }
 export async function materialCapabilities(signal) {
   return (await http.get('/api/material-actions/capabilities', { signal })).data

@@ -27,16 +27,16 @@ test('checked date uses the school timezone and includes the year; invalid time 
   assert.equal(courseCheckedDate('not-a-date'), '')
 })
 test('the dated update log is factual, immutable and links only to existing product destinations', () => {
-  assert.deepEqual(productUpdates.map(group => group.date), ['2026-10-26', '2026-10-25', '2026-10-24'])
+  assert.deepEqual(productUpdates.map(group => group.date), ['2026-11-23', '2026-10-26', '2026-10-25', '2026-10-24'])
   assert.ok(Object.isFrozen(productUpdates))
-  const allowed = new Set(['/chat', '/timetable', '/canteens', '/projects', '/wall'])
+  const allowed = new Set(['/chat', '/timetable'])
   for (const group of productUpdates) for (const item of group.items) {
     assert.ok(Object.isFrozen(item) && item.title && item.text && item.action)
     assert.ok(allowed.has(item.route.split('?')[0]))
     assert.doesNotMatch(item.route, /prompt|send|token|username|userId/)
   }
-  assert.equal(primaryNavigation.length, 4)
-  assert.equal(workspaceTools.find(item => item.label === '产品更新').path, '/account#product-updates')
+  assert.equal(primaryNavigation.length, 3)
+  assert.equal(workspaceTools.find(item => item.label === '个人信息').path, '/account')
 })
 test('home readiness and updates compile with native disclosure, disabled actions and no model or writes', () => {
   for (const name of ['HomeCourseCue', 'ProductUpdates']) {
@@ -62,13 +62,12 @@ test('home readiness and updates compile with native disclosure, disabled action
   assert.doesNotMatch(updates, /<dialog|v-html/)
   assert.match(readFileSync(new URL('../src/views/ChatView.vue', import.meta.url), 'utf8'), /:active="isChatRoute"/)
 })
-test('account update arrival keeps the existing identity workflow and routes through guarded navigation', () => {
+test('account keeps identity and security deep links without the product feed', () => {
   const source = readFileSync(new URL('../src/views/AccountView.vue', import.meta.url), 'utf8')
-  assert.match(source, /'#teaching-identity','#product-updates'/)
+  assert.match(source, /'#student-identity','#teaching-identity'/)
   assert.match(source, /focusWorkflowElement\(target,/)
   assert.match(source, /owner\.value === current && route\.hash === hash/)
   assert.match(source, /disclosure\.open = true/)
   assert.match(source, /router\.replace\('\/campus#invoice-info'\)/)
-  assert.match(source, /await router\.push\(item\.route\)/)
-  assert.match(source, /<ProductUpdates id="product-updates"/)
+  assert.doesNotMatch(source, /<ProductUpdates|<TokenActivityPanel|profile-bio/)
 })

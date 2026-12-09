@@ -1,0 +1,96 @@
+/* One identity, two reading surfaces. Semantic status colors remain independent. */
+html,body{background:var(--cinema-paper)}
+:root{
+  --cinema-nav:#eee5d5;--cinema-nav-ink:#39352c;--cinema-nav-muted:#6d665a;--cinema-nav-line:#8b7d66;--cinema-nav-hover:#e8dcc5;
+  --cinema-night:#f1e8d7;--cinema-night-panel:#e9dcc2;--cinema-night-raised:#f7efdf;
+  --cinema-night-ink:#3d3528;--cinema-night-muted:#675e4e;--cinema-night-line:#82745f;
+  --cinema-sand:#e7c78e;--cinema-sand-hover:#f0d8ab;--cinema-on-sand:#48371f;
+  --cinema-paper:#f5efdf;--cinema-paper-raised:#fffdf7;--cinema-paper-field:#f0e7d6;
+  --cinema-ink:#36342d;--cinema-muted:#706b5f;--cinema-line:#8c7e68;
+  --cinema-accent:#89602d;--cinema-accent-hover:#6c461c;--cinema-accent-soft:#f0dfba;
+  --cinema-success:#28614c;--cinema-success-soft:#dce9df;
+  --cinema-warning:#80500b;--cinema-warning-soft:#eee0c6;
+  --cinema-danger:#9b3543;--cinema-danger-soft:#f1dcda;
+  --ct-paper:var(--cinema-paper);--ct-white:var(--cinema-paper-raised);--ct-ink:var(--cinema-ink);--ct-muted:var(--cinema-muted);--ct-line:var(--cinema-line);--ct-blue:var(--cinema-accent);--ct-blue-soft:var(--cinema-accent-soft);--work-blue:var(--cinema-accent);
+  --assistant-bg:var(--cinema-paper);--assistant-panel:var(--cinema-paper-field);--assistant-surface:var(--cinema-paper-raised);--assistant-ink:var(--cinema-ink);--assistant-muted:var(--cinema-muted);--assistant-line:var(--cinema-line);--assistant-accent:var(--cinema-accent);--assistant-accent-hover:var(--cinema-accent-hover);--assistant-soft:var(--cinema-accent-soft);--assistant-hover:#e0d5c5;
+  --assistant-success:var(--cinema-success);--assistant-success-soft:var(--cinema-success-soft);--assistant-warning:var(--cinema-warning);--assistant-warning-soft:var(--cinema-warning-soft);--assistant-danger:var(--cinema-danger);--assistant-danger-soft:var(--cinema-danger-soft);
+  --el-color-primary:var(--cinema-accent);--el-color-primary-light-3:#967357;--el-color-primary-light-5:#b59b80;--el-color-primary-light-7:#d1bfaa;--el-color-primary-light-8:#ddd0be;--el-color-primary-light-9:#e8dfd2;--el-color-primary-dark-2:var(--cinema-accent-hover);
+  --el-bg-color:var(--cinema-paper-raised);--el-bg-color-page:var(--cinema-paper);--el-bg-color-overlay:var(--cinema-paper-raised);--el-fill-color-blank:var(--cinema-paper-raised);--el-fill-color-light:var(--cinema-paper-field);--el-fill-color:var(--cinema-paper-field);
+  --el-text-color-primary:var(--cinema-ink);--el-text-color-regular:var(--cinema-ink);--el-text-color-secondary:var(--cinema-muted);--el-text-color-placeholder:var(--cinema-muted);--el-border-color:var(--cinema-line);--el-border-color-light:#c8bfb1;--el-border-color-lighter:#d9d0c4;
+}
+/* A stable owner outranks route CSS without changing layout or application state. */
+html:root body #app .workspace.workspace{
+  --assistant-bg:var(--cinema-paper);--assistant-panel:var(--cinema-paper-field);--assistant-surface:var(--cinema-paper-raised);--assistant-ink:var(--cinema-ink);--assistant-muted:var(--cinema-muted);--assistant-line:var(--cinema-line);--assistant-accent:var(--cinema-accent);--assistant-accent-hover:var(--cinema-accent-hover);--assistant-soft:var(--cinema-accent-soft);--assistant-hover:#e0d5c5;
+  --ct-ink:var(--cinema-ink);--ct-paper:var(--cinema-paper);--ct-white:var(--cinema-paper-raised);--ct-blue:var(--cinema-accent);--ct-blue-soft:var(--cinema-accent-soft);--ct-line:var(--cinema-line);--work-blue:var(--cinema-accent);
+  color:var(--cinema-ink);background:var(--cinema-night);
+}
+html:root body #app .workspace :is(.sidebar,.primary-navigation,.workspace-header,.mobile-work-header){
+  --assistant-bg:var(--cinema-nav);--assistant-panel:var(--cinema-nav-hover);--assistant-surface:var(--cinema-paper-raised);--ct-paper:var(--cinema-nav);--ct-white:var(--cinema-paper-raised);--ct-ink:var(--cinema-nav-ink);--assistant-accent:var(--cinema-accent);--assistant-accent-hover:var(--cinema-accent-hover);--assistant-soft:var(--cinema-nav-hover);--assistant-hover:var(--cinema-nav-hover);--assistant-ink:var(--cinema-nav-ink);--assistant-muted:var(--cinema-nav-muted);--assistant-line:var(--cinema-nav-line);
+  color:var(--cinema-nav-ink);background:var(--cinema-nav);border-color:var(--cinema-nav-line);
+}
+html:root body #app .workspace :is(.sidebar,.primary-navigation) :is(.brand,.brand svg,.brand-name,.sidebar-label,.sidebar-section-title,.user-name){color:var(--cinema-nav-ink)}
+html:root body #app .workspace :is(.sidebar,.primary-navigation) :is(.nav-item,.sidebar-action,.history-item,.user-menu-button,.sidebar-footer){color:var(--cinema-nav-muted);background:transparent;border-color:var(--cinema-nav-line)}
+html:root body #app .workspace :is(.sidebar,.primary-navigation) :is(.nav-item.active,.history-item.active,.nav-item:hover,.sidebar-action:hover){color:var(--cinema-nav-ink);background:var(--cinema-nav-hover)}
+html:root body #app .workspace .sidebar :is(.brand svg,.nav-item.active svg){color:var(--cinema-nav-ink)}
+/* A reading surface inside the night sidebar owns its foreground tokens too. */
+html:root body #app .workspace .sidebar .profile-menu{
+  --assistant-bg:var(--cinema-paper);--assistant-panel:var(--cinema-paper-field);--assistant-surface:var(--cinema-paper-raised);
+  --assistant-ink:var(--cinema-ink);--assistant-muted:var(--cinema-muted);--assistant-line:#d8cec0;
+  --assistant-accent:var(--cinema-accent);--assistant-accent-hover:var(--cinema-accent-hover);--assistant-soft:var(--cinema-accent-soft);
+  --ct-ink:var(--cinema-ink);--ct-muted:var(--cinema-muted);--ct-white:var(--cinema-paper-raised);
+  padding:10px;border:0;border-radius:16px;background:var(--surface-sheen-paper),var(--cinema-paper-raised);
+  color:var(--cinema-ink);box-shadow:var(--shadow-floating);
+  scrollbar-color:#9a8a78 transparent;
+}
+html:root body #app .workspace .profile-menu .profile-menu-user{padding:12px 10px 18px;margin-bottom:8px}
+html:root body #app .workspace .profile-menu .profile-menu-user strong{color:var(--cinema-ink)}
+html:root body #app .workspace .profile-menu .avatar{background:var(--cinema-night-panel);color:var(--cinema-accent)}
+html:root body #app .workspace .profile-menu :is(.profile-entry,.logout-entry){border:0;border-radius:10px;background:transparent}
+html:root body #app .workspace .profile-menu :is(.profile-entry:hover,.profile-entry[aria-current='page'],.logout-entry:hover){background:var(--cinema-accent-soft)}
+html:root body #app .workspace .profile-menu ::selection{color:var(--cinema-ink);background:var(--cinema-accent-soft)}
+html:root body #app .workspace :is(.workspace-pane,.chat-main,.workspace-page){border-color:var(--cinema-line);background:var(--cinema-paper);box-shadow:none}
+html:root body #app .workspace:not([data-section='zhongde-admin']) .workspace-content{background:var(--cinema-paper)}
+html:root body #app .workspace[data-section='zhongde-admin'] :is(.workspace-content,.workspace-page){background:var(--cinema-night)}
+html:root body #app .workspace .admin-workbench{--assistant-accent:var(--night-accent);--assistant-accent-hover:var(--cinema-sand-hover);--assistant-line:var(--night-line);--night-line:var(--cinema-night-line);--night-error:#ffbbb5;--an-color-scheme:light;color-scheme:light}
+html:root body #app .workspace .work-page{background:transparent;color:var(--cinema-ink)}
+html:root body #app .workspace :is(.work-heading,.teaching-heading) h1{color:var(--cinema-ink)}
+html:root body #app .workspace :is(.account-card,.work-card,.project-card,.wall-card,.table-card,.study-card,.instrument-card,.feedback-card,.operations-queue,.operations-context>section){background:var(--surface-sheen-paper),var(--cinema-paper-raised);border-color:var(--cinema-line);box-shadow:var(--shadow-surface)}
+html:root body #app .workspace :is(.chat-header,.chat-welcome,.welcome--mode,.chat-history,.chat-messages){background:transparent;color:var(--cinema-ink)}
+html:root body #app .workspace :is(.message.assistant,.assistant-message,.composer,.composer-container,.suggestion-card){background:var(--cinema-paper-raised);border-color:var(--cinema-line);color:var(--cinema-ink)}
+html:root body #app .workspace :is(.message.user,.user-message){background:var(--cinema-accent-soft);color:var(--cinema-ink)}
+html:root body #app .workspace :is(.send-button,.composer-send,.work-btn.primary){background:var(--cinema-night-panel);border-color:var(--cinema-night-panel);color:var(--cinema-night-ink)}
+html:root body #app .workspace :is(.table-search,.table-filters,.table-score,.table-empty,.cockpit-distribution,.cockpit-registration){background:var(--cinema-paper-raised);border-color:var(--cinema-line)}
+html:root body #app .workspace :is(.table-score strong,.table-search .el-icon,.table-intro h1 span){color:var(--cinema-accent)}
+html:root body #app .workspace :is(.table-score span,.table-score small,.table-empty p){color:var(--cinema-muted)}
+html:root body #app .workspace .table-filters button.active{background:var(--cinema-accent-soft);color:var(--cinema-accent-hover)}
+html:root body #app .workspace :is(.el-input__wrapper,.el-select__wrapper){background:var(--cinema-paper-raised)}
+html:root body #app .workspace :is(.work-page,.account-page,.project-studio) :is(input,select,textarea){color:var(--cinema-ink);border-color:var(--cinema-line)}
+/* Authentication and public-facing surfaces use the same materials. */
+html:root body #app .landing.apple-home.depth-home{
+ --home-paper:var(--cinema-paper);--home-surface:var(--cinema-paper-raised);--home-ink:var(--cinema-ink);--home-muted:var(--cinema-muted);--home-accent:var(--cinema-accent);--home-accent-hover:var(--cinema-accent-hover);--home-soft:var(--cinema-accent-soft);--home-line:var(--cinema-line);--home-night:var(--cinema-night);background:var(--cinema-paper);
+}
+html:root body #app .landing.apple-home.depth-home :is(.hero-wrap,.closing,.site-footer){background:var(--cinema-night);color:var(--cinema-night-ink)}
+html:root body #app .landing.apple-home.depth-home .hero-wrap :is(h1,.brand,.nav-links,.hero-subtitle,.hero-eyebrow,.orb-caption,.visual-label){color:var(--cinema-night-ink)}
+html:root body #app .landing.apple-home.depth-home .hero-wrap :is(.nav-action,.hero-cta){background:var(--cinema-sand);border-color:var(--cinema-accent);color:var(--cinema-on-sand)}
+html:root body #app .landing.apple-home.depth-home .hero-wrap :is(.hero h1 em,.eyebrow-line){color:var(--cinema-accent)}
+html:root body #app .landing.apple-home.depth-home :is(.experience,.life-section){background:var(--cinema-paper);color:var(--cinema-ink)}
+html:root body #app .landing.apple-home.depth-home .experience{--home-night-muted:var(--cinema-muted)}
+html:root body #app .landing.apple-home.depth-home .experience :is(.section-intro h2,.capability-caption h3){color:var(--cinema-ink)}
+html:root body #app .landing.apple-home.depth-home :is(.depth-proof,.page-index){background:var(--cinema-paper-raised);border-color:var(--cinema-line)}
+html:root body #app .landing.apple-home.depth-home .closing :is(h2,small,p){color:var(--cinema-night-ink)}
+html:root body #app .landing.apple-home.depth-home .closing button{background:var(--cinema-sand);color:var(--cinema-on-sand)}
+html:root body .login-overlay.auth-fullscreen{--auth-surface:var(--cinema-paper-raised);--auth-field:var(--cinema-paper-field);--auth-ink:var(--cinema-ink);--auth-muted:var(--cinema-muted);--auth-accent:var(--cinema-accent);--auth-accent-hover:var(--cinema-accent-hover);--auth-brand:var(--cinema-night);background:#0b1420b8}
+html:root body .login-overlay.auth-fullscreen .auth-dialog{background:var(--cinema-paper-raised);color:var(--cinema-ink)}
+html:root body .login-overlay.auth-fullscreen .auth-art{background:var(--cinema-night);color:var(--cinema-night-ink)}
+html:root body .login-overlay.auth-fullscreen .auth-art :is(p,small,.art-brand){color:var(--cinema-night-ink)}
+html:root body .login-overlay.auth-fullscreen .auth-body :is(label,h2){color:var(--cinema-ink)}
+html:root body .login-overlay.auth-fullscreen :is(.form-lead,.auth-note,.auth-note a){color:var(--cinema-muted)}
+html:root body .login-overlay.auth-fullscreen :is(.el-input__wrapper,.el-select__wrapper,.dialog-close){background:var(--cinema-paper-field);color:var(--cinema-ink)}
+html:root body .login-overlay.auth-fullscreen .form-submit{background:var(--cinema-night-panel);color:var(--cinema-night-ink)}
+html:root body .login-overlay.auth-fullscreen .form-submit:hover:not(:disabled){background:var(--cinema-night)}
+html:root body .login-overlay.auth-fullscreen .auth-entry-curtain{background:var(--cinema-night)}
+html:root body #app :is(button,a,summary,input,select,textarea):focus-visible{outline-color:var(--assistant-accent,var(--cinema-accent));outline-offset:3px}
+html:root body .login-overlay :focus-visible{outline-color:var(--cinema-accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html:root body #app :is(.auth-entry-curtain,.intelligence-orb,.orb-orbit){animation:none;transition:none}}
+@media(forced-colors:active){html:root body #app .workspace :is(.sidebar,.workspace-header,.workspace-content,.workspace-pane){background:Canvas;color:CanvasText;border-color:CanvasText}}
+@media(forced-colors:active){html:root body #app .workspace .sidebar .profile-menu{--assistant-ink:CanvasText;--assistant-muted:CanvasText;--assistant-accent:LinkText;--assistant-accent-hover:LinkText;--assistant-soft:Canvas;--assistant-line:CanvasText;background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}html:root body #app .workspace .profile-menu .profile-menu-user strong{color:CanvasText}}

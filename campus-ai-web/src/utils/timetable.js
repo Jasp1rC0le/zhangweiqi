@@ -10,9 +10,12 @@ export function chinaDate(now = new Date()) {
   }).format(now)
 }
 export function dayNumber(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) throw new Error('请填写完整日期')
-  const date = new Date(`${value}T00:00:00Z`)
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '')
+  if (!parts) throw new Error('请填写完整日期')
+  const [year, month, day] = parts.slice(1).map(Number)
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day)
     throw new Error('日期无效')
   return date.getTime() / DAY
 }

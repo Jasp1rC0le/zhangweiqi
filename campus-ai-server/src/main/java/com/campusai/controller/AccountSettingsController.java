@@ -19,7 +19,7 @@ public class AccountSettingsController {
     private final LoginThrottle throttle;
     public AccountSettingsController(AccountSettingsService settings,AuthSessionService sessions,LoginThrottle throttle){this.settings=settings;this.sessions=sessions;this.throttle=throttle;}
     public record NicknameInput(@NotBlank @Size(max=50) String nickname) {}
-    public record PasswordInput(@NotBlank @Size(max=72) String currentPassword,@NotBlank @Size(min=6,max=72) String password) {}
+    public record PasswordInput(@NotBlank @Size(max=72) String currentPassword,@NotBlank @Size(max=72) String password) {}
     @PutMapping("/nickname")
     public ResponseEntity<AccountSettingsService.Nickname> nickname(@RequestAttribute("currentUserId")Long user,
             @RequestAttribute("currentSessionId")String session,@RequestAttribute("currentUserRole")String role,

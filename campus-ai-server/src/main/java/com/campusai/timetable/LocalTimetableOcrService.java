@@ -56,12 +56,45 @@ public class LocalTimetableOcrService {
             // Validation has decoded and bounded the original. OCR writes fresh PNG pixels,
             // avoiding an extra lossy JPEG round trip while discarding uploaded metadata.
             var image=ImageIO.read(new ByteArrayInputStream(bytes));
-            var full=engine.read(image,deadline);var header=parser.header(image,full);var strip=parser.periodStrip(image,header);
+            var full=engine.read(image,deadline);var header=readHeader(image,full,deadline);var strip=parser.periodStrip(image,header);
             var labels=engine.regions(image,List.of(strip),deadline);var grid=parser.grid(image,header,full,labels.get(0).lines(),strip);
             var cards=parser.cards(image,header,grid);var text=engine.regions(image,cards.stream().map(SchoolTimetableImageParser.Card::region).toList(),deadline);
             var result=parser.finish(header,cards,text);user(owner,school);
             return new Result(2,"local-ocr",engine.engine(),false,result.semester(),result.firstMonday(),result.week(),result.weekMonday(),result.rows(),result.warnings());
         }catch(ResponseStatusException e){throw e;}catch(Exception e){throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"本地识别未完成，请裁剪清晰课表后再试；没有保存或外发图片");}
+    }
+    private SchoolTimetableImageParser.Header readHeader(java.awt.image.BufferedImage image,List<LocalOcrEngine.Line> full,long deadline){
+        SchoolTimetableImageParser.Header first=null;ResponseStatusException layoutFailure=null;
+        try{first=parser.header(image,full);}catch(ResponseStatusException failure){if(failure.getStatusCode().value()!=422)throw failure;layoutFailure=failure;}
+        if(parser.complete(first)||first!=null&&first.ambiguous())return first;
+        var facts=new ArrayList<>(full);var header=first;
+        // A single full-frame retry preserves the layout and original body pixels.
+        // It runs only when the first pass cannot resolve explicit header facts.
+        if((long)image.getWidth()*image.getHeight()*4<=12_000_000){
+        var scaled=new java.awt.image.BufferedImage(image.getWidth()*2,image.getHeight()*2,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var graphics=scaled.createGraphics();
+        try{graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);graphics.drawImage(image,0,0,scaled.getWidth(),scaled.getHeight(),null);}finally{graphics.dispose();}
+        var lines=engine.read(scaled,deadline).stream().map(l->new LocalOcrEngine.Line(l.text(),l.confidence(),l.x()/2,l.y()/2,l.width()/2,l.height()/2)).toList();
+        facts.addAll(lines);
+        try{header=parser.reconcile(first,parser.header(image,lines));}
+        catch(ResponseStatusException failure){if(failure.getStatusCode().value()!=422)throw failure;}
+        }
+        if(header!=null&&header.ambiguous())return header;
+        boolean supplemented=false;
+        if(header!=null&&!parser.complete(header)&&(header.semester()==null||header.week()==null)){
+            header=parser.supplement(header,engine.headerLines(image,(int)Math.floor(header.weekdayY()),deadline));
+            supplemented=true;
+        }
+        if(header==null||!parser.complete(header)&&!header.ambiguous()){
+            var regions=parser.headerRecoveryRegions(image,facts);
+            if(!regions.isEmpty())try{
+                header=parser.reconcile(header,parser.recoveredHeader(image,regions,engine.regions(image,regions,deadline),facts));
+            }catch(ResponseStatusException failure){if(failure.getStatusCode().value()!=422)throw failure;}
+        }
+        if(header==null)throw layoutFailure;
+        if(!supplemented&&!parser.complete(header)&&!header.ambiguous()&&(header.semester()==null||header.week()==null))
+            header=parser.supplement(header,engine.headerLines(image,(int)Math.floor(header.weekdayY()),deadline));
+        return header;
     }
     private User user(long id,Long school){var u=users.findById(id);if(u==null||!Integer.valueOf(1).equals(u.getStatus())||u.getSchoolId()==null||school!=null&&!school.equals(u.getSchoolId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"账号或学校范围已变化，请重新登录");return u;}
     private void rejectAnimation(byte[] b){if(b==null||b.length<8||b[0]!=(byte)137||b[1]!=80||b[2]!=78||b[3]!=71)return;for(int off=8;off<=b.length-12;){long n=Integer.toUnsignedLong(java.nio.ByteBuffer.wrap(b,off,4).getInt());if(n>b.length-off-12)break;if(b[off+4]=='a'&&b[off+5]=='c'&&b[off+6]=='T'&&b[off+7]=='L')throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"请使用静态PNG或JPG截图");off+=(int)n+12;}}

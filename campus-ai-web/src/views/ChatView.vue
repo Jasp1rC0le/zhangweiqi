@@ -1,11 +1,12 @@
 <script setup>
 import { computed,defineAsyncComponent,h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { isNavigationFailure, NavigationFailureType,onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, loadRouteLocation, NavigationFailureType,onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { isCancel } from 'axios'
 import { userSessionGeneration } from '@/api/http'
-import { renderMarkdown, safeExternalUrl } from '@/utils/safeMarkdown'
-import { answerDisclosure, disclosedAnswerText } from '@/utils/answerDisclosure'
+import { answerFormatting, loadAnswerFormatting } from '@/utils/answerFormatting'
+import { streamInk as vStreamInk } from '@/utils/streamInk.js'
+import { answerDisclosure, plainDisclosedAnswerText } from '@/utils/answerPresentation'
 import { animateContentChange, installWorkspaceMotion, stopContentMotion } from '@/utils/interactionMotion'
 import {
   ArrowDown,
@@ -14,9 +15,7 @@ import {
   Delete as DeleteIcon,
   DocumentCopy,
   EditPen,
-  Promotion,
   Search,
-  Star,
   SwitchButton,
   User,
 } from '@element-plus/icons-vue'
@@ -25,6 +24,7 @@ import {
   deleteConversation,
   getDailyAiQuota,
   getConversations,
+  getMessageReceipt,
   getMessages,
   sendMessageStream,
   updateMessageFeedback,
@@ -38,16 +38,15 @@ import WorkspaceIcon from '@/components/WorkspaceIcon.vue'
 import NavigationIcon from '@/components/NavigationIcon.vue'
 import WorkspaceToolsMenu from '@/components/WorkspaceToolsMenu.vue'
 import SidebarToggleIcon from '@/components/SidebarToggleIcon.vue'
-import { primaryNavigation } from '@/utils/workspaceNavigation.js'
-import { previousScheduleQuery, resolveScheduleQuestion, readPrivateScheduleQuery, scopeScheduleHistory, clearDeniedScheduleResults, deniedScheduleIntent, scheduleFocusOrigin } from '@/utils/scheduleChat.js'
-import {validPendingSchedule} from '@/utils/scheduleIntent.js'
+import MenuMorphIcon from '@/components/MenuMorphIcon.vue'
+import { createBottomNavigationDrag, primaryNavigation } from '@/utils/workspaceNavigation.js'
+import { calendarScheduleFollowUp, previousScheduleQuery, readPrivateScheduleQuery, scopeScheduleHistory, clearDeniedScheduleResults, deniedScheduleIntent, scheduleFocusOrigin } from '@/utils/scheduleChat.js'
+import { validPendingSchedule } from '@/utils/scheduleIntent.js'
 import { refineScheduleQuery } from '@/utils/scheduleRefinement.js'
-import { queryOwnTimetable, askOwnTimetable } from '@/api/unifiedTimetable'
-import { readNaturalSchedule, naturalScheduleNotice } from '@/utils/naturalSchedule'
+import { queryOwnTimetable, askOwnTimetableStream } from '@/api/unifiedTimetable'
+import { readNaturalSchedule, naturalScheduleNotice, planScheduleFacts } from '@/utils/naturalSchedule'
 import { chinaDate } from '@/utils/timetable'
 import CampMark from '@/components/CampMark.vue'
-import QuickActionIcon from '@/components/QuickActionIcon.vue'
-import CampusDirectory from '@/components/CampusDirectory.vue'
 import ProDialog from '@/components/ProDialog.vue'
 import ChatDraftRecovery from '@/components/ChatDraftRecovery.vue'
 import AssistantAvatar from '@/components/AssistantAvatar.vue'
@@ -55,25 +54,43 @@ import ChatAttachmentPreview from '@/components/ChatAttachmentPreview.vue'
 import ChatStart from '@/components/ChatStart.vue'
 import HoldToTalk from '@/components/HoldToTalk.vue'
 import ScheduleAnswerCard from '@/components/ScheduleAnswerCard.vue'
-import { resolveAcademicIntent } from '@/utils/academicRecords'
+import { isCetResultGuidance, resolveAcademicIntent } from '@/utils/academicRecords'
 import { appendChatAttachment, chatInputLimit, composerHeight, scrollBehavior, shouldSendOnEnter, followAfterScroll } from '@/utils/chatPresentation.js'
 import { chatDraftRecovery, chatDraftRecoveryState } from '@/utils/chatDraftRecovery.js'
 import { createWorkspaceDrafts } from '@/utils/workspaceDrafts.js'
+import { chatReplyCheckpoint } from '@/utils/chatReplyCheckpoint.js'
 import { createChatRun } from '@/utils/chatRun.js'
 import { createLatestRequest } from '@/utils/latestRequest.js'
 import { retireRoutePage, activateRoutePage } from '@/utils/routeMotion.js'
 import MotionSelection from '@/components/MotionSelection.vue'
 import ClassReminderHost from '@/components/ClassReminderHost.vue'
+import StudentAbsenceReminderHost from '@/components/StudentAbsenceReminderHost.vue'
 import { isAdministrator } from '@/utils/adminAccess.js'
-import { singleCitedKnowledgeSource } from '@/utils/answerSource.js'
+import AnswerSources from '@/components/AnswerSources.vue'
+import ChatAnswerText from '@/components/ChatAnswerText.vue'
+import SourceOnlyAnswer from '@/components/SourceOnlyAnswer.vue'
 import { quotaPresentation } from '@/utils/quotaPresentation.js'
 import { resolveChatAction } from '@/utils/chatActions'
+import { containsAcademicCredential, containsCheckInCredential, resolveChatTeachingCommand } from '@/utils/chatTeachingCommands'
+import { checkInLessonId, studentAttendanceUrl } from '@/utils/checkInLink'
+import { attendanceReviewQuestion, leaveApplicationQuestion, previousAttendanceQuestion } from '@/utils/attendanceQuestion'
+import { attendanceReadRequest, classCheckInHandoff, isPublicAttendanceFallback, isPersonalScheduleHandoff, isDirectScheduleHandoff, routesNightRollCall } from '@/utils/attendanceReadRequest'
+import { askAttendance } from '@/api/attendanceAnswer'
+import { nightRollCallHousingGuide, nightRollCallUrl } from '@/utils/nightRollCallLink'
+import { teachingClock, teachingDate } from '@/utils/teaching'
+import { safeExternalUrl } from '@/utils/answerSource'
+import StudentLeaveAssistant from '@/components/StudentLeaveAssistant.vue'
+import AttendanceReviewActions from '@/components/AttendanceReviewActions.vue'
+import AttendanceIdentityHint from '@/components/AttendanceIdentityHint.vue'
+import AttendanceAnswerEvidence from '@/components/AttendanceAnswerEvidence.vue'
+import PersonalAttendanceAnswer from '@/components/PersonalAttendanceAnswer.vue'
 import { materialRouteText, privateMaterialReason, resolveMaterialIntake } from '@/utils/materialIntake'
 import {previousAttendanceClarification,resolveAttendanceContinuation} from '@/utils/attendanceActionIntent'
 import { resolveTeachingWorkflow,previousTeachingWorkflow,TEACHING_WORKFLOWS } from '@/utils/teachingWorkflows'
 const ChatActionPanel=defineAsyncComponent({loader:()=>import('@/components/ChatActionPanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'操作面板未加载，请刷新页面重试；没有提交修改。')}})
 const MaterialIntakePanel=defineAsyncComponent({loader:()=>import('@/components/MaterialIntakePanel.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'资料整理面板暂时无法加载。没有提交资料或发给模型，请刷新重试。')}})
 const ChatWorkflowCard=defineAsyncComponent({loader:()=>import('@/components/ChatWorkflowCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'业务入口未加载，没有发给模型或执行修改。请刷新后重试。')}})
+const ChatTeachingCommandCard=defineAsyncComponent({loader:()=>import('@/components/ChatTeachingCommandCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'操作没加载出来，刷新后可以再问一次。')}})
 const OwnAcademicCard=defineAsyncComponent({loader:()=>import('@/components/OwnAcademicCard.vue'),timeout:12000,errorComponent:{render:()=>h('p',{role:'alert'},'本人学业工具未加载，没有将问题或资料发送模型。请刷新重试。')}})
 import '@/styles/chat-tools.css'
 import '@/styles/workspace-shell.css'
@@ -87,7 +104,9 @@ import '@/styles/workspace-composition.css'
 import '@/styles/workspace-color.css'
 import '@/styles/chat-viewport.css'
 import '@/styles/workspace-motion.css'
-import { observeVisualViewport } from '@/utils/visualViewport'
+import { isIOSDevice, observeVisualViewport } from '@/utils/visualViewport'
+import { COMPOSER_VIEWPORT_WAIT_MS, createComposerDockMotion } from '@/utils/composerDockMotion'
+import { installMobileDrawerSwipe } from '@/utils/mobileDrawerSwipe'
 
 const router = useRouter()
 let disposeWorkspaceMotion = () => {}
@@ -99,18 +118,120 @@ const expandedWorkspace = ref(false)
 const chatSidebarCollapsed = expandedWorkspace
 const chatTools = ref()
 const chatAttachment = ref()
-const keyboardHeight = ref('100dvh')
-const keyboardTop = ref('0px')
-const keyboardOpen = ref(false)
-const composerFocused = ref(false), composerSession = ref(false)
-const compactChat = computed(() => mobileLayout.value && (composerFocused.value || (composerSession.value && keyboardOpen.value)))
+const workspaceViewport = ref()
+const composerDock = ref()
+const compactChat = computed(() => mobileLayout.value && voiceMode.value)
+const attachmentDrag = ref(false)
 let chatViewportObserver
+let lastViewportBox
+let composerRestTimer = null
+let keyboardOpeningTimer = null
+let viewportScrollTimer = null
+let viewportUserScrolled = false
+const composerMotion = createComposerDockMotion({
+  win: window,
+  element: () => composerDock.value,
+  companion: () => {
+    const element = messageScroller.value
+    if (!element) return null
+    const title = workspaceScene.value?.querySelector('.chat-start-title')
+    if (title) return { element, anchor: title, share: .5 }
+    return messages.value.length && stickToBottom.value && (viewportScrollTimer === null || !viewportUserScrolled)
+      ? { element, anchor: element, share: 1 } : null
+  },
+  viewport: () => lastViewportBox,
+  active: () => mobileLayout.value && isChatRoute.value && !voiceMode.value,
+  previewKeyboardReturn: isIOSDevice(window.navigator),
+  returning: (open) => workspaceViewport.value?.toggleAttribute('data-composer-returning', open),
+})
+function clearKeyboardOpening() {
+  window.clearTimeout(keyboardOpeningTimer)
+  keyboardOpeningTimer = null
+  workspaceViewport.value?.removeAttribute('data-chat-keyboard-opening')
+}
+
+function noteKeyboardOpening() {
+  const surface = workspaceViewport.value
+  if (!surface || !mobileLayout.value || !isChatRoute.value || voiceMode.value
+    || lastViewportBox?.keyboardOpen || keyboardOpeningTimer !== null) return
+  surface.setAttribute('data-chat-keyboard-opening', '')
+  keyboardOpeningTimer = window.setTimeout(() => {
+    clearKeyboardOpening()
+    if (lastViewportBox && !lastViewportBox.keyboardOpen) updateChatViewport(lastViewportBox)
+  }, COMPOSER_VIEWPORT_WAIT_MS)
+}
+
 function updateChatViewport(box) {
-  keyboardHeight.value = `${box.height}px`
-  keyboardTop.value = `${box.top}px`
-  keyboardOpen.value = box.keyboardOpen
-  if (!box.keyboardOpen && !composerFocused.value) composerSession.value = false
-  nextTick(resizeComposer)
+  const previous = lastViewportBox
+  const recoveringKeyboard = previous?.keyboardOpen || composerRestTimer !== null
+  window.clearTimeout(composerRestTimer)
+  composerRestTimer = null
+  lastViewportBox = box
+  const surface = workspaceViewport.value
+  if (!surface) return
+  if (!mobileLayout.value || !isChatRoute.value) {
+    clearKeyboardOpening()
+    composerMotion.reset()
+    surface.removeAttribute('data-chat-keyboard-open')
+    surface.removeAttribute('data-chat-keyboard-restoring')
+    window.clearTimeout(viewportScrollTimer)
+    viewportScrollTimer = null
+    return
+  }
+  const height = `${box.height}px`
+  const top = `${box.top}px`
+  const open = box.keyboardOpen && !voiceMode.value
+  const heightChanged = surface.style.getPropertyValue('--chat-viewport-height') !== height
+  const topChanged = surface.style.getPropertyValue('--chat-viewport-top') !== top
+  const keyboardChanged = surface.hasAttribute('data-chat-keyboard-open') !== open
+  const visible = heightChanged || topChanged || keyboardChanged ? composerMotion.measure(previous, box) : null
+  const restHeight = surface.style.getPropertyValue('--chat-rest-height')
+  const updateRest = !box.keyboardOpen && keyboardOpeningTimer === null && restHeight !== height
+  const deferRest = updateRest && recoveringKeyboard && box.height < Number.parseFloat(restHeight)
+  surface.toggleAttribute('data-chat-keyboard-restoring', deferRest)
+  if (updateRest) {
+    if (deferRest) {
+      // An intermediate keyboard frame can already be tall enough to clear keyboardOpen.
+      composerRestTimer = window.setTimeout(() => {
+        composerRestTimer = null
+        if (lastViewportBox === box && keyboardOpeningTimer === null) {
+          composerMotion.reflow(box, () => {
+            surface.style.setProperty('--chat-rest-height', height)
+            alignMessagesForViewport()
+          })
+        }
+        surface.removeAttribute('data-chat-keyboard-restoring')
+      }, 100)
+    } else {
+      surface.style.setProperty('--chat-rest-height', height)
+    }
+  }
+  if (heightChanged) surface.style.setProperty('--chat-viewport-height', height)
+  if (topChanged) surface.style.setProperty('--chat-viewport-top', top)
+  if (keyboardChanged) surface.toggleAttribute('data-chat-keyboard-open', open)
+  if (box.keyboardOpen || voiceMode.value) clearKeyboardOpening()
+  if ((heightChanged || keyboardChanged) && messages.value.length) {
+    deferViewportScroll()
+    if (heightChanged && (recoveringKeyboard || box.keyboardOpen)) alignMessagesForViewport()
+  }
+  if (visible !== null) composerMotion.move(visible, previous, box)
+}
+function deferViewportScroll() {
+  // Keep the dock on the visual viewport without measuring and scrolling the transcript on each frame.
+  if (viewportScrollTimer === null) viewportUserScrolled = false
+  else window.clearTimeout(viewportScrollTimer)
+  if (streamScrollFrame !== null) {
+    window.cancelAnimationFrame(streamScrollFrame)
+    streamScrollFrame = null
+  }
+  viewportScrollTimer = window.setTimeout(() => {
+    viewportScrollTimer = null
+    if (!viewportUserScrolled && isChatRoute.value) scheduleStreamScroll()
+  }, 115)
+}
+function noteMessageScrollIntent() {
+  if (viewportScrollTimer !== null) viewportUserScrolled = true
+  composerMotion.stopCompanion()
 }
 function toggleChatSidebar() {
   if (mobileLayout.value) mobileSidebarOpen.value = !mobileSidebarOpen.value
@@ -118,11 +239,34 @@ function toggleChatSidebar() {
 }
 function closeChatTools() { if (chatTools.value) chatTools.value.open = false }
 function dismissChatTools(event) { if (chatTools.value?.open && !chatTools.value.contains(event.target)) closeChatTools() }
+function handleAttachmentDrag(event) {
+  if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return
+  event.preventDefault()
+  const available = Boolean(chatAttachment.value?.canAcceptDrop())
+  event.dataTransfer.dropEffect = available ? 'copy' : 'none'
+  attachmentDrag.value = available
+}
+function leaveAttachmentDrag(event) {
+  if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+    attachmentDrag.value = false
+  }
+}
+function dropChatAttachment(event) {
+  attachmentDrag.value = false
+  const files = event.dataTransfer?.files
+  if (!files?.length) return
+  event.preventDefault()
+  if (files.length !== 1) return ElMessage.info('请每次拖入一个文件')
+  if (!chatAttachment.value?.dropFile(files[0])) {
+    return ElMessage.info('请先完成当前操作或关闭已打开的文件预览')
+  }
+  closeChatTools()
+}
 function addChatAttachment(payload) {
   if (activeChatAction.value || sending.value || loadingMessages.value || switchingWorkspace.value) { answerNotice.value='请先完成或取消当前操作；文件预览保留，没有发送。'; return }
   const privacy=privateMaterialReason(payload.text)
   if(privacy){answerNotice.value=privacy;return}
-  if (['knowledge','merchant'].includes(payload.purpose)) {
+  if (payload.purpose === 'knowledge') {
     const combined=draft.value.trim()?`${draft.value}\n\n${payload.text}`:payload.text
     if(combined.length>50000){answerNotice.value='草稿和文件合计超过5万字符，请删减后重试；两份内容均保留，没有截断或提交。';return}
     if(openMaterialIntake({mode:payload.purpose,text:combined,fileName:payload.name},`整理文件：${payload.name}`))chatAttachment.value?.reset()
@@ -131,7 +275,7 @@ function addChatAttachment(payload) {
   try {
     draft.value = appendChatAttachment(draft.value, payload.name, payload.text, chatInputLimit(selectedModelKey.value))
     chatAttachment.value?.reset()
-    nextTick(() => { resizeComposer(); composerInput.value?.focus() })
+    nextTick(() => { resizeComposer(); composerInput.value?.focus({ preventScroll: true }) })
   } catch (error) { ElMessage.warning(error.message) }
 }
 function openMaterialIntake(seed, content) {
@@ -153,29 +297,39 @@ function editAndRetry(message) {
   scheduleRetry.value = message.localSchedule && message.scheduleQuery?.resolved
     ? { ...message.scheduleQuery, question } : null
   answerNotice.value = '问题已放回输入框。可以修改，再点击发送；不会自动重复扣费。'
-  nextTick(() => { resizeComposer(); composerInput.value?.focus() })
+  nextTick(() => { resizeComposer(); composerInput.value?.focus({ preventScroll: true }) })
 }
 const workspaceContent = ref()
+const chatReminderTarget = ref()
+const workspaceReminderTarget = ref()
+let mobileTabTransition = null
+let mobileTabIntent = 0
 function resetWorkspaceScroll(){ workspaceContent.value?.scrollTo({top:0,left:0,behavior:'instant'}) }
 function workspaceReady(element){element.dispatchEvent(new CustomEvent('campthink-workspace-ready'))}
 function cancelWorkspaceFocus(element){element.dispatchEvent(new CustomEvent('campthink-workspace-cancelled'))}
 const isChatRoute = computed(() => route.name === 'chat' || !route.name)
-const contentTitle = computed(() => ({wall:'校园墙',canteens:'食堂评分',campus:'校园资料',projects:'我的项目',reviews:'协作审阅',account:'个人信息',admin:'管理后台',instruments:'仪器资料',study:'实验与作业',timetable:'我的课表',teaching:'教学考勤',feedback:'意见反馈',pro:'Campthink Pro'})[route.name] || '工作区')
+const classReminderTarget = computed(() => isChatRoute.value ? chatReminderTarget.value : workspaceReminderTarget.value)
+const classReminderPaused = computed(() => logoutConfirmVisible.value || membershipVisible.value || membershipPresent.value
+  || (mobileLayout.value && (mobileSidebarOpen.value || sidebarBlocking.value)))
+const attendanceChildRoute = computed(() => ['zhongde-admin', 'night-roll-call'].includes(route.name))
+const contentTitle = computed(() => ({campus:'校园资料',projects:'我的项目',reviews:'协作审阅',account:'个人信息',admin:'管理后台',instruments:'仪器资料',study:'实验与作业',timetable:'我的课表',teaching:'考勤','night-roll-call':'考勤','zhongde-admin':'考勤管理',feedback:'意见反馈',pro:'Campthink Pro'})[route.name] || '工作区')
 watch(() => route.name, async () => {
   const leavingDrawer = mobileLayout.value && mobileSidebarOpen.value
+  drawerSwipe?.cancel()
   closeChatTools()
   chatAttachment.value?.reset()
   const transition = ++routeReadSequence
   if (!isChatRoute.value) {
     cancelAnswer()
+    cancelInterruptedReplyCheck()
     if (historyRequests.cancel()) historyNeedsReload.value = true
   }
   mobileSidebarOpen.value = false
   profileMenuOpen.value = false
   await nextTick()
   if (disposed || transition !== routeReadSequence) return
-  if (mobileLayout.value) animateContentChange(isChatRoute.value ? workspaceScene.value : workspaceContent.value, window, {
-    axis: 'x', distance: 14, opacity: .35, duration: 320, delay: leavingDrawer ? 80 : 0,
+  if (mobileLayout.value && !mobileTabTransition) animateContentChange(isChatRoute.value ? workspaceScene.value : workspaceContent.value, window, {
+    axis: 'x', distance: 6, opacity: .96, duration: 340, delay: leavingDrawer ? 40 : 0,
   })
   if (isChatRoute.value) {
     resizeComposer()
@@ -187,14 +341,21 @@ watch(() => route.name, async () => {
 })
 const authStore = useAuthStore()
 const draft = ref('')
+const showHomeExample = ref(true)
 const conversations = ref([])
 const historyQuery = ref('')
 const historySearchInput = ref()
+const historyShortcut = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform) ? '⌘ K' : 'Ctrl K'
 const messages = ref([])
 const activeChatAction=ref(null),chatActionBusy=ref(false),actionFollowupBusy=ref(false)
 const chatActionPanels=new Map()
 let actionFollowupSequence=0
-function pendingChatAction(){if(!activeChatAction.value)return false;answerNotice.value='当前操作还未结束：可以继续补字段或输入“预览”；切换任务或页面前请确认或取消，不会自动保存。';return true}
+const attendanceViews=ref([])
+const attendanceReviewStates=reactive({})
+const attendanceReviewLocked=computed(()=>Object.values(attendanceReviewStates).some(Boolean))
+function attendanceReviewed(message,result){const label=result?.kind==='LEAVE_CANCEL'?'销假':'请假';const student=result?.student||'该学生';message.attendanceMode='facts';message.content=result?.status==='APPROVED'?`${student}的${label}已批准，考勤已同步。`:result?.status==='REJECTED'?`已驳回${student}的${label}。`:(result?.notice||`${label}状态已更新。`);message.attendanceContext=null;if(message.attendanceFacts)message.attendanceFacts={...message.attendanceFacts,stale:true}}
+function attendanceReviewDenied(){for(const message of messages.value)if(message.localAttendance){message.attendanceFacts=null;message.attendanceContext=null;message.content='考勤权限已变化，请重新查询。'}}
+function pendingChatAction(){if(attendanceReviewLocked.value){answerNotice.value='请先提交或取消当前的请假/审批操作。';return true}if(!activeChatAction.value)return false;answerNotice.value='当前操作还未结束：可以继续补字段或输入“预览”；切换任务或页面前请确认或取消，不会自动保存。';return true}
 function bindChatActionPanel(id,panel){if(panel)chatActionPanels.set(id,panel);else chatActionPanels.delete(id)}
 function finishChatAction(message,result){if(message.id!==activeChatAction.value)return;message.content=typeof result==='string'?result:result.message;message.savedAction=result?.saved===true;message.actionClosed=true;activeChatAction.value=null;chatActionBusy.value=false;answerNotice.value=message.savedAction?result?.verified===false?'已收到提交回执，最新记录仍需重新读取核对；不要重复提交。':'已保存，结果已核对。':'本次操作已收起，具体状态见上方结果。'}
 function actionState(message,state){if(message.id===activeChatAction.value){message.actionReady=true;chatActionBusy.value=state.busy}}
@@ -217,7 +378,15 @@ async function submitActionFollowup(content){
   }catch{if(sequence===actionFollowupSequence&&owner===scheduleScope.value)answerNotice.value='补充处理未完成，请核对原面板；输入保留，没有自动保存或发给模型。'}
   finally{if(sequence===actionFollowupSequence)actionFollowupBusy.value=false}
 }
-async function actionPrompt(text){if(pendingChatAction()||sending.value||loadingMessages.value||switchingWorkspace.value)return;if(draft.value.trim()){answerNotice.value='先处理输入框中的草稿';return}closeChatTools();draft.value=text;const local=resolveMaterialIntake(text)||resolveChatAction(text)||resolveTeachingWorkflow(text,{today:chinaDate(),scope:scheduleScope.value});if(local&&scheduleScope.value){await submitPrompt();return}await nextTick();resizeComposer();composerInput.value?.focus()}
+async function actionPrompt(text) {
+  if (!['查课表','查考勤','我要请假'].includes(text) || pendingChatAction() || sending.value || loadingMessages.value || switchingWorkspace.value) return
+  if (draft.value.trim()) { answerNotice.value='输入框还有草稿，先发送或收好再打开常用操作。'; return }
+  closeChatTools()
+  if (text === '查课表') { await navigatePrimary('/timetable'); return }
+  if (text === '查考勤') { await navigatePrimary(attendanceWorkspaceRoute.value); return }
+  if (!scheduleScope.value) { answerNotice.value='请先登录，再申请请假。'; return }
+  await openLeaveForm(leaveApplicationQuestion('我要请假', {today:chinaDate()}))
+}
 onBeforeRouteUpdate((to,from)=>{if(to.path!==from.path&&authStore.user&&pendingChatAction())return false})
 const activeConversationId = ref(null)
 const loadingConversations = ref(false)
@@ -258,12 +427,53 @@ const historyRequests = createLatestRequest({
 const sending = ref(false)
 const answerNotice = ref('')
 const chatRuns = createChatRun()
-const waitingForAnswer = ref(false)
+const pendingPublicReplies = new Map()
+const interruptedReply = ref(null)
+const checkingInterruptedReply = ref(false)
+const checkReplyButton = ref(null)
+let interruptedReplyRead
 const messageScroller = ref()
+function focusAfterClassReminder() {
+  if (classReminderPaused.value) return
+  const content = isChatRoute.value ? messageScroller.value : workspaceContent.value
+  content?.focus({ preventScroll: true })
+}
 const composerInput = ref()
 const composerComposing = ref(false)
+const iosComposer = isIOSDevice(window.navigator)
+function focusComposerOnPress(event) {
+  const input = event.currentTarget
+  if (!iosComposer || !mobileLayout.value || event.button !== 0 || input === document.activeElement) return
+  // Focus inside the original gesture, before WebKit's automatic scroll.
+  input.focus({ preventScroll: true })
+  // Keep native caret placement for an existing draft.
+  if (input === document.activeElement && !input.value) event.preventDefault()
+}
+function keepComposerFocusOnPress(event) {
+  // Keep the dock still between a touch's compatibility mousedown and click.
+  if (mobileLayout.value && event.button === 0 && document.activeElement === composerInput.value) event.preventDefault()
+}
+function handleComposerFocus() {
+  noteKeyboardOpening()
+  stopContentMotion(workspaceScene.value)
+  if (mobileLayout.value && messages.value.length) deferViewportScroll()
+  composerMotion.focus()
+}
+function handleFocusedComposerPress(event) {
+  // The system Back action can dismiss the keyboard without firing blur.
+  if (event.pointerType === 'touch' && event.currentTarget === document.activeElement
+    && !lastViewportBox?.keyboardOpen && keyboardOpeningTimer === null) handleComposerFocus()
+}
+function handleComposerBlur(event) {
+  clearKeyboardOpening()
+  composerMotion.blur(event)
+}
 const voiceMode = ref(false)
-function focusKeyboard(){nextTick(()=>composerInput.value?.focus())}
+function focusKeyboard(){nextTick(()=>composerInput.value?.focus({preventScroll:true}))}
+function changeVoiceMode(value){
+  voiceMode.value=value
+  if(value){composerMotion.reset();closeChatTools();composerInput.value?.blur();if(lastViewportBox)updateChatViewport(lastViewportBox);chatViewportObserver?.refresh()}
+}
 function voiceQuestion(text) {
   if (sending.value || switchingWorkspace.value || loadingMessages.value || !isChatRoute.value) return
   if (draft.value.trim()) { answerNotice.value='输入框已有草稿，语音没有覆盖或发送。请先处理原草稿再按住说话。'; return }
@@ -283,8 +493,12 @@ const contributionForm = reactive({
 })
 const contactVisible = ref(false)
 const contactLoading = ref(false)
-const mobileSidebarOpen = ref(false)
+const mobileSidebarOpen = ref(false), sidebarBlocking = ref(false)
+const sidebarDragging = ref(false)
+let drawerSwipe
 const mobileLayout = ref(window.matchMedia('(max-width: 760px)').matches)
+const mobilePrimarySection = computed(() => isChatRoute.value ? 'chat' : attendanceChildRoute.value ? 'teaching' : route.name)
+const mobilePrimaryVisible = computed(() => mobileLayout.value && primaryNavigation.some(item => item.name === mobilePrimarySection.value))
 const sidebarElement = ref()
 const accountTrigger = ref()
 const accountPanel = ref()
@@ -292,40 +506,79 @@ const menuTrigger = ref()
 const mobileMedia = window.matchMedia('(max-width: 760px)')
 function updateMobileLayout(event) {
   mobileLayout.value = event.matches
-  if (!event.matches) mobileSidebarOpen.value = false
+  if (!event.matches) {
+    drawerSwipe?.cancel()
+    mobileSidebarOpen.value = false
+    sidebarBlocking.value = false
+    workspaceViewport.value?.style.removeProperty('--drawer-drag-progress')
+  }
   nextTick(resizeComposer)
 }
+function finishSidebarClose() {
+  if (mobileSidebarOpen.value || sidebarDragging.value) return
+  sidebarBlocking.value = false
+  workspaceViewport.value?.style.removeProperty('--drawer-drag-progress')
+  if (!mobileLayout.value || logoutConfirmVisible.value || membershipVisible.value || membershipPresent.value) return
+  nextTick(() => { if (sidebarElement.value?.contains(document.activeElement) || document.activeElement === document.body) menuTrigger.value?.focus({ preventScroll: true }) })
+}
 watch(mobileSidebarOpen, async (open) => {
+  if (open) sidebarBlocking.value = true
+  else closeProfileMenu()
   if (!mobileLayout.value) return
   await nextTick()
-  if (open) sidebarElement.value?.querySelector('button')?.focus({ preventScroll: true })
-  else if (sidebarElement.value?.contains(document.activeElement) || document.activeElement === document.body)
+  if (open !== mobileSidebarOpen.value) return
+  if (open) sidebarElement.value?.focus({ preventScroll: true })
+  else if (!sidebarBlocking.value && (sidebarElement.value?.contains(document.activeElement) || document.activeElement === document.body))
     menuTrigger.value?.focus({ preventScroll: true })
 })
 const pendingDeleteConversation = ref(null)
 const deletingConversationId = ref(null)
+const deleteDialog = ref()
+let deleteTrigger
+watch(pendingDeleteConversation, async conversation => {
+  await nextTick()
+  if (pendingDeleteConversation.value !== conversation) return
+  if (conversation) deleteDialog.value?.querySelector('button')?.focus({ preventScroll: true })
+  else {
+    const target = deleteTrigger?.isConnected ? deleteTrigger : sidebarElement.value
+    deleteTrigger = undefined
+    target?.focus({ preventScroll: true })
+  }
+})
 const feedbackSavingIds = ref([])
 const feedbackDrafts = reactive({})
 const modelOptions = ref([])
 const dailyQuota = ref(null)
 const quotaDisplay = computed(() => quotaPresentation(dailyQuota.value))
-function readPreferredModel() {
-  try { return localStorage.getItem('preferredModel') || 'standard' } catch { return 'standard' }
-}
 function savePreferredModel(model) {
   try { localStorage.setItem('preferredModel', model) } catch { /* Preference is optional. */ }
 }
-const selectedModelKey = ref(readPreferredModel())
+const selectedModelKey = ref('standard')
 const scheduleRetry = ref(null)
 const scheduleScope = computed(() => authStore.user
   ? `${authStore.user.id}:${authStore.user.schoolId}:${userSessionGeneration.value}:${selectedModelKey.value}:${activeConversationId.value ?? 'new'}:${isChatRoute.value}` : '')
 watch(scheduleScope, () => { scheduleRetry.value = null;actionFollowupSequence++;actionFollowupBusy.value=false;chatActionPanels.clear();for(const message of messages.value)if(message.actionClarification){message.actionClarification=null;message.content='上次考勤澄清已因页面、账号或模式变化结束；请重新说明操作，没有继承旧目标或自动保存。'}if(activeChatAction.value){const message=messages.value.find(m=>m.id===activeChatAction.value);if(message){message.actionClosed=true;message.content='操作归属已变化，旧草稿已收起。未自动重发；如之前提交过请求，请在原业务页核对结果。'}activeChatAction.value=null;chatActionBusy.value=false} }, { flush: 'sync' })
 watch(scheduleScope, () => { for(const message of messages.value)if(message.localMaterial&&message.actionScope!==scheduleScope.value){message.action=null;message.actionClosed=true;message.actionFollowups=[];message.content='之前的资料整理已因账号、页面或对话变化清除；不会在新归属显示旧资料或重发。'} }, { flush:'sync' })
 watch(scheduleScope, () => {
+  for (const message of messages.value) {
+    if (!message.localAttendance || message.attendanceOwner === scheduleScope.value) continue
+    message.leaveQuery = null
+    message.chatTeaching = null
+    message.checkInLessonId = null
+    message.checkInPersonalContext = null
+    message.attendanceFacts = null
+    message.attendanceContext = null
+    message.content = '考勤查询已因账号、页面或对话变化清除，请重新查询。'
+    message.streaming = false
+  }
   for(const message of messages.value)if(message.localSchedule && (message.scheduleQuery?.scope || message.scheduleOwner)!==scheduleScope.value){
     message.scheduleResult=null
     message.scheduleQuery=null
     message.content='上次本人课表查询已因账号、页面或对话变化清除；请重新查询。'
+  }
+  for (const message of messages.value) if (message.academicScope && message.academicScope !== scheduleScope.value) {
+    message.academic = null
+    message.content = '本人学业查询已收起，请重新查询。'
   }
 }, { flush:'sync' })
 onBeforeUnmount(()=>{actionFollowupSequence++;chatActionPanels.clear()})
@@ -336,6 +589,9 @@ watch(draftOwnerScope, async owner => {
   draftsReady.value = false
   draft.value = ''
   workspaceDrafts.reset()
+  pendingPublicReplies.clear()
+  cancelInterruptedReplyCheck()
+  interruptedReply.value = null
   pendingDrafts.value = []
   draftRecoveryNotice.value = ''
   chatAttachment.value?.reset()
@@ -345,7 +601,6 @@ watch(draftOwnerScope, async owner => {
   messages.value = []
   activeConversationId.value = null
   sending.value = false
-  waitingForAnswer.value = false
   answerNotice.value = ''
   await nextTick()
   // The auth store binds recovery after its server-confirmed user assignment.
@@ -368,7 +623,6 @@ watch(() => route.query.pro, async (requested) => {
 const workspaceScene = ref()
 const switchingWorkspace = ref(false)
 const pendingWorkspaceKey = ref(null)
-const selectedQuickAction = ref(null)
 const workspaceDrafts = createWorkspaceDrafts()
 const pendingDrafts = ref([])
 const draftRecoveryNotice = ref('')
@@ -382,14 +636,15 @@ function offerRecoveredDrafts() {
     Number(b.model === saved.active.model && b.conversationId === saved.active.conversationId)
     - Number(a.model === saved.active.model && a.conversationId === saved.active.conversationId))
 }
+const recoverableDraft = text => containsAcademicCredential(text) || containsCheckInCredential(text) ? '' : text
 function checkpointDrafts() {
   if (!draftsReady.value || disposed || !authStore.user || pendingDrafts.value.length) return
-  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
+  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, recoverableDraft(draft.value))
   chatDraftRecovery.save(workspaceDrafts.entries(), {model:selectedModelKey.value, conversationId:activeConversationId.value})
 }
 watch([draft, selectedModelKey, activeConversationId], checkpointDrafts, {flush:'post'})
 function toggleDraftRecovery(enabled) {
-  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
+  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, recoverableDraft(draft.value))
   const saved = chatDraftRecovery.setEnabled(enabled, workspaceDrafts.entries(), {model:selectedModelKey.value, conversationId:activeConversationId.value})
   draftRecoveryNotice.value = saved ? (enabled ? '已开启本标签页临时保存，不会自动发送' : '已关闭并清除暂存副本，当前输入仍保留') : ''
 }
@@ -410,7 +665,7 @@ async function restoreChatDraft(entry) {
   // Authentication has completed; the original conversation is still loaded
   // through its protected endpoint, never inferred from this local snapshot.
   historyRequests.cancel()
-  for (const item of saved.entries) workspaceDrafts.save(item.model, item.conversationId, item.text)
+  for (const item of saved.entries) workspaceDrafts.save(item.model, item.conversationId, recoverableDraft(item.text))
   selectedModelKey.value = target.model
   activeConversationId.value = target.conversationId
   messages.value = []
@@ -418,7 +673,7 @@ async function restoreChatDraft(entry) {
   answerNotice.value = ''
   historyNeedsReload.value = false
   pendingDrafts.value = []
-  draft.value = target.text
+  draft.value = recoverableDraft(target.text)
   savePreferredModel(target.model)
   draftRecoveryNotice.value = modelOptions.value.some(model => model.key === target.model && model.available)
     ? '草稿已恢复，其他草稿仍按原模块和对话保留；核对后再发送'
@@ -426,7 +681,7 @@ async function restoreChatDraft(entry) {
   await nextTick()
   if (disposed || !isChatRoute.value || activeConversationId.value !== target.conversationId || selectedModelKey.value !== target.model) return
   resizeComposer()
-  composerInput.value?.focus()
+  composerInput.value?.focus({ preventScroll: true })
   if (target.conversationId) await historyRequests.run(target.conversationId)
 }
 let workspaceTransitionId = 0
@@ -448,17 +703,83 @@ function navigationCompleted(failure) {
 }
 async function navigatePrimary(path) {
   if (disposed) return
+  const openToday = path === '/timetable'
+  const destination = openToday ? { path, query: { display: 'day', date: chinaDate() } } : path
   try {
-    const failure = await router.push(path)
+    const failure = await router.push(destination)
     if (disposed) return
     if (navigationCompleted(failure)) {
       mobileSidebarOpen.value = false
       closeProfileMenu()
+      if (openToday && route.name === 'timetable') resetWorkspaceScroll()
+      return true
     }
   } catch {
     if (!disposed) ElMessage.error('页面暂时没能打开，请再试一次')
   }
 }
+function mobileTabSurface() {
+  return workspaceViewport.value?.querySelector(isChatRoute.value ? '.chat-main' : '.workspace-pane')
+}
+
+async function fadeMobileTab(update, isCurrent) {
+  const outgoing = mobileTabSurface()
+  if (!outgoing?.animate) return update()
+  let effect = outgoing.animate([{ opacity: 1 }, { opacity: .28 }], { duration: 135, easing: 'ease-in-out', fill: 'forwards' })
+  const transition = { skipTransition: () => effect?.cancel() }
+  mobileTabTransition = transition
+  try {
+    await effect.finished.catch(() => {})
+    if (!isCurrent()) return
+    await update()
+    if (!isCurrent()) return
+    effect.cancel()
+    effect = mobileTabSurface()?.animate([{ opacity: .28 }, { opacity: 1 }], { duration: 225, easing: 'ease-in-out' })
+    await effect?.finished.catch(() => {})
+  } finally {
+    effect?.cancel()
+    if (mobileTabTransition === transition) mobileTabTransition = null
+  }
+}
+
+async function selectMobileTab(item, event) {
+  const intent = ++mobileTabIntent
+  const keyboard = event?.detail === 0
+  const isCurrent = () => !disposed && intent === mobileTabIntent
+  const update = async () => {
+    if (!isCurrent()) return
+    if (await navigatePrimary(item.path)) {
+      await nextTick()
+      if (keyboard && isCurrent()) mobileTabSurface()?.focus({ preventScroll: true })
+    }
+  }
+  mobileTabTransition?.skipTransition()
+  if (item.name === mobilePrimarySection.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+  try {
+    await loadRouteLocation(router.resolve(item.path))
+  } catch { return update() }
+  if (!isCurrent()) return
+  if (typeof document.startViewTransition !== 'function') return fadeMobileTab(update, isCurrent)
+  const root = document.documentElement
+  root.dataset.mobileTabTransition = ''
+  let transition
+  try {
+    transition = document.startViewTransition(update)
+  } catch {
+    delete root.dataset.mobileTabTransition
+    return fadeMobileTab(update, isCurrent)
+  }
+  mobileTabTransition = transition
+  const cleanup = () => {
+    if (mobileTabTransition !== transition) return
+    mobileTabTransition = null
+    delete root.dataset.mobileTabTransition
+  }
+  transition.ready.catch(() => {})
+  transition.finished.then(cleanup, cleanup)
+  return transition.updateCallbackDone.catch(() => {})
+}
+const mobileTabDrag = createBottomNavigationDrag(selectMobileTab, window)
 async function navigateAccount(path) {
   if (disposed) return
   try {
@@ -486,6 +807,7 @@ watch(logoutBusy, async busy => {
   if (busy) { await nextTick(); logoutDialog.value?.focus() }
 })
 let streamScrollFrame = null
+let messageSizeObserver
 const contactForm = reactive({
   name: '',
   contact: '',
@@ -506,16 +828,11 @@ const filteredConversations = computed(() => {
 const workspaceDefinitions = [
   {
     key: 'standard',
-    label: '问答',
+    label: 'AI助手',
     provider: 'DeepSeek',
     subtitle: '查询校园资料、最新信息和日常问题',
-    placeholder: '随时问我',
+    placeholder: '问课表、查考勤、办请假',
     waiting: '正在整理回答',
-    suggestions: [
-      { title: '校园速查', description: '开放时间、办事流程，一步选好', icon: 'campus', action: 'campus', label: '选择要查的事' },
-      { title: '食堂评分', description: '看看同学怎么评，决定下一顿', icon: 'dining', route: '/canteens', label: '去看真实评分' },
-      { title: '学习计划', description: '填上目标，拆解下一步怎么学', icon: 'plan', label: '建立我的计划', prompt: '请帮我制定一份可执行的学习计划。\n\n学习目标：\n目前基础：\n每周可投入时间：\n希望完成的日期：\n\n请按阶段列出任务、练习和检验标准。' },
-    ],
   },
   {
     key: 'kimi',
@@ -554,14 +871,17 @@ const workspaceOptions = computed(() => workspaceDefinitions.map((workspace) => 
   ...workspace,
   model: modelOptions.value.find((model) => model.key === workspace.key) || null,
 })))
-const suggestions = computed(() => activeWorkspace.value.suggestions)
-const composerPlaceholder = computed(() => activeWorkspace.value.placeholder)
-const campusLookups = [
-  { label: '图书馆开放时间', prompt: '请查找本校图书馆的开放时间，注明适用日期和资料来源。如果没有已核实的信息，请明确说明。' },
-  { label: '校园卡办理', prompt: '请查询本校校园卡办理、挂失与补办流程，给出已核实的办理地点和资料来源。' },
-  { label: '校内办事地点', prompt: '我想查找校内办事地点。\n\n需要办理的事项：\n\n请优先使用本校已核实的资料，并提供来源。' },
-  { label: '实习准备', prompt: '请帮我制定第一份实习的准备计划。\n\n专业与年级：\n目标岗位：\n已有技能或项目：\n可投入时间：\n' },
-]
+const attendanceWorkspaceRoute = computed(() => {
+  if (isAdmin.value) return studentAttendanceUrl()
+  const role = ['SECRETARY', 'COUNSELOR', 'TEACHER', 'STUDENT'].find(view => attendanceViews.value.includes(view))
+  return role ? `/zhongde-attendance?view=${role}` : '/zhongde-attendance'
+})
+const composerPlaceholder = computed(() => {
+  if (activeChatAction.value) return mobileLayout.value ? '补充或输入预览' : '补充当前操作，或输入「预览」'
+  if (sending.value) return '正在生成回答…'
+  if (mobileLayout.value) return selectedModelKey.value === 'standard' ? '问课表、考勤' : '继续当前对话'
+  return selectedModelKey.value === 'standard' ? activeWorkspace.value.placeholder : '继续这段历史对话，或新建考勤问答'
+})
 
 function resolveErrorMessage(error, fallback) {
   if (error.code === 'ECONNABORTED') return '回答等待超时，请查看历史记录后重试'
@@ -578,135 +898,44 @@ function showKnowledgeGap(message) {
   return /学校|校内|本校|校园|食堂|宿舍|图书馆|教务|学工|中德/.test(question)
 }
 
-function citedWebSources(message) {
-  const cited = new Set([...String(message.content || '').matchAll(/\[网络\s*(\d+)\]/g)]
-    .map(match => Number(match[1]) - 1))
-  return (message.webSources || []).filter((_, index) => cited.has(index))
-}
-
-function sourceHost(value) {
-  const safeUrl = safeExternalUrl(value)
-  if (!safeUrl) return '公开网页'
-
-  try {
-    return new URL(safeUrl).hostname.replace(/^www\./, '')
-  } catch {
-    return '公开网页'
-  }
-}
-
-function formatSourceDate(value) {
-  if (!value) return '未标注'
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '未标注'
-
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(date)
-}
-
-const campusServiceKeywords = [
-  '校园事务',
-  '校园生活',
-  '办事',
-  '图书馆',
-  '教务',
-  '宿舍',
-  '食堂',
-  '校园卡',
-  '证明',
-  '请假',
-  '缴费',
-  '借阅',
-  '开放',
-  '报修',
-  '场馆',
-  '实验室',
-  '校历',
-  '选课',
-  '考试',
-  '成绩',
-  '学籍',
-  '资助',
-  '奖学金',
-  '失物',
-  '快递',
-]
-
-function campusServiceResult(message) {
-  const cited = singleCitedKnowledgeSource(message)
-  if (!cited) return null
-  const primarySource = cited.source
-  const question = questionForAnswer(message.id) || ''
-  const searchableText = [
-    question,
-    primarySource.title,
-    primarySource.category,
-    primarySource.sourceDepartment,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  if (!campusServiceKeywords.some((keyword) => searchableText.includes(keyword))) return null
-
-  const plainAnswer = (message.content || '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#>*_`~]/g, ' ')
-    .replace(/\[(\d+)]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  const summary = plainAnswer.length > 118 ? `${plainAnswer.slice(0, 118)}…` : plainAnswer
-  const sourceDescriptor = [primarySource.title, primarySource.category].filter(Boolean).join(' ')
-  const publishedDate = primarySource.publishedAt ? new Date(primarySource.publishedAt) : null
-  const hasValidPublishedDate = publishedDate && !Number.isNaN(publishedDate.getTime())
-  const sourceAge =
-    hasValidPublishedDate ? Date.now() - publishedDate.getTime() : null
-  const isTestSource = /测试|示例|演示/.test(sourceDescriptor)
-  const isPossiblyStale = sourceAge !== null && sourceAge > 1000 * 60 * 60 * 24 * 540
-  const stateLabel = isTestSource
-    ? '测试资料'
-    : !hasValidPublishedDate
-      ? '日期待确认'
-      : isPossiblyStale
-        ? '注意时效'
-        : '资料可追溯'
-  const stateTone =
-    isTestSource || !hasValidPublishedDate || isPossiblyStale ? 'caution' : 'verified'
-
-  return {
-    title: primarySource.title || '校园事务结果',
-    summary: summary || '已根据校内资料整理出当前结果。',
-    department: primarySource.sourceDepartment || '校内资料库',
-    category: primarySource.category || '校园服务',
-    publishedAt: primarySource.publishedAt,
-    sourceUrl: safeExternalUrl(primarySource.sourceUrl),
-    sourceCount: cited.sourceCount,
-    stateLabel,
-    stateTone,
-  }
-}
-
 async function copyAnswer(message) {
+  let formatting = answerFormatting.value
+  const hasSources = Boolean(message.sources?.length || message.webSources?.length)
+  const text = () => formatting?.disclosedAnswerText(message) ?? plainDisclosedAnswerText(message)
   try {
-    await navigator.clipboard.writeText(disclosedAnswerText(message))
-    ElMessage.success('回答已复制')
+    const clipboard = navigator.clipboard
+    if (hasSources && !formatting && clipboard.write && typeof ClipboardItem === 'function') {
+      // Keep the click's activation while Safari waits for the formatting module.
+      const data = loadAnswerFormatting().then(value => {
+        formatting = value
+        return new Blob([text()], { type: 'text/plain' })
+      })
+      await clipboard.write([new ClipboardItem({ 'text/plain': data })])
+    } else {
+      if (hasSources && !formatting) formatting = await loadAnswerFormatting()
+      await clipboard.writeText(text())
+    }
+    ElMessage.success(hasSources && !formatting ? '已复制回答文字' : '回答已复制')
   } catch {
     ElMessage.error('复制失败，请手动选择内容')
   }
 }
 
-function isNearBottom() {
-  const element = messageScroller.value
-  if (!element) return true
-
-  return element.scrollHeight - element.scrollTop - element.clientHeight < 96
+let lastMessageScrollTop = 0
+function pinLatestMessage(element) {
+  element.scrollTop = element.scrollHeight
+  lastMessageScrollTop = element.scrollTop
+  showJumpToLatest.value = false
 }
 
-let lastMessageScrollTop = 0
+function alignMessagesForViewport() {
+  const element = messageScroller.value
+  if (!element || !stickToBottom.value || viewportUserScrolled) return
+  pinLatestMessage(element)
+}
+
 function handleMessageScroll() {
+  if (viewportScrollTimer !== null && !viewportUserScrolled) return
   const element = messageScroller.value
   if (!element) return
   stickToBottom.value = followAfterScroll(stickToBottom.value, lastMessageScrollTop, element.scrollTop, element.scrollHeight, element.clientHeight)
@@ -720,32 +949,41 @@ async function scrollToBottom(behavior = 'smooth') {
   if (!element) return
 
   stickToBottom.value = true
+  viewportUserScrolled = false
   showJumpToLatest.value = false
   lastMessageScrollTop = element.scrollTop
   element.scrollTo({ top: element.scrollHeight, behavior: scrollBehavior(behavior, window.matchMedia('(prefers-reduced-motion: reduce)').matches) })
 }
 
 function scheduleStreamScroll() {
-  if (!stickToBottom.value || streamScrollFrame !== null) return
+  if (viewportScrollTimer !== null || !stickToBottom.value || streamScrollFrame !== null) return
 
   streamScrollFrame = window.requestAnimationFrame(async () => {
     streamScrollFrame = null
     await nextTick()
     const element = messageScroller.value
-    if (!element || !stickToBottom.value) return
-    element.scrollTop = element.scrollHeight
-    showJumpToLatest.value = false
+    if (!element || !stickToBottom.value || viewportScrollTimer !== null) return
+    pinLatestMessage(element)
   })
 }
+
+watch(answerFormatting, () => {
+  if (isChatRoute.value && messages.value.some(message => message.role === 'assistant')) scheduleStreamScroll()
+})
 
 function resizeComposer() {
   const element = composerInput.value
   if (!element) return
 
+  if (mobileLayout.value && CSS.supports('field-sizing', 'content')) {
+    element.style.removeProperty('height')
+    element.style.removeProperty('overflow-y')
+    return
+  }
   element.style.height = 'auto'
-  const size = composerHeight(element.scrollHeight, window.visualViewport?.height || window.innerHeight)
+  const size = composerHeight(element.scrollHeight, mobileLayout.value ? undefined : window.innerHeight)
   element.style.height = `${size.height}px`
-  element.style.overflowY = size.overflowY
+  element.style.overflowY = mobileLayout.value ? 'auto' : size.overflowY
 }
 
 function handleComposerEnter(event) {
@@ -827,7 +1065,7 @@ async function chooseWorkspace(workspace) {
     await workspaceAnimation.finished.catch(() => {})
   }
   if (transitionId !== workspaceTransitionId) return
-  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
+  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, recoverableDraft(draft.value))
   selectedModelKey.value = model.key
   savePreferredModel(model.key)
   activeConversationId.value = null
@@ -835,7 +1073,6 @@ async function chooseWorkspace(workspace) {
   answerNotice.value = ''
   messages.value = []
   draft.value = workspaceDrafts.read(model.key)
-  selectedQuickAction.value = null
   showJumpToLatest.value = false
   stickToBottom.value = true
   await nextTick()
@@ -856,13 +1093,6 @@ async function chooseWorkspace(workspace) {
   pendingWorkspaceKey.value = null
 }
 
-function openMembership() {
-  closeProfileMenu()
-  accountTrigger.value?.focus()
-  mobileSidebarOpen.value = false
-  membershipVisible.value = true
-}
-
 function openAdminConsole() {
   if (isAdmin.value) return navigateAccount('/admin')
 }
@@ -876,7 +1106,7 @@ async function selectConversation(conversationId) {
     return
   }
 
-  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
+  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, recoverableDraft(draft.value))
   activeConversationId.value = conversationId
   answerNotice.value = ''
   const conversation = conversations.value.find((item) => item.id === conversationId)
@@ -887,7 +1117,6 @@ async function selectConversation(conversationId) {
   )
   selectedModelKey.value = savedModel?.key || 'standard'
   draft.value = workspaceDrafts.read(selectedModelKey.value, conversationId)
-  selectedQuickAction.value = null
   savePreferredModel(selectedModelKey.value)
   mobileSidebarOpen.value = false
   messages.value = []
@@ -904,18 +1133,17 @@ async function startNewConversation() {
 
   historyRequests.cancel()
   historyNeedsReload.value = false
-  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
+  workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, recoverableDraft(draft.value))
   answerNotice.value = ''
   activeConversationId.value = null
   historyError.value = ''
   messages.value = []
   draft.value = ''
   workspaceDrafts.clear(selectedModelKey.value)
-  selectedQuickAction.value = null
   stickToBottom.value = true
   showJumpToLatest.value = false
   mobileSidebarOpen.value = false
-  nextTick(() => { resizeComposer(); composerInput.value?.focus() })
+  nextTick(() => { resizeComposer(); composerInput.value?.focus({ preventScroll: true }) })
 }
 
 async function ensureConversation(run) {
@@ -939,20 +1167,8 @@ function chooseSuggestion(prompt) {
     return
   }
   draft.value = nextDraft
-  nextTick(() => {
-    resizeComposer()
-    composerInput.value?.focus()
-  })
-}
-
-function activateQuickAction(item) {
-  if (switchingWorkspace.value) return
-  if (item.route) {
-    workspaceDrafts.save(selectedModelKey.value, activeConversationId.value, draft.value)
-    router.push(item.route)
-  } else if (item.action === 'campus') {
-    selectedQuickAction.value = selectedQuickAction.value === 'campus' ? null : 'campus'
-  } else chooseSuggestion(item.prompt)
+  composerInput.value?.focus({ preventScroll: true })
+  nextTick(resizeComposer)
 }
 
 function questionForAnswer(messageId) {
@@ -1126,11 +1342,13 @@ async function submitContact() {
 }
 
 function handleEscape(event) {
-  if (event.key === 'Tab' && logoutConfirmVisible.value) {
-    const items = [...logoutDialog.value.querySelectorAll('button:not(:disabled)')]
+  if (event.key === 'Tab' && (logoutConfirmVisible.value || pendingDeleteConversation.value)) {
+    const dialog = logoutConfirmVisible.value ? logoutDialog.value : deleteDialog.value
+    if (!dialog) return
+    const items = [...dialog.querySelectorAll('button:not(:disabled)')]
     const first = items[0], last = items[items.length - 1]
-    if (!first) { event.preventDefault(); logoutDialog.value.focus() }
-    else if (event.shiftKey && (document.activeElement === first || document.activeElement === logoutDialog.value)) { event.preventDefault(); last.focus() }
+    if (!first) { event.preventDefault(); dialog.focus() }
+    else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) { event.preventDefault(); last.focus() }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     return
   }
@@ -1139,8 +1357,12 @@ function handleEscape(event) {
       .filter((element) => element.getClientRects().length && !element.closest('[inert]'))
     const first = items[0]
     const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+    const active = document.activeElement
+    if (active === sidebarElement.value || active === (event.shiftKey ? first : last)) {
+      event.preventDefault()
+      const target = event.shiftKey ? last : first
+      target?.focus({ preventScroll: true })
+    }
   }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -1150,6 +1372,7 @@ function handleEscape(event) {
     return
   }
   if (event.key !== 'Escape') return
+  drawerSwipe?.cancel()
   if (chatTools.value?.open) { closeChatTools(); chatTools.value.querySelector('summary')?.focus(); return }
   if (logoutConfirmVisible.value) { if (!logoutBusy.value) logoutConfirmVisible.value = false }
   else if (profileMenuOpen.value) closeProfileMenu(true)
@@ -1159,10 +1382,17 @@ function handleEscape(event) {
   else mobileSidebarOpen.value = false
 }
 
-function requestDeleteConversation(conversation) {
+function requestDeleteConversation(conversation, trigger = document.activeElement) {
   if(pendingChatAction())return
-  if (sending.value || loadingMessages.value || switchingWorkspace.value || deletingConversationId.value) return
+  if (pendingDeleteConversation.value || sending.value || loadingMessages.value || switchingWorkspace.value || deletingConversationId.value) return
+  deleteTrigger = trigger
   pendingDeleteConversation.value = conversation
+}
+
+function conversationDeleteShortcut(event, conversation) {
+  if (!mobileLayout.value || event.key !== 'Delete' || event.repeat) return
+  event.preventDefault()
+  requestDeleteConversation(conversation, event.currentTarget)
 }
 
 async function confirmDeleteConversation() {
@@ -1175,6 +1405,11 @@ async function confirmDeleteConversation() {
     await deleteConversation(conversation.id)
     conversationListRequests.cancel()
     workspaceDrafts.forgetConversation(conversation.id)
+    const checkpoint = chatReplyCheckpoint.read(authStore.user)
+    if (checkpoint?.conversationId === conversation.id) forgetInterruptedReply(checkpoint.id)
+    for (const [id, attempt] of pendingPublicReplies) {
+      if (attempt.conversationId === conversation.id) pendingPublicReplies.delete(id)
+    }
     pendingDrafts.value = pendingDrafts.value.filter(entry => entry.conversationId !== conversation.id)
     if (pendingDrafts.value.length) chatDraftRecovery.save(pendingDrafts.value, null)
     conversations.value = conversations.value.filter((item) => item.id !== conversation.id)
@@ -1198,82 +1433,281 @@ async function confirmDeleteConversation() {
   }
 }
 
+function setAnswerKind(run, kind, scope) {
+  run.kind = kind
+  for (const message of [run.question, run.reply]) {
+    message.localAction = message.localAttendance = kind === 'attendance'
+    message.attendanceOwner = message.localAttendance ? scope : undefined
+    message.localSchedule = kind === 'schedule'
+    message.scheduleOwner = message.localSchedule ? scope : undefined
+  }
+}
+
+function startAnswer(content, kind, { preserveDraft = false } = {}) {
+  const id = crypto.randomUUID()
+  const run = chatRuns.start({ content, follow: stickToBottom.value })
+  const conversationId = activeConversationId.value
+  const createdAt = new Date().toISOString()
+  sending.value = true
+  answerNotice.value = ''
+  messages.value.push(
+    { id: `temporary-${id}`, conversationId, role: 'user', content, sources: [], webSources: [], createdAt },
+    { id: `streaming-${id}`, conversationId, role: 'assistant', content: '', pending: true, streaming: true, sources: [], webSources: [], createdAt },
+  )
+  run.question = messages.value.at(-2)
+  run.reply = messages.value.at(-1)
+  setAnswerKind(run, kind, scheduleScope.value)
+  if (!preserveDraft && (!draft.value || draft.value.trim() === content)) {
+    draft.value = ''
+    workspaceDrafts.clear(selectedModelKey.value, conversationId)
+  }
+  return run
+}
+
+async function revealQuestion(run) {
+  await nextTick()
+  if (!run.isCurrent()) return
+  resizeComposer()
+  if (run.follow && stickToBottom.value) await scrollToBottom('auto')
+}
+
+function appendAnswer(run, delta) {
+  if (!delta) return
+  run.reply.pending = false
+  run.reply.content += delta
+  scheduleStreamScroll()
+}
+
+function answerTextStream(run, current) {
+  let buffer = ''
+  let frame = null
+  let received = false
+  return {
+    get received() { return received },
+    append(text) {
+      if (!text || !current()) return
+      received = true
+      buffer += text
+      frame ??= window.requestAnimationFrame(() => {
+        frame = null
+        if (current()) appendAnswer(run, buffer)
+        buffer = ''
+      })
+    },
+    stop() {
+      if (frame != null) window.cancelAnimationFrame(frame)
+      frame = null
+      buffer = ''
+    },
+  }
+}
+
+async function revealVerifiedAnswer(run, text, current) {
+  if (!text || !current()) return
+  if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    appendAnswer(run, text)
+    return
+  }
+  const characters = Array.from(text)
+  const step = Math.max(10, Math.ceil(characters.length / 8))
+  for (let offset = 0; offset < characters.length && current(); offset += step) {
+    appendAnswer(run, characters.slice(offset, offset + step).join(''))
+    if (offset + step < characters.length) await new Promise(resolve => window.setTimeout(resolve, 28))
+  }
+}
+
+function removePendingAnswer(run) {
+  if (run.reply.pending) messages.value = messages.value.filter(message => message.id !== run.reply.id)
+}
+
+function finishAnswer(run) {
+  if (!run.isCurrent()) return
+  removePendingAnswer(run)
+  run.finish()
+  sending.value = false
+}
+
 function cancelAnswer() {
   const run = chatRuns.cancel()
   if (!run) return
-  if (run.completed) {
-    waitingForAnswer.value = false
-    sending.value = false
-    return
-  }
-  const partial = messages.value.find(message => message.id === run.streamingAssistantId)
-  if (partial) {
-    partial.streaming = false
-    partial.interrupted = true
-    partial.stopped = true
-  }
-  // Recovery is opt-in and bound to a server-confirmed account, never automatic resending.
-  if (!draft.value) draft.value = run.content
-  answerNotice.value = run.privateSchedule
-    ? '已停止接收，问题已放回输入框；模型调用可能仍在处理并计入额度，此课表查询不写入AI历史。'
-    : '已停止接收，问题已放回输入框；服务端可能仍在处理，请先查看历史记录再决定是否重发'
-  waitingForAnswer.value = false
   sending.value = false
+  if (run.completed) return
+  if (run.publicAttempt || (run.kind === 'public' && run.reply.pending)) removePublicPlaceholders(run)
+  else if (run.reply.pending) removePendingAnswer(run)
+  else Object.assign(run.reply, { streaming: false, interrupted: true, stopped: true })
+  // Recovery is opt-in and bound to a server-confirmed account, never automatic resending.
+  const restoreDraft = !draft.value
+  if (restoreDraft) draft.value = run.content
+  const stopped = run.kind === 'attendance' ? '已停止查询。' : run.kind === 'schedule'
+    ? '已停止接收。课表查询可能仍计入额度。'
+    : run.publicAttempt ? '已停止接收。再次发送可核对回复。' : '已停止接收。'
+  answerNotice.value = stopped + (restoreDraft ? ' 问题已放回输入框。' : '')
   nextTick(resizeComposer)
 }
 
-async function runScheduleQuery(privateQuery, content, interpretText = null) {
-  if (!scheduleScope.value || sending.value || switchingWorkspace.value || loadingMessages.value || historyError.value || deletingConversationId.value || activeChatAction.value) return
-  const run = chatRuns.start({ content, privateSchedule: true, streamingAssistantId: `local-schedule-${crypto.randomUUID()}` })
-  const scope = scheduleScope.value
-  const isCurrent = () => run.isCurrent() && scope === scheduleScope.value
-  const shouldFollow = isNearBottom()
-  sending.value = true; waitingForAnswer.value = Boolean(interpretText && !privateQuery.cancelled); answerNotice.value = ''
+async function runAttendanceQuestion(query, content, question, { routeQuestion = false } = {}) {
+  const owner = scheduleScope.value
+  const prior = query.previous ? previousAttendanceQuestion(messages.value, owner) : null
+  const priorSchedule = routeQuestion ? previousScheduleQuery(messages.value, owner) : null
+  const priorCheckIn = routeQuestion ? previousCheckInCommand() : null
+  const directSchedule = routeQuestion ? planScheduleFacts(question, { today: chinaDate(), previous: priorSchedule }) : null
+  const directScheduleCandidate = !!directSchedule && (!directSchedule.clarification || !!directSchedule.pendingSchedule || directSchedule.cancelled === true)
+  const run = startAnswer(content, 'attendance')
+  const current = () => run.isCurrent() && scheduleScope.value === owner
+  const stream = answerTextStream(run, current)
+  let destination
+  const show = (answer) => {
+    Object.assign(run.reply, { content: answer, pending: false, streaming: false })
+    scheduleStreamScroll()
+  }
   try {
-    const prior = previousScheduleQuery(messages.value, scope)
+    await revealQuestion(run)
+    if (!current()) return
+    if (query.clarification) { show(query.clarification); run.completed = true; return }
+    const result = await askAttendance({
+      ...query, question, purpose: query.purpose || 'READ',
+      ...(directScheduleCandidate ? { directScheduleCandidate: true } : {}),
+    },run.signal,{
+      onDelta: stream.append,
+    })
+    if (!current()) return
+    const checkIn = classCheckInHandoff(result)
+    if (checkIn) {
+      if (!routeQuestion || stream.received) throw new Error('未能确认要查的签到课次，请重试。')
+      run.reply.chatTeaching = { workflow: 'CLASS_CHECK_IN', action: 'STATUS', ...checkIn,
+        lessonId: checkIn.courseName ? undefined : priorCheckIn?.lessonId }
+      show('正在核对签到…')
+      run.completed = true
+      return
+    }
+    if (isPublicAttendanceFallback(result) || isPersonalScheduleHandoff(result)) {
+      // Only an empty read completion may transfer this turn to another service.
+      const direct = isDirectScheduleHandoff(result)
+      if (!routeQuestion || stream.received || (direct && !directScheduleCandidate))
+        throw new Error('查询范围未能确认，请重新说明要查的对象。')
+      destination = isPersonalScheduleHandoff(result) ? 'schedule' : 'public'
+      return { destination, run, priorSchedule, directSchedule, useDirectSchedule: direct }
+    }
+    const row = run.reply
+    stream.stop()
+    if (!row.content) await revealVerifiedAnswer(run, result.answer, current)
+    if (!current()) return
+    show(result.answer)
+    row.attendanceMode=result.mode
+    row.attendanceFacts = result.query ? result.facts : null
+    row.attendanceContext = result.query ? {
+      type: result.facts.type,
+      ...(result.facts.type === 'CAMPUS_DATA' ? { reads: result.facts.readContext } : {}),
+      from: result.facts.from || query.from,
+      to: result.facts.to || query.to,
+      semester: result.facts.semester || query.semester || '',
+      asOf: result.facts.asOf,
+      query: result.query,
+    } : result.mode === 'clarification' ? prior : null
+    run.completed = true
+    answerNotice.value = '仅当前授权范围 · 考勤查询不写入AI历史'
+  } catch (error) {
+    if (!current()) return
+    // Provisional prose must not survive a revoked grant, changed data or failed stream.
+    Object.assign(run.reply, { content: '', attendanceFacts: null, attendanceContext: null })
+    if ([401,403].includes(error.response?.status)) for(const m of messages.value)if(m.localAttendance&&m.attendanceOwner===owner&&m.id!==run.question.id){m.attendanceFacts=null;m.attendanceContext=null;m.content='考勤权限已变化，请重新查询。'}
+    const denial=error.response?.data?.message || error.message || '考勤读取未完成，请重试'
+    show(denial)
+    run.reply.attendanceNeedsIdentity=error.response?.status===403&&/尚未绑定|关联学籍/.test(denial)
+    if([400,404].includes(error.response?.status))run.reply.attendanceContext=prior
+    if (!draft.value) draft.value = content
+  } finally {
+    stream.stop()
+    if (!destination) {
+      finishAnswer(run)
+      if (scheduleScope.value === owner) nextTick(resizeComposer)
+    }
+  }
+}
+
+async function runScheduleQuery(privateQuery, content, interpretText = null, { preserveDraft = false, handoff } = {}) {
+  if (!scheduleScope.value || (!handoff && sending.value) || switchingWorkspace.value || loadingMessages.value || historyError.value || deletingConversationId.value || activeChatAction.value) {
+    if (handoff) finishAnswer(handoff.run)
+    return
+  }
+  const scope = scheduleScope.value
+  const prior = handoff ? handoff.priorSchedule : previousScheduleQuery(messages.value, scope)
+  const run = handoff?.run || startAnswer(content, 'schedule', { preserveDraft })
+  const isCurrent = () => run.isCurrent() && scope === scheduleScope.value
+  if (handoff) {
+    setAnswerKind(run, 'schedule', scope)
+    if (handoff.useDirectSchedule) privateQuery = handoff.directSchedule
+  }
+  const onDelta = delta => {
+    if (isCurrent()) appendAnswer(run, delta)
+  }
+  try {
+    if (!handoff) await revealQuestion(run)
+    if (!isCurrent()) return
     let result, narration = null, interpreted = false
-    if (interpretText && !privateQuery.cancelled) {
-      const natural = await readNaturalSchedule(interpretText, prior, run.signal, askOwnTimetable)
+    if (interpretText && !privateQuery.cancelled && !handoff?.useDirectSchedule) {
+      const natural = await readNaturalSchedule(interpretText, prior, run.signal, askOwnTimetableStream, { onDelta })
       if (!isCurrent()) return
-      privateQuery = natural.query; result = natural.result; narration = natural.narration; interpreted = true
-    } else result = privateQuery.clarification ? null : await readPrivateScheduleQuery(privateQuery, run.signal, queryOwnTimetable)
+      if (natural.directFacts) {
+        if (run.reply.content) {
+          run.reply.content = ''
+          throw new Error('课表回答读取中断，请重新查询。')
+        }
+        privateQuery = handoff?.directSchedule || {
+          clarification: '想查哪天或哪周的课？可以说“明天有哪些课”，指定课程时可以用《》标出课名。',
+        }
+      } else {
+        privateQuery = natural.query; result = natural.result; narration = natural.narration; interpreted = true
+      }
+    }
+    if (!interpreted) result = privateQuery.clarification ? null : await readPrivateScheduleQuery(privateQuery, run.signal, queryOwnTimetable)
     const answer = privateQuery.clarification || result.answer
     if (!isCurrent()) return
-    const priorQuery = privateQuery.cancelled ? null : previousScheduleQuery(messages.value, scope)
+    const priorQuery = privateQuery.cancelled ? null : prior
     const returnedNames = result?.display ? [...new Set(result.display.entries.map(row => row.name))] : []
     const focusName = returnedNames.length === 1 ? returnedNames[0] : null
     const pendingSchedule=validPendingSchedule(privateQuery.pendingSchedule)?privateQuery.pendingSchedule:priorQuery?.pendingSchedule
-    const scheduleQuery = { ...(result ? privateQuery : priorQuery),...(!result&&validPendingSchedule(pendingSchedule)?{pendingSchedule:{...pendingSchedule}}:{}), ...(interpreted ? { naturalQuestion: interpretText } : priorQuery?.naturalQuestion ? { naturalQuestion: priorQuery.naturalQuestion } : {}), focus: result ? result.focus : priorQuery?.focus || null, focusOrigin: result ? scheduleFocusOrigin(privateQuery, result.focus, priorQuery) : priorQuery?.focusOrigin || null, focusName: result ? focusName : priorQuery?.focusName || null, scope, awaiting: !result&&!privateQuery.cancelled, resolved: !!result }
-    messages.value.push({ id: `local-question-${crypto.randomUUID()}`, role: 'user', content, sources: [], webSources: [], localSchedule: true, scheduleOwner: scope })
-    messages.value.push({ id: run.streamingAssistantId, role: 'assistant', content: answer, sources: [], webSources: [], localSchedule: true, scheduleQuery, scheduleNarration: narration, scheduleResult: result?.display ? result : null })
-    if (draft.value.trim() === content) draft.value = ''
+    const naturalQuestion = privateQuery.cancelled ? null : interpretText || priorQuery?.naturalQuestion
+    const scheduleQuery = { ...(result ? privateQuery : priorQuery),...(!result&&validPendingSchedule(pendingSchedule)?{pendingSchedule:{...pendingSchedule}}:{}), ...(naturalQuestion ? { naturalQuestion } : {}), focus: result ? result.focus : priorQuery?.focus || null, focusOrigin: result ? scheduleFocusOrigin(privateQuery, result.focus, priorQuery) : priorQuery?.focusOrigin || null, focusName: result ? focusName : priorQuery?.focusName || null, scope, awaiting: !result&&!privateQuery.cancelled, resolved: !!result }
+    Object.assign(run.reply, { content: answer, scheduleQuery, scheduleNarration: narration, scheduleResult: result?.display ? result : null, pending: false, streaming: false })
+    if (privateQuery.calendarDateReply) run.reply.calendarDateReply = privateQuery.calendarDateReply
     scheduleRetry.value = null
     run.completed = true
     answerNotice.value = interpreted
       ? `${naturalScheduleNotice(narration)} · 计入AI额度，不写入AI历史`
-      : '本人已保存课表 · 本次直接查询未调用模型；此私有查询不写入AI历史。'
+      : result ? '本人课表 · 私有查询不写入 AI 历史' : ''
     await nextTick(); resizeComposer()
     if (!isCurrent()) return
-    if (shouldFollow && stickToBottom.value) await scrollToBottom('smooth')
+    if (stickToBottom.value) await scrollToBottom('smooth')
     else showJumpToLatest.value = true
   } catch (failure) {
     if (isCurrent()) {
+      if (!draft.value) draft.value = content
+      if (!run.reply.pending) Object.assign(run.reply, { streaming: false, interrupted: true })
       const status=failure.response?.status
+      if(![401,403].includes(status) && run.reply.pending) {
+        messages.value = messages.value.filter(message => message.id !== run.reply.id && message.id !== run.question?.id)
+      }
       if([401,403].includes(status)){
-        messages.value=clearDeniedScheduleResults(messages.value,scope,status)
+        const otherMessages = messages.value.filter(message => message.id !== run.question.id && message.id !== run.reply.id)
+        const remaining = clearDeniedScheduleResults(otherMessages,scope,status)
         scheduleRetry.value=null
         const intent=deniedScheduleIntent(privateQuery)
         const reason=status===401?'登录状态已失效，请重新登录。':'当前账号没有此课表查询范围，请核对任课绑定或查看权限。'
-        messages.value.push({id:`local-denied-question-${crypto.randomUUID()}`,role:'user',content,sources:[],webSources:[],localSchedule:true,scheduleOwner:scope})
-        messages.value.push({id:run.streamingAssistantId,role:'assistant',content:`${reason}\n\n已收起本对话的旧课表结果。问题还在输入框；核对权限后可以再试，不会改查其他身份或让模型猜测。`,sources:[],webSources:[],localSchedule:true,scheduleQuery:{...intent,scope,awaiting:true,resolved:false},scheduleResult:null})
+        Object.assign(run.reply, {
+          content: `${reason}\n\n已收起本对话的旧课表结果。核对权限后可以再试。`,
+          scheduleQuery: { ...intent, scope, awaiting: true, resolved: false },
+          scheduleResult: null, pending: false, streaming: false, interrupted: false,
+        })
+        messages.value = [...remaining, run.question, run.reply]
         answerNotice.value='权限核对未通过，旧课表结果已收起；未修改任何已保存课程。'
         await nextTick();resizeComposer()
-        if(isCurrent() && shouldFollow && stickToBottom.value)await scrollToBottom('smooth')
+        if(isCurrent() && stickToBottom.value)await scrollToBottom('smooth')
       }else answerNotice.value = interpretText && status === 404
         ? '本机后端尚未加载课表语义查询能力，请更新后端后重试；问题已保留。'
         : `${failure.response?.data?.message || failure.message || '模型理解或本人课表读取暂时未完成'}${String(failure.response?.data?.message || failure.message || '').includes('问题已保留') ? '' : '。问题已保留，可编辑后重试。'}`
     }
-  } finally { if (isCurrent()) { sending.value = false; waitingForAnswer.value = false; run.finish() } }
+  } finally { finishAnswer(run) }
 }
 
 async function chooseScheduleCourse(message, name) {
@@ -1281,8 +1715,54 @@ async function chooseScheduleCourse(message, name) {
   try {
     const query = refineScheduleQuery(message, name, scheduleScope.value)
     const range = query.from === query.to ? query.from : `${query.from}至${query.to}`
-    await runScheduleQuery(query, `查${range}的${name ? `《${name}》课表` : '课表（不限课程名称）'}`)
+    await runScheduleQuery(query, `查${range}的${name ? `《${name}》课表` : '课表（不限课程名称）'}`, null, { preserveDraft: true })
   } catch (error) { answerNotice.value = error.message || '候选课程已失效，请重新查询。' }
+}
+
+async function openLeaveForm(leaveQuery, content) {
+  const id=`local-leave-${crypto.randomUUID()}`
+  if(content){
+    messages.value.push({id:id+'-request',role:'user',content,sources:[],webSources:[],localAction:true,localAttendance:true,attendanceOwner:scheduleScope.value})
+    draft.value=''
+    workspaceDrafts.clear(selectedModelKey.value,activeConversationId.value)
+  }
+  messages.value.push({id,role:'assistant',content:'选一下要请假的课。',leaveQuery,localAttendance:true,attendanceOwner:scheduleScope.value,localAction:true,sources:[],webSources:[]})
+  answerNotice.value=''
+  await nextTick()
+  resizeComposer()
+  if(stickToBottom.value)await scrollToBottom('smooth')
+}
+
+async function openChatTeachingCommand(command, content) {
+  const id=`local-teaching-${crypto.randomUUID()}`,owner=scheduleScope.value
+  if(content){
+    messages.value.push({id:id+'-request',role:'user',content,sources:[],webSources:[],localAction:true,localAttendance:true,attendanceOwner:owner})
+    draft.value='';workspaceDrafts.clear(selectedModelKey.value,activeConversationId.value)
+  }
+  messages.value.push({
+    id,role:'assistant',content:command.clarification||'可以再问一句，打开最新结果。',
+    chatTeaching:command,localAttendance:true,attendanceOwner:owner,localAction:true,sources:[],webSources:[],
+  })
+  answerNotice.value=''
+  await nextTick();resizeComposer()
+  if(owner===scheduleScope.value&&stickToBottom.value)await scrollToBottom('smooth')
+}
+
+function previousCheckInCommand() {
+  const message = messages.value.at(-1)
+  const lessonId = checkInLessonId(message?.checkInLessonId)
+  if (lessonId && message.attendanceOwner === scheduleScope.value && message.chatTeaching?.workflow === 'CLASS_CHECK_IN'
+      && !message.chatTeaching.personalReceipt && !message.checkInPersonalContext)
+    return { lessonId, focus: message.chatTeaching.focus }
+  return null
+}
+
+function showTeachingCommandResult(message, text, lessonId, personalContext) {
+  if (message.attendanceOwner !== scheduleScope.value) return
+  message.content = text
+  message.checkInLessonId = checkInLessonId(lessonId)
+  message.checkInPersonalContext = personalContext || null
+  if (message.id === messages.value.at(-1)?.id) scheduleStreamScroll()
 }
 
 async function submitPrompt() {
@@ -1297,22 +1777,70 @@ async function submitPrompt() {
     return
   }
 
-  if (sending.value || switchingWorkspace.value || loadingMessages.value || historyError.value || deletingConversationId.value) return
+  if (sending.value || checkingInterruptedReply.value || switchingWorkspace.value || loadingMessages.value || historyError.value || deletingConversationId.value || attendanceReviewLocked.value) return
 
+  if (containsCheckInCredential(content)) {
+    draft.value = ''
+    workspaceDrafts.clear(selectedModelKey.value, activeConversationId.value)
+    if (scheduleScope.value && !activeChatAction.value)
+      await openChatTeachingCommand({ workflow: 'CLASS_CHECK_IN', action: 'OPEN' })
+    answerNotice.value = '签到密码和二维码请在签到页使用。'
+    return
+  }
+
+  if(containsAcademicCredential(content)){
+    draft.value='';workspaceDrafts.clear(selectedModelKey.value,activeConversationId.value)
+    if(scheduleScope.value&&!activeChatAction.value)
+      await openChatTeachingCommand({workflow:/同步|刷新|导入|课表/.test(content)?'ACADEMIC_SYNC':'ACADEMIC_VERIFY'})
+    answerNotice.value='请把教务密码填在核验表单里。'
+    return
+  }
   if(activeChatAction.value){await submitActionFollowup(content);return}
 
+  const pendingReply = [...pendingPublicReplies.values()].find(attempt =>
+    attempt.conversationId === activeConversationId.value && attempt.model === selectedModelKey.value
+    && attempt.content === content)
+  if (pendingReply) {
+    await runPublicAnswer(content, { previousAttempt: pendingReply })
+    return
+  }
+
   const routeText=materialRouteText(content)
-  const academic = resolveAcademicIntent(routeText)
+  const previousCheckIn = previousCheckInCommand()
+  const lastReply = messages.value.at(-1)
+  const cetResultGuidance = isCetResultGuidance(routeText, lastReply?.role === 'assistant' ? lastReply.webSources : [])
+  const previousPersonalCheckIn = lastReply?.attendanceOwner === scheduleScope.value
+    ? lastReply.checkInPersonalContext ?? lastReply.chatTeaching?.personalReceipt : null
+  const previousAttendance = previousAttendanceQuestion(messages.value, scheduleScope.value)
+  if (scheduleScope.value && routesNightRollCall(routeText)) {
+    const planned = attendanceReadRequest(routeText, { previous: previousAttendance })
+    if (planned.error) { answerNotice.value = planned.error; return }
+    await runAttendanceQuestion(planned.request, content, routeText)
+    return
+  }
+  const command=scheduleScope.value?resolveChatTeachingCommand(routeText,{today:chinaDate(),previousCheckIn,previousPersonalCheckIn,previousAttendance}):null
+  if(command){await openChatTeachingCommand(command,routeText);return}
+  const leaveQuery=scheduleScope.value?leaveApplicationQuestion(routeText,{today:chinaDate()}):null
+  if(leaveQuery){await openLeaveForm(leaveQuery,content);return}
+
+  const attendanceOptions={today:chinaDate(),previous:previousAttendance}
+  const reviewQuery = scheduleScope.value ? attendanceReviewQuestion(routeText, attendanceOptions) : null
+  if (reviewQuery) { await runAttendanceQuestion(reviewQuery, content, routeText); return }
+  const latest = messages.value.at(-1)
+  const previousAcademic = latest?.academicScope === scheduleScope.value ? latest.academic : null
+  const academic = cetResultGuidance ? null : resolveAcademicIntent(routeText, previousAcademic)
   if(academic && scheduleScope.value){
     const id=`local-academic-${crypto.randomUUID()}`
-    messages.value.push({id:`${id}-request`,role:'user',content,sources:[],webSources:[],localAction:true})
+    messages.value.push({id:`${id}-request`,role:'user',content,academicScope:scheduleScope.value,sources:[],webSources:[],localAction:true})
     messages.value.push({id,role:'assistant',content:'使用本人授权资料核对，不调用公共模型。',academic,academicScope:scheduleScope.value,sources:[],webSources:[],localAction:true})
-    draft.value='';answerNotice.value='仅本人绑定身份或明确选定的成绩资料；不写入模型历史。';workspaceDrafts.clear(selectedModelKey.value,activeConversationId.value)
+    draft.value='';answerNotice.value='';workspaceDrafts.clear(selectedModelKey.value,activeConversationId.value)
     await nextTick();resizeComposer();if(stickToBottom.value)await scrollToBottom('smooth');return
   }
   const intake=resolveMaterialIntake(routeText)
   if(intake){if(content!==routeText){answerNotice.value='这份附件当前选的是“本次问答”。请重新选择文件用途为校园资料或商家资料后整理；没有将附件指令当作操作执行。';return}openMaterialIntake(intake.seed,content);return}
   let action=scheduleScope.value?(resolveAttendanceContinuation(routeText,{scope:scheduleScope.value,previous:previousAttendanceClarification(messages.value,scheduleScope.value)})||resolveChatAction(routeText)):null
+  // Legacy read shortcuts must not replace a custom question with a search form.
+  if(action?.kind==='ATTENDANCE_QUERY')action=null
   let workflow=scheduleScope.value?resolveTeachingWorkflow(routeText,{today:chinaDate(),scope:scheduleScope.value,previous:previousTeachingWorkflow(messages.value,scheduleScope.value)}):null
   if(['TEACHING_LESSON_CHANGE','PERSONAL_COURSE_EDIT'].includes(workflow?.handoff)){action={kind:workflow.handoff,seed:{instructions:workflow.instructions}};workflow=null}
   else if(action?.kind==='TEACHING_LESSON_CHANGE'&&!['PERSONAL_MANAGE','SCHEDULE_SOURCE'].includes(workflow?.workflow))workflow=null
@@ -1334,180 +1862,225 @@ async function submitPrompt() {
     await nextTick();resizeComposer();if(stickToBottom.value)await scrollToBottom('smooth');return
   }
 
-  // Personal schedule answers remain factual and ephemeral.
-  // Natural language is interpreted by the model-backed protected endpoint.
-  // It reads facts locally; no course rows enter a model conversation/history.
-  const privateQuery = scheduleScope.value
-    ? resolveScheduleQuestion(routeText, { today: chinaDate(), previous: previousScheduleQuery(messages.value, scheduleScope.value), retry: scheduleRetry.value, scope: scheduleScope.value }) : null
-  if (privateQuery) {
-    await runScheduleQuery(privateQuery, content, routeText)
-    return
-  }
-
   const privateContentWarning=privateMaterialReason(content)
   if(privateContentWarning){answerNotice.value=`${privateContentWarning} 可只保留私有原件，再使用本人学业或教学工具。`;return}
-  sending.value = true
-  answerNotice.value = ''
-  waitingForAnswer.value = true
-  const temporaryId = `temporary-${Date.now()}`
-  const streamingAssistantId = `streaming-${Date.now()}`
-  const run = chatRuns.start({ content, streamingAssistantId })
-  const modelKey = selectedModelKey.value
-  const draftConversationId = activeConversationId.value
-  let streamStarted = false
+  if (cetResultGuidance) { await runPublicAnswer(content); return }
+  const calendarDay = calendarScheduleFollowUp(routeText, {
+    messages: messages.value, scope: scheduleScope.value, conversationId: activeConversationId.value, today: chinaDate(),
+  })
+  if (calendarDay) { await runScheduleQuery(calendarDay, content); return }
+
+  // Every custom question reaches the protected domain planner as written.
+  // Only explicit OTHER can continue to the existing public/personal-schedule paths.
+  let handoff
+  if (scheduleScope.value) {
+    const planned=attendanceReadRequest(routeText,{previous:previousAttendance,previousSchedule:previousScheduleQuery(messages.value,scheduleScope.value),previousCheckIn})
+    if(planned.error){answerNotice.value=planned.error;return}
+    const readOwner = scheduleScope.value
+    handoff = await runAttendanceQuestion(planned.request, content, routeText, { routeQuestion: true })
+    if (!handoff) return
+    if (!handoff.run.isCurrent() || scheduleScope.value !== readOwner || !isChatRoute.value) {
+      finishAnswer(handoff.run)
+      return
+    }
+    // Personal schedule answers remain factual and ephemeral.
+    // Use the semantic timetable service when available.
+    if (handoff.destination === 'schedule') {
+      await runScheduleQuery({}, content, routeText, { handoff })
+      return
+    }
+  }
+
+  await runPublicAnswer(content, { handoff })
+}
+
+function removePublicPlaceholders(run) {
+  messages.value = messages.value.filter(message => message !== run.question && message !== run.reply)
+}
+
+function cancelInterruptedReplyCheck() {
+  interruptedReplyRead?.abort()
+  interruptedReplyRead = null
+  checkingInterruptedReply.value = false
+}
+
+function stopChatPageRequests() {
+  cancelInterruptedReplyCheck()
+  cancelAnswer()
+}
+
+watch(() => sending.value || checkingInterruptedReply.value, active => {
+  if (active) window.addEventListener('beforeunload', stopChatPageRequests)
+  else window.removeEventListener('beforeunload', stopChatPageRequests)
+}, { flush: 'sync' })
+
+function forgetInterruptedReply(id) {
+  chatReplyCheckpoint.forget(authStore.user, id)
+  if (interruptedReply.value?.id === id) interruptedReply.value = null
+}
+
+async function recoverInterruptedReply(automatic = false) {
+  const attempt = interruptedReply.value
+  if (!attempt || checkingInterruptedReply.value || sending.value || switchingWorkspace.value
+    || loadingMessages.value || deletingConversationId.value || !isChatRoute.value || pendingChatAction()) return
+  const owner = draftOwnerScope.value, previousConversation = activeConversationId.value
+  if (automatic && (previousConversation || draft.value.trim() || pendingDrafts.value.length)) return
+  const returnFocus = !automatic && document.activeElement === checkReplyButton.value
+  const read = new AbortController()
+  interruptedReplyRead = read
+  checkingInterruptedReply.value = true
+  const current = () => !disposed && interruptedReplyRead === read && !read.signal.aborted
+    && draftOwnerScope.value === owner && isChatRoute.value && interruptedReply.value?.id === attempt.id
 
   try {
-    const conversationId = await ensureConversation(run)
-    if (!run.isCurrent()) return
-    workspaceDrafts.clear(modelKey, draftConversationId)
-    workspaceDrafts.clear(modelKey, conversationId)
-    const shouldFollowUserMessage = isNearBottom()
-    const preservedUserScroll = messageScroller.value?.scrollTop ?? 0
-    messages.value.push({
-      id: temporaryId,
-      conversationId,
-      role: 'user',
-      content,
-      sources: [],
-      webSources: [],
-      createdAt: new Date().toISOString(),
-    })
-    draft.value = ''
-    await nextTick()
-    if (!run.isCurrent()) return
-    resizeComposer()
-
-    if (shouldFollowUserMessage) {
-      await scrollToBottom('smooth')
-    } else if (messageScroller.value) {
-      messageScroller.value.scrollTop = preservedUserScroll
+    const receipt = await getMessageReceipt(attempt.conversationId, attempt.id, { signal: read.signal })
+    if (!current() || activeConversationId.value !== previousConversation || sending.value || pendingChatAction()) return
+    if (receipt.state === 'PROCESSING') {
+      answerNotice.value = '上次回复仍在生成，请稍后核对。'
+      return
+    }
+    if (receipt.state === 'FAILED') {
+      forgetInterruptedReply(attempt.id)
+      if (returnFocus) focusKeyboard()
+      answerNotice.value = '上次回复未保存。'
+      return
+    }
+    if (automatic && draft.value.trim()) {
+      answerNotice.value = '上次回复已保存，可打开查看。'
+      return
     }
 
+    if (previousConversation === attempt.conversationId) await historyRequests.run(attempt.conversationId)
+    else await selectConversation(attempt.conversationId)
+    if (!current() || activeConversationId.value !== attempt.conversationId) return
+    const saved = [receipt.response.userMessage.id, receipt.response.assistantMessage.id]
+    if (historyError.value || !saved.every(id => messages.value.some(message => message.id === id))) {
+      answerNotice.value = '已找到回执，对话暂未读取完整。'
+      return
+    }
+    forgetInterruptedReply(attempt.id)
+    answerNotice.value = '已取回保存的回复。'
+    if (returnFocus) focusKeyboard()
+  } catch (error) {
+    if (current() && activeConversationId.value === previousConversation) {
+      answerNotice.value = error.response?.status === 404 ? '暂未找到上次回复。' : '暂时无法核对上次回复。'
+    }
+  } finally {
+    if (interruptedReplyRead === read) cancelInterruptedReplyCheck()
+  }
+}
+
+function applyPublicReply(run, response) {
+  const update = (placeholder, message) => {
+    const existing = messages.value.find(item => item.id === message.id)
+    const target = existing ?? placeholder
+    Object.assign(target, message, {
+      uiKey: target.uiKey ?? target.id, pending: false, streaming: false,
+    })
+    if (existing) messages.value = messages.value.filter(item => item !== placeholder)
+  }
+  update(run.question, response.userMessage)
+  update(run.reply, {
+    ...response.assistantMessage,
+    sources: response.sources || [],
+    webSources: response.webSources || [],
+  })
+  pendingPublicReplies.delete(run.publicAttempt.id)
+  forgetInterruptedReply(run.publicAttempt.id)
+  run.completed = true
+}
+
+async function readPublicReceipt(run) {
+  const attempt = run.publicAttempt
+  try {
+    const receipt = await getMessageReceipt(attempt.conversationId, attempt.id, { signal: run.signal })
+    if (receipt.state === 'COMPLETED' && receipt.response.userMessage.content !== attempt.content) {
+      return 'UNVERIFIED'
+    }
+    if (run.isCurrent() && receipt.state === 'COMPLETED') {
+      applyPublicReply(run, receipt.response)
+      answerNotice.value = '已取回保存的回复。'
+    }
+    return receipt.state
+  } catch (error) {
+    return error.response?.status === 404 ? 'MISSING' : 'UNVERIFIED'
+  }
+}
+
+function showUnfinishedPublicReply(run, state, error) {
+  if (state === 'FAILED') {
+    pendingPublicReplies.delete(run.publicAttempt.id)
+    forgetInterruptedReply(run.publicAttempt.id)
+  }
+  removePublicPlaceholders(run)
+  if (!draft.value) draft.value = run.content
+  const message = error ? resolveErrorMessage(error, '回复暂时无法接收') : ''
+  if (state === 'PROCESSING') answerNotice.value = '回复仍在生成。稍后点发送核对。'
+  else if (state === 'UNVERIFIED') answerNotice.value = '暂时无法核对回复。恢复连接后再点发送。'
+  else if (state === 'FAILED') answerNotice.value = message || '回复未保存，可重新发送。'
+  else answerNotice.value = message || '回复尚未收到，可再次发送。'
+  nextTick(resizeComposer)
+}
+
+async function runPublicAnswer(content, { handoff, previousAttempt } = {}) {
+  const run = handoff?.run || startAnswer(content, 'public')
+  if (handoff) setAnswerKind(run, 'public')
+  const modelKey = selectedModelKey.value
+  const stream = answerTextStream(run, () => run.isCurrent())
+  try {
+    if (!handoff) await revealQuestion(run)
     if (!run.isCurrent()) return
+    const conversationId = await ensureConversation(run)
+    if (!run.isCurrent()) return
+    if (!draft.value) workspaceDrafts.clear(modelKey, conversationId)
+    run.question.conversationId = conversationId
+    run.reply.conversationId = conversationId
+    const attempt = previousAttempt ?? { id: crypto.randomUUID(), conversationId, model: modelKey, content }
+    run.publicAttempt = attempt
+    pendingPublicReplies.set(attempt.id, attempt)
+    chatReplyCheckpoint.save(authStore.user, attempt)
+    if (previousAttempt) {
+      const state = await readPublicReceipt(run)
+      if (!run.isCurrent() || state === 'COMPLETED') return
+      if (state !== 'MISSING') {
+        showUnfinishedPublicReply(run, state)
+        return
+      }
+    }
     const response = await sendMessageStream(
       conversationId,
       content,
       modelKey,
       {
-        onDelta(delta) {
-          if (!run.isCurrent() || !delta) return
-
-          if (!streamStarted) {
-            streamStarted = true
-            waitingForAnswer.value = false
-            messages.value.push({
-              id: streamingAssistantId,
-              conversationId,
-              role: 'assistant',
-              content: '',
-              sources: [],
-              webSources: [],
-              streaming: true,
-              createdAt: new Date().toISOString(),
-            })
-          }
-
-          const streamingMessage = messages.value.find(
-            (message) => message.id === streamingAssistantId,
-          )
-          if (streamingMessage) streamingMessage.content += delta
-          scheduleStreamScroll()
-        },
+        onDelta: stream.append,
       },
-      { signal: run.signal },
+      { signal: run.signal, requestId: attempt.id },
     )
 
     if (!run.isCurrent()) return
-    waitingForAnswer.value = false
-    const shouldFollowAnswer = stickToBottom.value
-    const preservedAnswerScroll = messageScroller.value?.scrollTop ?? 0
-    const temporaryIndex = messages.value.findIndex((message) => message.id === temporaryId)
-
-    if (temporaryIndex >= 0) messages.value[temporaryIndex] = { ...response.userMessage, uiKey: temporaryId }
-    const completedAssistant = {
-      ...response.assistantMessage,
-      uiKey: streamingAssistantId,
-      sources: response.sources || [],
-      webSources: response.webSources || [],
-      streaming: false,
-    }
-    const streamingIndex = messages.value.findIndex(
-      (message) => message.id === streamingAssistantId,
-    )
-    if (streamingIndex >= 0) {
-      messages.value[streamingIndex] = completedAssistant
-    } else {
-      messages.value.push(completedAssistant)
-    }
-    run.completed = true
-
-    await nextTick()
+    if (response.userMessage.content !== content) throw new Error('回复与提交的问题不一致')
+    stream.stop()
+    if (!run.reply.content) await revealVerifiedAnswer(run, response.assistantMessage.content, () => run.isCurrent())
     if (!run.isCurrent()) return
-
-    if (shouldFollowAnswer) {
-      await scrollToBottom('smooth')
-    } else if (messageScroller.value) {
-      messageScroller.value.scrollTop = preservedAnswerScroll
-      showJumpToLatest.value = true
-    }
-
-    if (run.isCurrent()) await loadConversationList()
+    applyPublicReply(run, response)
   } catch (error) {
-    // Navigation and session cancellation are not service failures. In particular,
-    // do not reload old messages or quota after an identity change.
-    if (!run.isCurrent()) return
-    if (isCancel(error)) {
-      run.finish()
-      waitingForAnswer.value = false
-      sending.value = false
-      return
-    }
-    answerNotice.value = `${resolveErrorMessage(error, '回答服务暂时不可用，请稍后重试')}。问题保留在输入框，请先核对历史再重发。`
-    ElMessage.error(resolveErrorMessage(error, '回答服务暂时不可用，请稍后重试'))
-    // Do not erase a newer draft typed while the previous request was running.
-    if (!draft.value) {
-      draft.value = content
-      await nextTick()
-      if (!run.isCurrent()) return
-      resizeComposer()
-    }
-
-    if (streamStarted) {
-      const partial = messages.value.find((message) => message.id === streamingAssistantId)
-      if (partial) {
-        partial.streaming = false
-        partial.interrupted = true
-      }
-    }
-
-    if (activeConversationId.value && !streamStarted) {
-      const shouldFollowRecovery = isNearBottom()
-      const preservedRecoveryScroll = messageScroller.value?.scrollTop ?? 0
-
-      try {
-        const recovered = await getMessages(activeConversationId.value, {signal:run.signal})
-        if (!run.isCurrent()) return
-        messages.value = scopeScheduleHistory(recovered, scheduleScope.value, chinaDate())
-        await nextTick()
-        if (!run.isCurrent()) return
-
-        if (shouldFollowRecovery) {
-          await scrollToBottom('auto')
-        } else if (messageScroller.value) {
-          messageScroller.value.scrollTop = preservedRecoveryScroll
-          showJumpToLatest.value = true
-        }
-      } catch {
-        // 保留当前界面，由下一次手动切换会话时重新加载。
-      }
-    }
+    if (!run.isCurrent() || isCancel(error)) return
+    const state = run.publicAttempt ? await readPublicReceipt(run) : 'MISSING'
+    if (run.isCurrent() && state !== 'COMPLETED') showUnfinishedPublicReply(run, state, error)
   } finally {
+    stream.stop()
+    if (run.isCurrent() && run.completed) {
+      await nextTick()
+      if (run.isCurrent()) {
+        if (stickToBottom.value) await scrollToBottom('smooth')
+        else showJumpToLatest.value = true
+      }
+    }
     if (run.isCurrent()) {
-      run.finish()
-      waitingForAnswer.value = false
-      sending.value = false
-      // Session cancellation must not start a new authenticated request.
-      if (!run.signal.aborted && authStore.user) await loadDailyQuota()
+      finishAnswer(run)
+      // Updating sidebar metadata must not hold the send button after completion.
+      if (run.completed) void loadConversationList()
+      if (authStore.user) void loadDailyQuota()
     }
   }
 }
@@ -1530,14 +2103,51 @@ async function confirmLogout() {
   } finally { logoutBusy.value = false }
 }
 
-watch(() => [isChatRoute.value, mobileLayout.value], () => chatViewportObserver?.refresh())
+watch([isChatRoute, mobileLayout], () => {
+  attachmentDrag.value = false
+  if (lastViewportBox) updateChatViewport(lastViewportBox)
+  chatViewportObserver?.refresh()
+  nextTick(resizeComposer)
+})
 watch([compactChat, () => messages.value.length], ([active, count]) => {
   if (active && count === 0) nextTick(() => messageScroller.value?.scrollTo({ top: 0, left: 0, behavior: 'instant' }))
 })
+const drawerSwipeAvailable = computed(() => mobileLayout.value && !logoutConfirmVisible.value && !contactVisible.value
+  && !membershipVisible.value && !membershipPresent.value && !pendingDeleteConversation.value && !voiceMode.value)
+watch(drawerSwipeAvailable, available => { if (!available) drawerSwipe?.cancel() })
 onMounted(async () => {
-  chatViewportObserver = observeVisualViewport(window, updateChatViewport)
+  const surface = workspaceViewport.value
+  drawerSwipe = installMobileDrawerSwipe(surface, {
+    enabled: () => drawerSwipeAvailable.value && (!sidebarBlocking.value || mobileSidebarOpen.value || sidebarDragging.value)
+      && !surface.matches('[data-chat-keyboard-open], [data-chat-keyboard-opening], [data-chat-keyboard-restoring]'),
+    isOpen: () => mobileSidebarOpen.value,
+    hold(target) {
+      const conversation = filteredConversations.value.find(item => String(item.id) === target.dataset.conversationHold)
+      if (conversation) requestDeleteConversation(conversation, target)
+    },
+    preview(progress) {
+      surface.style.setProperty('--drawer-drag-progress', progress.toFixed(3))
+      sidebarDragging.value = true
+    },
+    settle(open) {
+      mobileSidebarOpen.value = open
+      sidebarDragging.value = false
+      if (open) nextTick(() => {
+        if (mobileSidebarOpen.value && !sidebarDragging.value) surface.style.removeProperty('--drawer-drag-progress')
+      })
+    },
+  })
+  chatViewportObserver = observeVisualViewport(window, updateChatViewport, { documentRelative: true })
+  if (typeof ResizeObserver === 'function' && messageScroller.value) {
+    // Draft growth, attachments and status text change the scroller size even with a still keyboard.
+    messageSizeObserver = new ResizeObserver(() => {
+      if (isChatRoute.value && messages.value.length) scheduleStreamScroll()
+    })
+    messageSizeObserver.observe(messageScroller.value)
+  }
   window.addEventListener('keydown', handleEscape)
   window.addEventListener('pointerdown', dismissChatTools)
+  window.addEventListener('pagehide', stopChatPageRequests)
   mobileMedia.addEventListener('change', updateMobileLayout)
   try {
     await authStore.loadCurrentUser()
@@ -1560,16 +2170,30 @@ onMounted(async () => {
   if (!disposed && owner === draftOwnerScope.value && authStore.user) {
     draftsReady.value = true
     if (draft.value.trim()) checkpointDrafts()
+    interruptedReply.value = chatReplyCheckpoint.read(authStore.user)
+    if (interruptedReply.value) void recoverInterruptedReply(true)
   }
 })
 
 onBeforeUnmount(() => {
+  drawerSwipe?.dispose()
+  mobileTabIntent++
+  mobileTabDrag.cancel()
+  mobileTabTransition?.skipTransition()
   stopContentMotion(workspaceContent.value)
   stopContentMotion(workspaceScene.value)
   chatViewportObserver?.stop()
+  messageSizeObserver?.disconnect()
+  composerMotion.dispose()
+  window.clearTimeout(composerRestTimer)
+  window.clearTimeout(viewportScrollTimer)
+  clearKeyboardOpening()
+  viewportScrollTimer = null
   disposed = true
   routeReadSequence++
-  cancelAnswer()
+  window.removeEventListener('pagehide', stopChatPageRequests)
+  window.removeEventListener('beforeunload', stopChatPageRequests)
+  stopChatPageRequests()
   historyRequests.dispose()
   conversationListRequests.dispose()
   workspaceTransitionId += 1
@@ -1582,9 +2206,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :data-section="isChatRoute ? selectedModelKey : route.name" class="workspace persistent-workspace" :class="{ 'workspace-expanded': !isChatRoute && expandedWorkspace, 'chat-focused': isChatRoute, 'chat-keyboard-open': isChatRoute && mobileLayout && keyboardOpen, 'chat-composer-active': isChatRoute && compactChat, 'calm-workspace': !isChatRoute && route.name !== 'pro', 'chat-sidebar-collapsed': isChatRoute && chatSidebarCollapsed && !mobileLayout }" :style="isChatRoute ? { '--chat-viewport-height': keyboardHeight, '--chat-viewport-top': keyboardTop, ...(mobileLayout ? { height: keyboardHeight } : {}) } : undefined" :inert="membershipVisible || membershipPresent">
-    <ClassReminderHost :paused="logoutConfirmVisible || membershipVisible || membershipPresent || (mobileLayout && mobileSidebarOpen)" />
-    <aside ref="sidebarElement" id="campus-sidebar" class="sidebar" :class="{ 'mobile-open': mobileSidebarOpen }" :inert="logoutConfirmVisible || (mobileLayout && !mobileSidebarOpen) || (!mobileLayout && (isChatRoute ? chatSidebarCollapsed : expandedWorkspace))" aria-label="校园导航">
+  <div ref="workspaceViewport" :data-section="isChatRoute ? selectedModelKey : route.name" class="workspace persistent-workspace" :class="{ 'workspace-expanded': !isChatRoute && expandedWorkspace, 'chat-focused': isChatRoute, 'chat-composer-active': isChatRoute && compactChat, 'calm-workspace': !isChatRoute && route.name !== 'pro', 'chat-sidebar-collapsed': isChatRoute && chatSidebarCollapsed && !mobileLayout }"
+    :data-sidebar-active="mobileLayout && mobileSidebarOpen && !logoutConfirmVisible ? '' : undefined" :data-sidebar-dragging="sidebarDragging ? '' : undefined"
+    :inert="membershipVisible || membershipPresent">
+    <ClassReminderHost :paused="classReminderPaused" :target="classReminderTarget" @focus-return="focusAfterClassReminder" />
+    <StudentAbsenceReminderHost v-if="isChatRoute || route.name === 'timetable'" :surface="workspaceViewport"
+      :paused="classReminderPaused || contactVisible || !!pendingDeleteConversation || switchingWorkspace || loadingMessages
+        || (isChatRoute && (sending || attendanceReviewLocked || !!activeChatAction || voiceMode))" />
+    <aside ref="sidebarElement" id="campus-sidebar" class="sidebar" :class="{ 'mobile-open': mobileSidebarOpen }"
+      :role="mobileLayout && mobileSidebarOpen ? 'dialog' : undefined" :aria-modal="mobileLayout && mobileSidebarOpen ? 'true' : undefined" :tabindex="mobileLayout ? -1 : undefined"
+      :inert="logoutConfirmVisible || !!pendingDeleteConversation || (mobileLayout && !mobileSidebarOpen) || (!mobileLayout && (isChatRoute ? chatSidebarCollapsed : expandedWorkspace))" aria-label="校园导航">
+      <button v-if="mobileLayout" class="mobile-sidebar-return" type="button" @click="mobileSidebarOpen = false">返回当前页面</button>
       <div class="sidebar-top">
         <div class="brand">
           <CampMark />
@@ -1606,8 +2238,8 @@ onBeforeUnmount(() => {
           <MotionSelection :active-key="route.name" selector="button[aria-current='page']" />
           <button v-for="item in primaryNavigation" :key="item.name" class="nav-item"
             :data-destination="item.name"
-            :class="{active: route.name === item.name || (item.name === 'chat' && isChatRoute)}"
-            :aria-current="route.name === item.name || (item.name === 'chat' && isChatRoute) ? 'page' : undefined"
+            :class="{active: route.name === item.name || (item.name === 'teaching' && attendanceChildRoute) || (item.name === 'chat' && isChatRoute)}"
+            :aria-current="route.name === item.name || (item.name === 'teaching' && attendanceChildRoute) || (item.name === 'chat' && isChatRoute) ? 'page' : undefined"
             type="button" @click="navigatePrimary(item.path)">
             <WorkspaceIcon v-if="item.icon === 'assistant'" mode="standard" />
             <NavigationIcon v-else :name="item.icon" />
@@ -1623,10 +2255,11 @@ onBeforeUnmount(() => {
             v-model="historyQuery"
             type="search"
             aria-label="搜索历史对话"
+            aria-keyshortcuts="Control+K Meta+K"
             placeholder="搜索对话"
             autocomplete="off"
           />
-          <kbd v-if="!historyQuery">⌘ K</kbd>
+          <kbd v-if="!historyQuery" aria-hidden="true">{{ historyShortcut }}</kbd>
         </label>
         <div class="conversation-list">
           <div v-if="!activeConversationId && !loadingMessages" class="fresh-conversation" aria-current="true">
@@ -1646,12 +2279,17 @@ onBeforeUnmount(() => {
             <button
               class="conversation-item"
               type="button"
+              :data-conversation-hold="mobileLayout ? conversation.id : undefined"
+              :aria-keyshortcuts="mobileLayout ? 'Delete' : undefined"
               @click="selectConversation(conversation.id)"
+              @contextmenu="mobileLayout && $event.preventDefault()"
+              @keydown="conversationDeleteShortcut($event, conversation)"
             >
               <el-icon><Clock /></el-icon>
               <span>{{ conversation.title || '新对话' }}</span>
             </button>
             <button
+              v-if="!mobileLayout"
               class="conversation-delete"
               type="button"
               :aria-label="`删除对话：${conversation.title || '新对话'}`"
@@ -1695,13 +2333,10 @@ onBeforeUnmount(() => {
               <span>个人信息</span>
             </button>
             <button v-if="isAdmin" type="button" class="profile-entry" :aria-current="route.name === 'admin' ? 'page' : undefined" @click="openAdminConsole">
-              <NavigationIcon name="admin" /><span>管理后台</span>
+              <NavigationIcon name="admin" /><span>进入管理后台</span>
             </button>
             <button type="button" class="profile-entry" :aria-current="route.name === 'feedback' ? 'page' : undefined" @click="openContact">
               <NavigationIcon name="feedback" /><span>提交意见</span>
-            </button>
-            <button type="button" class="profile-entry" aria-haspopup="dialog" @click="openMembership">
-              <el-icon><Star /></el-icon><span>Campthink Pro</span><small>即将开放</small>
             </button>
             <button type="button" class="logout-entry" @click="requestLogout">
               <el-icon><SwitchButton /></el-icon>
@@ -1728,17 +2363,16 @@ onBeforeUnmount(() => {
       </div>
     </aside>
 
-    <Transition name="sidebar-mask">
-      <button
-        v-if="mobileSidebarOpen && !logoutConfirmVisible"
+    <Transition name="sidebar-mask" @before-enter="sidebarBlocking=true" @after-leave="finishSidebarClose">
+      <div
+        v-if="mobileLayout && (mobileSidebarOpen || sidebarDragging) && !logoutConfirmVisible"
         class="mobile-sidebar-mask"
-        type="button"
-        aria-label="关闭菜单"
+        aria-hidden="true"
         @click="mobileSidebarOpen = false"
-      ></button>
+      ></div>
     </Transition>
 
-    <main v-show="isChatRoute" class="chat-main" :class="{'workspace-reveal':isChatRoute}" :inert="logoutConfirmVisible || (mobileLayout && mobileSidebarOpen)">
+    <main v-show="isChatRoute" class="chat-main" tabindex="-1" aria-label="AI 助手" :class="{'workspace-reveal':isChatRoute}" :inert="logoutConfirmVisible || (mobileLayout && (mobileSidebarOpen || sidebarBlocking))">
       <header class="chat-header">
         <button
           ref="menuTrigger"
@@ -1749,19 +2383,20 @@ onBeforeUnmount(() => {
           aria-controls="campus-sidebar"
           @click="toggleChatSidebar"
         >
-          <SidebarToggleIcon />
+          <MenuMorphIcon v-if="mobileLayout" :open="mobileSidebarOpen" /><SidebarToggleIcon v-else />
         </button>
         <div class="assistant-identity">
           <AssistantAvatar />
-          <div><strong>Campthink</strong><span>{{ selectedModelKey === 'standard' ? '校园助手' : `${activeWorkspace.label} · ${activeWorkspace.provider}` }}</span></div>
+          <div><strong>Campthink</strong><span>{{ selectedModelKey === 'standard' ? '考勤助手' : '历史对话' }}</span></div>
         </div>
         <div class="workspace-header-actions">
           <WorkspaceToolsMenu v-if="isChatRoute" />
-          <button class="chat-new-button" type="button" aria-label="开始新对话" :disabled="sending || loadingMessages || switchingWorkspace" @click="startNewConversation"><el-icon><EditPen /></el-icon><span>新对话</span></button>
+          <button v-if="mobileLayout || chatSidebarCollapsed" class="chat-new-button" type="button" aria-label="开始新对话" :disabled="sending || loadingMessages || switchingWorkspace" @click="startNewConversation"><el-icon><EditPen /></el-icon><span>新对话</span></button>
         </div>
       </header>
 
-      <section ref="messageScroller" class="message-scroller" tabindex="0" aria-label="对话内容" @scroll="handleMessageScroll">
+      <section ref="messageScroller" class="message-scroller" tabindex="0" aria-label="对话内容"
+        @wheel.passive="noteMessageScrollIntent" @touchmove.passive="noteMessageScrollIntent" @scroll="handleMessageScroll">
         <div ref="workspaceScene" class="workspace-scene" :aria-busy="switchingWorkspace" :inert="switchingWorkspace">
         <div v-if="loadingMessages" class="loading-state" role="status">
           <span></span>
@@ -1775,40 +2410,13 @@ onBeforeUnmount(() => {
           <button class="work-button primary" type="button" @click="selectConversation(activeConversationId)">重新读取对话</button>
           <button class="work-button" type="button" @click="startNewConversation">另开新对话</button>
         </section>
-        <section v-else-if="messages.length === 0" :key="selectedModelKey" class="welcome" :class="{ 'welcome--expressive': selectedModelKey === 'standard', 'welcome--mode': selectedModelKey !== 'standard' }">
-          <ChatStart v-if="selectedModelKey === 'standard'" :active="isChatRoute" :suggestions="suggestions" :compact="compactChat" :campus-open="selectedQuickAction === 'campus'" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @activate="activateQuickAction" />
-          <template v-else>
-          <div class="welcome-heading">
-            <WorkspaceIcon v-if="!compactChat" :mode="selectedModelKey" class="welcome-current-icon" /><div>
-              <h1>{{ selectedModelKey === 'standard' ? '今天想聊什么？' : selectedModelKey === 'kimi' ? '论文与写作' : '代码与调试' }}</h1>
-            </div>
-          </div>
-          <div v-if="!compactChat" class="suggestion-grid">
-            <button
-              v-for="item in suggestions"
-              :key="item.title"
-              class="suggestion-card"
-              type="button"
-              :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)"
-              :aria-expanded="item.action === 'campus' ? selectedQuickAction === 'campus' : undefined"
-              :aria-controls="item.action === 'campus' ? 'campus-quick-lookups' : undefined"
-              @click="activateQuickAction(item)"
-            >
-              <span class="quick-tool-icon"><QuickActionIcon :name="item.icon" /></span>
-              <span class="suggestion-copy">
-                <strong>{{ item.title }}</strong>
-
-              </span>
-            </button>
-          </div>
-          </template>
-          <Transition name="quick-disclosure">
-            <div v-if="selectedQuickAction === 'campus'" v-show="!compactChat" id="campus-quick-lookups" class="campus-quick-lookups">
-              <div><strong>你想了解什么？</strong><button type="button" aria-label="收起校园速查" @click="selectedQuickAction = null">收起 <el-icon aria-hidden="true"><ArrowUp /></el-icon></button></div>
-              <div class="lookup-options"><button v-for="item in campusLookups" :key="item.label" type="button" @click="chooseSuggestion(item.prompt)">{{ item.label }}<el-icon aria-hidden="true"><Promotion /></el-icon></button></div>
-              <CampusDirectory v-if="currentSchoolName === '天津中德应用技术大学'" />
-            </div>
-          </Transition>
+        <section v-else-if="messages.length === 0" :key="selectedModelKey" class="welcome welcome--expressive">
+          <AttendanceIdentityHint v-show="!compactChat" :owner="scheduleScope" @access="attendanceViews=$event" />
+          <ChatStart :active="isChatRoute" :compact="compactChat"
+            :show-example="showHomeExample"
+            :example-owner="authStore.user ? `${authStore.user.id}:${authStore.user.schoolId}:${userSessionGeneration}` : ''"
+            :attendance-views="attendanceViews" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)"
+            @suggest="chooseSuggestion" />
         </section>
 
         <div v-else class="message-list">
@@ -1823,78 +2431,101 @@ onBeforeUnmount(() => {
               <span class="message-role">{{
                 message.role === 'assistant' ? 'Campthink' : '你'
               }}</span>
-              <span v-if="answerDisclosure(message)" class="content-origin-label">{{ answerDisclosure(message) }}</span>
+              <span v-if="!message.pending && answerDisclosure(message)" class="content-origin-label">{{ answerDisclosure(message) }}</span>
               <p v-if="message.interrupted" class="answer-interrupted" role="status">
                 {{ message.stopped ? '已停止接收，以下内容可能不完整；可稍后查看历史记录核对' : '回答中途断开，以下内容不完整；请查看历史记录后重试' }}
               </p>
               <p v-if="message.role === 'user'">{{ message.content }}</p>
-              <div v-else class="answer-bubble" :class="{ 'is-streaming': message.streaming }">
-              <template v-if="message.localSchedule && message.scheduleQuery?.scope===scheduleScope && message.scheduleResult">
-                <div v-if="message.scheduleNarration?.mode==='model'" class="schedule-response-prose answer-markdown" v-html="renderMarkdown(message.content)"></div>
+              <div v-else class="answer-bubble" :class="{ 'is-streaming': message.streaming, 'is-sources-only': message.sourcesOnly }">
+              <div v-if="message.pending" class="thinking-bubble" role="status">
+                <span class="typing-indicator" aria-hidden="true"><b></b><b></b><b></b></span>
+                <span>正在准备回答…</span>
+              </div>
+              <template v-else-if="message.localSchedule && message.scheduleQuery?.scope===scheduleScope && message.scheduleResult">
                 <ScheduleAnswerCard :result="message.scheduleResult" :active="!sending && !switchingWorkspace && !loadingMessages && !activeChatAction && isChatRoute" @select-course="chooseScheduleCourse(message, $event)" />
+                <details v-if="message.scheduleNarration?.mode==='model' && !['EMPTY','UNRESOLVED'].includes(message.scheduleResult.display.state) && message.scheduleResult.count>1 && !['COUNT','COURSES','PERIODS'].includes(message.scheduleResult.detail)" class="answer-explanation">
+                  <summary>更多说明</summary><ChatAnswerText class="answer-markdown" :content="message.content" />
+                </details>
               </template>
-              <OwnAcademicCard v-else-if="message.academic && message.academicScope===scheduleScope" :scope="scheduleScope" :owner="`${authStore.user?.schoolId}:${authStore.user?.id}`" :kind="message.academic.kind" :active="message.academicScope===scheduleScope" :foreground="messages.at(-1)?.id===message.id" />
+              <template v-else-if="message.localAttendance && message.attendanceOwner===scheduleScope && message.attendanceFacts?.type==='PERSONAL_COURSE_PROXIMITY' && !message.streaming">
+                <div class="answer-markdown attendance-answer-text">{{ message.content }}</div>
+                <details v-if="!message.attendanceFacts.recordsListed && message.attendanceFacts.absenceRecords?.items.length" class="answer-explanation course-absence-evidence">
+                  <summary>核对旷课课次（{{ message.attendanceFacts.absenceRecords.total }} 次）</summary>
+                  <ul>
+                    <li v-for="row in message.attendanceFacts.absenceRecords.items" :key="row.lessonId">
+                      <strong>{{ row.course }}</strong>
+                      <time :datetime="row.startsAt">{{ teachingDate(row.startsAt) }} {{ teachingClock(row.startsAt) }}</time>
+                      <span>{{ row.absenceHours == null ? '课时待核对' : `旷课 ${row.absenceHours} 课时` }}</span>
+                    </li>
+                  </ul>
+                  <p v-if="message.attendanceFacts.absenceRecords.total > message.attendanceFacts.absenceRecords.items.length">
+                    显示最近 {{ message.attendanceFacts.absenceRecords.items.length }} 次
+                  </p>
+                </details>
+                <ul v-if="message.attendanceFacts.assessmentSources?.length" class="course-assessment-sources" role="list">
+                  <li v-for="source in message.attendanceFacts.assessmentSources" :key="source.url">
+                    <a v-if="safeExternalUrl(source.url)" :href="safeExternalUrl(source.url)" target="_blank" rel="noopener noreferrer">
+                      {{ source.title }} <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                </ul>
+              </template>
+              <template v-else-if="message.localAttendance && message.attendanceOwner===scheduleScope && message.attendanceFacts?.type==='CAMPUS_DATA' && !message.streaming">
+                <div class="answer-markdown attendance-answer-text">{{ message.content }}</div>
+                <ul v-if="message.attendanceFacts.sources.length" class="course-assessment-sources" aria-label="校园资料来源">
+                  <li v-for="source in message.attendanceFacts.sources" :key="source.title + source.url">
+                    <a v-if="safeExternalUrl(source.url)" :href="safeExternalUrl(source.url)" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+                    <span v-else>{{ source.title }}</span>
+                  </li>
+                </ul>
+              </template>
+              <template v-else-if="message.localAttendance && message.attendanceOwner===scheduleScope && message.attendanceFacts?.type==='NIGHT_ROLL_CALL' && !message.streaming">
+                <div class="answer-markdown attendance-answer-text">{{ message.content }}</div>
+                <div class="night-answer-links">
+                  <a v-if="nightRollCallUrl(message.attendanceFacts.nightRollCall)" :href="nightRollCallUrl(message.attendanceFacts.nightRollCall)" class="attendance-record-link">
+                    {{ !message.attendanceFacts.nightRollCall.date ? '打开晚点名' : message.attendanceFacts.view === 'STUDENT' ? '查看本人晚点名' : '查看班级晚点名' }} →
+                  </a>
+                  <a v-if="nightRollCallHousingGuide(message.attendanceFacts.nightRollCall)" :href="nightRollCallHousingGuide(message.attendanceFacts.nightRollCall)"
+                    class="attendance-record-link" target="_blank" rel="noopener noreferrer">2026 级新生住宿指南 ↗</a>
+                </div>
+              </template>
+              <template v-else-if="message.localAttendance && message.attendanceOwner===scheduleScope && message.attendanceFacts && !message.streaming">
+                <div v-if="message.attendanceFacts.stale" class="answer-markdown attendance-answer-text">{{ message.content }}</div>
+                <AttendanceAnswerEvidence v-else :facts="message.attendanceFacts" :query="message.attendanceContext?.query" :owner="`${authStore.user?.id}:${authStore.user?.schoolId}:${userSessionGeneration}`" />
+                <details v-if="!message.attendanceFacts.stale && !message.attendanceFacts.compact && message.content" class="answer-explanation" :open="message.attendanceFacts.type==='ABSENCE_WARNINGS' || ['TREND','LESSONS','STUDENTS','CLASSES','TEACHERS','COURSES'].includes(message.attendanceContext?.query?.grouping) && message.attendanceFacts.type!=='LEAVE_REQUESTS'">
+                  <summary>查看说明与明细</summary><div class="answer-markdown attendance-answer-text">{{ message.content }}</div>
+                </details>
+                <AttendanceReviewActions v-if="message.attendanceFacts.type==='LEAVE_REQUESTS' && ['COUNSELOR','SECRETARY'].includes(message.attendanceFacts.view) && !message.attendanceFacts.compact" :owner="scheduleScope" :facts="message.attendanceFacts" :disabled="sending || loadingMessages || switchingWorkspace || attendanceReviewLocked && !attendanceReviewStates[message.id]" @busy="attendanceReviewStates[message.id]=$event" @updated="attendanceReviewed(message,$event)" @denied="attendanceReviewDenied" />
+              </template>
+              <template v-else-if="message.chatTeaching && message.attendanceOwner===scheduleScope">
+                <ChatTeachingCommandCard v-if="messages.at(-1)?.id===message.id" :key="`${scheduleScope}:${message.id}`" :owner="scheduleScope"
+                  :intent="message.chatTeaching" :admin="authStore.user?.role==='ADMIN'" :disabled="sending||loadingMessages||switchingWorkspace||attendanceReviewLocked&&!attendanceReviewStates[message.id]"
+                  @lock="attendanceReviewStates[message.id]=$event" @result="(text, lessonId, personalContext) => showTeachingCommandResult(message, text, lessonId, personalContext)" />
+                <p v-else>{{ message.content }}</p>
+              </template>
+              <PersonalAttendanceAnswer v-else-if="message.attendanceQuery && message.attendanceScope===scheduleScope" :query="message.attendanceQuery" :owner="scheduleScope" />
+              <OwnAcademicCard v-else-if="message.academic && message.academicScope===scheduleScope" :scope="scheduleScope" :owner="`${authStore.user?.schoolId}:${authStore.user?.id}`" :account="authStore.user" :kind="message.academic.kind" :intent="message.academic" :active="message.academicScope===scheduleScope" :foreground="messages.at(-1)?.id===message.id" />
               <ChatWorkflowCard v-else-if="message.workflow && message.workflowContext?.scope===scheduleScope" :intent="message.workflow" :user="authStore.user" />
               <MaterialIntakePanel v-else-if="message.action?.kind==='MATERIAL_INTAKE' && !message.actionClosed" :ref="panel=>bindChatActionPanel(message.id,panel)" :seed="message.action.seed" :scope="scheduleScope" :user="authStore.user" :active="activeChatAction===message.id" @state="actionState(message,$event)" @done="finishChatAction(message,$event)" />
               <ChatActionPanel v-else-if="message.action && !message.actionClosed" :ref="panel=>bindChatActionPanel(message.id,panel)" :intent="message.action" :scope="scheduleScope" :user="authStore.user" :active="activeChatAction===message.id" @state="actionState(message,$event)" @done="finishChatAction(message,$event)" />
+              <div v-else-if="message.localAttendance && message.streaming" class="answer-markdown attendance-answer-text"
+                v-stream-ink="message.content" v-text="message.content"></div>
+              <div v-else-if="message.localAttendance" class="answer-markdown attendance-answer-text">{{ message.content }}</div>
               <div v-else-if="message.streaming" class="answer-markdown">
-                <span v-if="!message.content" class="typing-indicator" role="status" aria-label="正在整理回答"><b></b><b></b><b></b></span>
-                <div v-else v-html="renderMarkdown(message.content)"></div>
+                <ChatAnswerText v-stream-ink="message.content" :content="message.content" />
               </div>
-              <div v-else class="answer-markdown" v-html="renderMarkdown(message.content)"></div>
+              <SourceOnlyAnswer v-else-if="message.sourcesOnly === true" :message="message">
+                <ChatAnswerText class="answer-markdown" :content="message.content" :message="message" />
+              </SourceOnlyAnswer>
+              <ChatAnswerText v-else class="answer-markdown" :content="message.content" :message="message" />
+              <RouterLink v-if="message.attendanceNeedsIdentity && message.attendanceOwner===scheduleScope" class="attendance-identity-action" to="/zhongde-attendance">去关联考勤身份 →</RouterLink>
+              <StudentLeaveAssistant v-if="message.leaveQuery && message.localAttendance && message.attendanceOwner===scheduleScope" :owner="scheduleScope" :query="message.leaveQuery" :disabled="sending || loadingMessages || switchingWorkspace || attendanceReviewLocked && !attendanceReviewStates[message.id]" @lock="attendanceReviewStates[message.id]=$event" />
               <details v-if="message.actionFollowups?.length" class="chat-action-followups"><summary>本次操作的 {{ message.actionFollowups.length }} 条补充</summary><ol><li v-for="(followup,index) in message.actionFollowups" :key="index"><p>你：{{ followup.content }}</p><p>{{ followup.notice }}</p></li></ol></details>
-              <RouterLink v-if="message.savedAction" :to="message.action.kind==='KNOWLEDGE'?'/admin':['ATTENDANCE','TEACHING_COURSE','TEACHING_LESSON_CHANGE'].includes(message.action.kind)?'/teaching':'/timetable'">{{ ['TEACHING_COURSE','TEACHING_LESSON_CHANGE'].includes(message.action.kind)?'查看教学配置':message.action.kind==='KNOWLEDGE'?'查看知识库管理':message.action.kind==='ATTENDANCE'?'查看考勤记录':'查看我的课表' }}</RouterLink>
+              <RouterLink v-if="message.savedAction" :to="message.action.kind==='KNOWLEDGE'?'/admin':['ATTENDANCE','TEACHING_COURSE','TEACHING_LESSON_CHANGE'].includes(message.action.kind)?'/zhongde-attendance?admin=1':'/timetable'">{{ ['TEACHING_COURSE','TEACHING_LESSON_CHANGE'].includes(message.action.kind)?'查看教学配置':message.action.kind==='KNOWLEDGE'?'查看知识库管理':message.action.kind==='ATTENDANCE'?'查看考勤记录':'查看我的课表' }}</RouterLink>
               <button v-if="message.action && !message.actionClosed && !message.actionReady" type="button" class="work-button" @click="finishChatAction(message,'操作面板已取消，没有提交修改。')">取消操作面板</button>
               </div>
 
-              <details
-                v-if="message.sources?.length"
-                :id="`sources-${message.id}`"
-                class="message-sources citation-details"
-              >
-                <summary>本校参考片段 <span>{{ message.sources.length }} 条</span><el-icon aria-hidden="true"><ArrowDown /></el-icon></summary>
-                <p v-if="campusServiceResult(message)?.stateTone === 'caution'" class="source-age-note">{{ campusServiceResult(message).stateLabel }}，请以学校现行通知为准。</p>
-                <div class="source-reference-list">
-                  <component
-                    v-for="(source, index) in message.sources"
-                    :key="`${message.id}-${source.chunkId}`"
-                    :is="safeExternalUrl(source.sourceUrl) ? 'a' : 'div'"
-                    :href="safeExternalUrl(source.sourceUrl) || undefined"
-                    :target="safeExternalUrl(source.sourceUrl) ? '_blank' : undefined"
-                    :rel="safeExternalUrl(source.sourceUrl) ? 'noopener noreferrer' : undefined"
-                  >
-                    <span>{{ index + 1 }}</span>
-                    <strong>{{ source.title }}<small>{{ source.sourceDepartment || '校内资料库' }} · {{ formatSourceDate(source.publishedAt) }}</small></strong>
-                  </component>
-                </div>
-              </details>
-
-              <details
-                v-if="citedWebSources(message).length"
-                class="message-sources web-sources citation-details"
-              >
-                <summary>引用网页 <span>{{ citedWebSources(message).length }} 项</span><el-icon aria-hidden="true"><ArrowDown /></el-icon></summary>
-                <div class="web-source-list">
-                  <a
-                    v-for="(source, index) in citedWebSources(message)"
-                    :key="`${message.id}-web-${index}`"
-                    :href="safeExternalUrl(source.url) || undefined"
-                    :target="safeExternalUrl(source.url) ? '_blank' : undefined"
-                    :rel="safeExternalUrl(source.url) ? 'noopener noreferrer' : undefined"
-                  >
-                    <span class="web-source-site-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24">
-                        <path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.2-3.2a3 3 0 1 1 4.2 4.2l-2 2a3 3 0 0 1-4.2 0 1 1 0 0 1 1.4-1.4 1 1 0 0 0 1.4 0l2-2a1 1 0 0 0-1.4-1.4L12 13.4a1 1 0 0 1-1.4 0Zm2.8-2.8a1 1 0 0 1 0 1.4l-3.2 3.2A3 3 0 1 1 6 11l2-2a3 3 0 0 1 4.2 0 1 1 0 0 1-1.4 1.4 1 1 0 0 0-1.4 0l-2 2a1 1 0 0 0 1.4 1.4l3.2-3.2a1 1 0 0 1 1.4 0Z" />
-                      </svg>
-                    </span>
-                    <span class="web-source-copy">
-                      <strong>{{ source.title }}</strong>
-                      <small>{{ sourceHost(source.url) }}<template v-if="source.publishedDate"> · {{ formatSourceDate(source.publishedDate) }}</template></small>
-                    </span>
-                    <el-icon class="web-source-open"><Promotion /></el-icon>
-                  </a>
-                </div>
-              </details>
+              <AnswerSources v-if="message.sourcesOnly !== true" :message="message" />
 
               <div
                 v-if="!message.localAction && showKnowledgeGap(message)"
@@ -1954,17 +2585,20 @@ onBeforeUnmount(() => {
                 </form>
               </Transition>
 
-              <button v-if="message.role === 'assistant' && !message.streaming && !message.localAction" class="retry-answer" type="button" :disabled="sending || loadingMessages || switchingWorkspace" @click="editAndRetry(message)">编辑问题并重试</button>
-              <div v-if="message.role === 'assistant' && !message.streaming && !message.interrupted && !message.localSchedule && !message.localAction" class="answer-feedback">
-                <button class="copy-answer" type="button" @click="copyAnswer(message)">
-                  <el-icon><DocumentCopy /></el-icon><span>复制回答</span>
+              <div v-if="message.role === 'assistant' && !message.streaming && !message.localAction" class="answer-actions" role="group" aria-label="回答操作">
+                <button v-if="!message.interrupted && !message.localSchedule" class="copy-answer" type="button" aria-label="复制回答" @click="copyAnswer(message)">
+                  <el-icon aria-hidden="true"><DocumentCopy /></el-icon><span>复制</span>
                 </button>
-                <div class="feedback-buttons">
+                <button class="retry-answer" type="button" :disabled="sending || loadingMessages || switchingWorkspace" title="编辑问题并重试" @click="editAndRetry(message)">
+                  <el-icon aria-hidden="true"><EditPen /></el-icon><span>修改问题</span>
+                </button>
+                <div v-if="!message.interrupted && !message.localSchedule" class="feedback-buttons">
                   <button
                     type="button"
                     :class="{ active: message.helpful === true }"
                     :disabled="isFeedbackSaving(message.id)"
                     aria-label="回答有帮助"
+                    :aria-pressed="message.helpful === true"
                     @click="setMessageFeedback(message, true)"
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1976,13 +2610,14 @@ onBeforeUnmount(() => {
                     :class="{ active: message.helpful === false }"
                     :disabled="isFeedbackSaving(message.id)"
                     aria-label="回答需要改进"
+                    :aria-pressed="message.helpful === false"
                     @click="setMessageFeedback(message, false)"
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M7.8 13.6 11 20.2c.5 1 1.8.8 2.1-.2.3-1 .2-2.1-.2-3.1l-.7-1.8h5.5c1.4 0 2.4-1.3 2-2.7l-1.7-7c-.2-.9-1-1.5-2-1.5H7.8v9.7ZM4 3.9h3.8v9.7H4V3.9Z" />
                     </svg>
                   </button>
-                  <small v-if="message.helpful !== null && message.helpful !== undefined">
+                  <small v-if="message.helpful !== null && message.helpful !== undefined" role="status">
                     已记录
                   </small>
                 </div>
@@ -1998,6 +2633,7 @@ onBeforeUnmount(() => {
                 >
                   <input
                     v-model="feedbackDrafts[message.id]"
+                    aria-label="反馈需要改进的地方"
                     maxlength="500"
                     :placeholder="message.feedbackReason || '哪里不准确？简单说一句即可'"
                   />
@@ -2009,26 +2645,18 @@ onBeforeUnmount(() => {
             </div>
           </article>
 
-          <article v-if="waitingForAnswer" class="message-row assistant waiting-row">
-            <AssistantAvatar />
-            <div class="message-content">
-              <span class="message-role">Campthink</span>
-              <div class="answer-bubble thinking-bubble" role="status">
-                <span class="typing-indicator" aria-hidden="true"><b></b><b></b><b></b></span>
-                <span>正在等待回答…</span>
-              </div>
-            </div>
-          </article>
         </div>
         </div>
       </section>
 
       <section class="composer-wrap">
+        <div ref="chatReminderTarget" class="chat-reminder-target"></div>
         <Transition name="jump">
           <button
             v-if="showJumpToLatest && !activeChatAction"
             class="jump-latest"
             type="button"
+            @mousedown="keepComposerFocusOnPress"
             @click="scrollToBottom('smooth')"
           >
             <el-icon><ArrowDown /></el-icon>
@@ -2036,9 +2664,11 @@ onBeforeUnmount(() => {
           </button>
         </Transition>
         <ChatAttachmentPreview ref="chatAttachment" :scope="`${authStore.user?.id}:${authStore.user?.schoolId}:${userSessionGeneration}:${selectedModelKey}:${activeConversationId}:${isChatRoute}`" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" :limit="chatInputLimit(selectedModelKey)" @apply="addChatAttachment" />
-        <div class="composer" :class="{ disabled: sending || switchingWorkspace }">
+        <div class="composer" ref="composerDock" :class="{ disabled: sending || switchingWorkspace, 'composer--voice': voiceMode && !draft.trim(), 'composer--drop': attachmentDrag }"
+          @dragenter="handleAttachmentDrag" @dragover="handleAttachmentDrag" @dragleave="leaveAttachmentDrag" @drop="dropChatAttachment">
+          <span v-if="attachmentDrag" class="composer-drop-message" role="status">松开添加文件</span>
           <textarea
-            v-show="!voiceMode || !!draft.trim() || sending"
+            v-show="!voiceMode || !!draft.trim()"
             ref="composerInput"
             v-model="draft"
             aria-label="输入消息"
@@ -2046,40 +2676,45 @@ onBeforeUnmount(() => {
             rows="1"
             :maxlength="selectedModelKey === 'kimi' ? 50000 : 10000"
             :disabled="sending || switchingWorkspace || loadingMessages"
-            :placeholder="activeChatAction ? '继续补充当前操作，或输入“预览”；不会直接保存' : sending ? '正在生成回答…' : composerPlaceholder"
-            @focus="composerFocused = composerSession = true"
-            @blur="composerFocused = false"
+            :placeholder="composerPlaceholder"
+            @pointerdown="handleFocusedComposerPress"
+            @mousedown="focusComposerOnPress"
+            @focus="handleComposerFocus"
+            @blur="handleComposerBlur"
             @input="resizeComposer"
             @compositionstart="composerComposing = true"
             @compositionend="composerComposing = false"
             @keydown.enter.exact="handleComposerEnter"
           ></textarea>
           <div class="composer-controls">
-          <details v-show="!voiceMode || !!draft.trim() || sending" ref="chatTools" class="chat-tools-menu">
-            <summary aria-label="附件、模式和草稿设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>{{ activeWorkspace.label }}</span><el-icon><ArrowDown /></el-icon></summary>
+          <details v-show="!voiceMode || !!draft.trim()" ref="chatTools" class="chat-tools-menu">
+            <summary aria-label="聊天工具" title="聊天工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>{{ activeWorkspace.label }}</span><el-icon><ArrowDown /></el-icon></summary>
             <section class="chat-tools-panel" aria-label="聊天工具">
               <header><strong>聊天工具</strong><button type="button" @click="closeChatTools">收起</button></header>
               <button class="composer-upload" type="button" aria-describedby="chat-upload-hint" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @click="closeChatTools(); chatAttachment.open()"><el-icon><DocumentCopy /></el-icon><span>上传资料<small>最大 10MB</small></span></button>
               <button class="composer-upload" type="button" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @click="closeChatTools(); chatAttachment.openLibrary()"><el-icon><Clock /></el-icon><span>我的原件</span></button>
               <span id="chat-upload-hint" class="composer-upload-hint">图片、视频文字、文档 · 核对后使用</span>
-              <p>资料整理</p><div class="chat-mode-options"><button v-for="prompt in ['上传资料','新增商家']" :key="prompt" type="button" :disabled="sending || loadingMessages || switchingWorkspace || !!activeChatAction" @click="actionPrompt(prompt)">{{ prompt }}</button></div>
-              <template v-if="selectedModelKey==='standard'"><p>校园操作</p><div class="chat-mode-options"><button v-for="prompt in ['新增课程','记录考勤','修改知识库','查考勤']" :key="prompt" type="button" :disabled="sending || loadingMessages || switchingWorkspace || chatActionBusy || !!activeChatAction" @click="actionPrompt(prompt)">{{ prompt }}</button></div></template>
-              <p>模式</p>
-              <div class="chat-mode-options">
+              <template v-if="selectedModelKey==='standard'"><p>常用操作</p><div class="chat-mode-options"><button v-for="prompt in ['查课表','查考勤','我要请假']" :key="prompt" type="button" :disabled="sending || loadingMessages || switchingWorkspace || chatActionBusy || !!activeChatAction" @click="actionPrompt(prompt)">{{ prompt }}</button></div></template>
+              <p v-if="selectedModelKey !== 'standard' && activeConversationId">历史对话模式</p>
+              <div v-if="selectedModelKey !== 'standard' && activeConversationId" class="chat-mode-options">
                 <button v-for="workspace in workspaceOptions" :key="workspace.key" type="button" :disabled="sending || loadingMessages || switchingWorkspace" :aria-pressed="workspace.key === selectedModelKey" @click="closeChatTools(); chooseWorkspace(workspace)"><WorkspaceIcon :mode="workspace.key" /><span>{{ workspace.label }}<small>{{ workspace.model?.configured === false || !workspace.model ? '暂未配置' : workspace.provider }}</small></span></button>
               </div>
               <details class="chat-draft-settings"><summary>草稿设置</summary><ChatDraftRecovery :state="chatDraftRecoveryState" :busy="!draftsReady || pendingDrafts.length > 0 || sending || switchingWorkspace || loadingMessages || Boolean(deletingConversationId)" @toggle="toggleDraftRecovery" /></details>
+              <label v-if="!messages.length" class="chat-example-setting">
+                <input v-model="showHomeExample" type="checkbox" /> 显示推荐问题
+              </label>
               <p v-if="quotaDisplay" :title="quotaDisplay.hint">{{ quotaDisplay.label }}</p>
             </section>
           </details>
           <span id="chat-composer-help" class="composer-key-hint">{{ mobileLayout ? '换行继续写' : 'Enter 发送 · Shift + Enter 换行' }}</span>
-          <HoldToTalk compact-entry :scope="`${authStore.user?.id}:${authStore.user?.schoolId}:${userSessionGeneration}:${selectedModelKey}:${activeConversationId}:${isChatRoute}`" :disabled="sending||switchingWorkspace||loadingMessages||!isChatRoute||!!draft.trim()" @question="voiceQuestion" @mode="voiceMode=$event" @keyboard="focusKeyboard" />
+          <HoldToTalk compact-entry :scope="`${authStore.user?.id}:${authStore.user?.schoolId}:${userSessionGeneration}:${selectedModelKey}:${activeConversationId}:${isChatRoute}`" :disabled="sending||switchingWorkspace||loadingMessages||attendanceReviewLocked||!isChatRoute||!!draft.trim()" @question="voiceQuestion" @mode="changeVoiceMode" @keyboard="focusKeyboard" />
           <button
             v-if="sending"
             class="send-button"
             type="button"
             aria-label="停止接收回答"
             title="停止接收回答；服务端可能仍在处理，请勿立即重复提交"
+            @mousedown="keepComposerFocusOnPress"
             @click="cancelAnswer"
           >
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" /></svg>
@@ -2090,26 +2725,31 @@ onBeforeUnmount(() => {
             class="send-button"
             type="button"
             aria-label="发送"
-            :disabled="sending || switchingWorkspace || loadingMessages || chatActionBusy || actionFollowupBusy || Boolean(historyError) || Boolean(deletingConversationId) || !draft.trim()"
+            :disabled="sending || checkingInterruptedReply || switchingWorkspace || loadingMessages || chatActionBusy || actionFollowupBusy || Boolean(historyError) || Boolean(deletingConversationId) || !draft.trim()"
+            @mousedown="keepComposerFocusOnPress"
             @click="submitPrompt"
           >
             <el-icon><ArrowUp /></el-icon>
           </button>
           </div>
         </div>
-        <p v-if="answerNotice" class="answer-notice" role="status">{{ answerNotice }}</p>
+        <div role="status"><p v-if="answerNotice" class="answer-notice">{{ answerNotice }}</p></div>
+        <button v-if="interruptedReply && !sending" ref="checkReplyButton" type="button" class="work-button interrupted-reply-action"
+          :aria-disabled="checkingInterruptedReply || loadingMessages || switchingWorkspace || Boolean(deletingConversationId)"
+          @click="recoverInterruptedReply()">{{ checkingInterruptedReply ? '正在核对…' : '核对上次回复' }}</button>
         <ChatDraftRecovery v-if="pendingDrafts.length || draftRecoveryNotice || chatDraftRecoveryState.error" :settings="false" :state="chatDraftRecoveryState" :pending="pendingDrafts" :notice="draftRecoveryNotice"
           :busy="!draftsReady || sending || switchingWorkspace || loadingMessages || Boolean(deletingConversationId)"
           @toggle="toggleDraftRecovery" @restore="restoreChatDraft" @discard="discardRecoveredDrafts" />
       </section>
     </main>
-    <section v-if="!isChatRoute" class="workspace-pane workspace-reveal" :inert="logoutConfirmVisible || (mobileLayout && mobileSidebarOpen)" aria-label="功能工作区">
+    <section v-if="!isChatRoute" class="workspace-pane workspace-reveal" tabindex="-1" :inert="logoutConfirmVisible || (mobileLayout && (mobileSidebarOpen || sidebarBlocking))" :aria-label="contentTitle">
       <header class="workspace-toolbar">
-        <button ref="menuTrigger" class="workspace-menu-button" type="button" :aria-label="mobileLayout ? '打开菜单' : expandedWorkspace ? '展开侧栏' : '收起侧栏'" :aria-expanded="mobileLayout ? mobileSidebarOpen : !expandedWorkspace" aria-controls="campus-sidebar" @click="mobileLayout ? mobileSidebarOpen=true : expandedWorkspace=!expandedWorkspace"><SidebarToggleIcon /></button>
+        <button ref="menuTrigger" class="workspace-menu-button" type="button" :aria-label="mobileLayout ? '打开菜单' : expandedWorkspace ? '展开侧栏' : '收起侧栏'" :aria-expanded="mobileLayout ? mobileSidebarOpen : !expandedWorkspace" aria-controls="campus-sidebar" @click="mobileLayout ? mobileSidebarOpen=true : expandedWorkspace=!expandedWorkspace"><MenuMorphIcon v-if="mobileLayout" :open="mobileSidebarOpen" /><SidebarToggleIcon v-else /></button>
         <span class="workspace-location">{{ contentTitle }}</span>
         <div class="workspace-header-actions"><WorkspaceToolsMenu /></div>
       </header>
-      <div ref="workspaceContent" class="workspace-content">
+      <div ref="workspaceContent" class="workspace-content" tabindex="-1">
+        <div ref="workspaceReminderTarget" class="workspace-reminder-target"></div>
         <RouterView v-slot="{Component}">
           <Transition name="workspace-content" @before-enter="resetWorkspaceScroll" @after-enter="workspaceReady" @enter-cancelled="cancelWorkspaceFocus" @before-leave="cancelWorkspaceFocus" @leave="retireRoutePage" @leave-cancelled="activateRoutePage">
             <div :key="route.name" class="workspace-page"><component :is="Component" /></div>
@@ -2117,6 +2757,22 @@ onBeforeUnmount(() => {
         </RouterView>
       </div>
     </section>
+    <nav v-if="mobilePrimaryVisible" class="mobile-primary-nav" aria-label="底部导航" data-motion-static :data-active="mobilePrimarySection"
+      :inert="logoutConfirmVisible || mobileSidebarOpen || sidebarBlocking"
+      @touchstart.stop.passive
+      @pointerdown.passive="mobileTabDrag.start" @pointermove.passive="mobileTabDrag.move"
+      @pointerup.passive="mobileTabDrag.end" @pointercancel.passive="mobileTabDrag.cancel"
+      @pointerleave.passive="mobileTabDrag.cancel" @lostpointercapture.passive="mobileTabDrag.lostCapture" @click.capture="mobileTabDrag.click">
+      <span class="mobile-primary-selection" aria-hidden="true"></span>
+      <button v-for="item in primaryNavigation" :key="item.name" type="button"
+        :data-section="item.name" :aria-label="item.label" :aria-current="mobilePrimarySection === item.name ? 'page' : undefined"
+        @click="selectMobileTab(item, $event)">
+        <span class="mobile-primary-icon" aria-hidden="true">
+          <WorkspaceIcon v-if="item.icon === 'assistant'" mode="standard" />
+          <NavigationIcon v-else :name="item.icon" />
+        </span>
+      </button>
+    </nav>
   </div>
 
   <Teleport to="body">
@@ -2191,13 +2847,13 @@ onBeforeUnmount(() => {
       <div
         v-if="pendingDeleteConversation"
         class="contact-overlay"
-        @mousedown.self="pendingDeleteConversation = null"
+        @click.self="pendingDeleteConversation = null"
       >
-        <section class="delete-dialog" role="alertdialog" aria-modal="true">
+        <section ref="deleteDialog" class="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="conversation-delete-title" tabindex="-1">
           <span class="delete-icon"
             ><el-icon><DeleteIcon /></el-icon
           ></span>
-          <h2>删除这段对话？</h2>
+          <h2 id="conversation-delete-title">删除这段对话？</h2>
           <p>“{{ pendingDeleteConversation.title || '新对话' }}”及其中的全部消息将永久删除。</p>
           <div>
             <button type="button" @click="pendingDeleteConversation = null">取消</button>
@@ -2218,6 +2874,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.chat-example-setting { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .875rem; }
+.attendance-answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-action-followups{margin-top:16px;font-size:14px;color:var(--assistant-muted,#5d6876)}.chat-action-followups summary{min-height:44px;align-content:center;cursor:pointer}.chat-action-followups ol{padding-left:22px}.chat-action-followups p{font-size:14px;margin:8px 0;overflow-wrap:anywhere}.chat-action-followups li{margin-bottom:14px}
 .history-recovery { max-width: 660px; margin: 48px auto; padding: 28px; color: #273344; }
 .history-recovery h2 { font-size: 25px; margin: 0 0 16px; }
@@ -3080,6 +3738,10 @@ a:focus-visible {
   text-decoration: underline;
 }
 
+.answer-markdown :deep(.inline-answer-citation) {
+  white-space: nowrap;
+}
+
 .answer-markdown :deep(blockquote) {
   margin: 16px 0;
   padding: 2px 0 2px 16px;
@@ -3334,112 +3996,6 @@ a:focus-visible {
   background: #1d1d1f;
   color: #fff;
   border-radius: 20px 20px 5px 20px;
-}
-
-.message-sources {
-  display: grid;
-  gap: 15px;
-  margin-top: 22px;
-  padding: 17px;
-  background: #f8fafc;
-  border: 1px solid #e2e8ef;
-  border-radius: 16px;
-}
-
-.compact-service-sources {
-  gap: 11px;
-  margin-top: 12px;
-  padding: 13px 15px;
-}
-
-.web-sources {
-  background: #f8faff;
-  border-color: #e2eaf6;
-}
-
-.web-source-mark {
-  color: #0071e3;
-  background: rgba(0, 113, 227, 0.09);
-}
-
-.web-source-list {
-  display: grid;
-  gap: 8px;
-}
-
-.web-source-list a {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 18px;
-  gap: 10px;
-  align-items: center;
-  min-width: 0;
-  padding: 10px 11px;
-  color: #1d1d1f;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(29, 29, 31, 0.06);
-  border-radius: 12px;
-  transition: background 180ms ease, border-color 180ms ease;
-}
-
-.web-source-list a:hover {
-  background: #fff;
-  border-color: rgba(0, 113, 227, 0.2);
-}
-
-.web-source-site-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  color: #075fb8;
-  place-items: center;
-  background: rgba(0, 113, 227, 0.08);
-  border: 1px solid rgba(0, 113, 227, 0.1);
-  border-radius: 10px;
-}
-
-.web-source-site-icon svg {
-  width: 17px;
-  height: 17px;
-  fill: currentColor;
-}
-
-.web-source-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.web-source-list strong {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.web-source-list small {
-  margin-top: 4px;
-  overflow: hidden;
-  color: #86868b;
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.web-source-open {
-  color: #a1a1a6;
-  font-size: 13px;
-}
-
-.answer-feedback {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 18px;
-  color: #626b79;
-  font-size: 11px;
 }
 
 .copy-answer {
@@ -3901,10 +4457,6 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.waiting-row {
-  min-height: 68px;
-}
-
 .thinking {
   display: flex;
   gap: 5px;
@@ -3936,6 +4488,15 @@ a:focus-visible {
   padding: 16px 32px 18px;
   background: linear-gradient(180deg, rgba(251, 251, 253, 0), #fbfbfd 26%);
   z-index: 4;
+}
+
+.chat-reminder-target {
+  inline-size: min(760px, 100%);
+  margin-inline: auto;
+}
+.workspace-reminder-target {
+  inline-size: min(760px, calc(100% - 28px));
+  margin-inline: auto;
 }
 
 .composer {
@@ -4030,6 +4591,13 @@ a:focus-visible {
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+
+.interrupted-reply-action {
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.interrupted-reply-action[aria-disabled="true"] { opacity: .62; cursor: default; }
 
 .jump-latest {
   position: absolute;
@@ -4674,6 +5242,13 @@ a:focus-visible {
 .answer-markdown :deep(p) { margin-bottom:12px; }
 .answer-markdown :deep(h1),.answer-markdown :deep(h2),.answer-markdown :deep(h3) { color:#171d2a; }
 .answer-markdown :deep(blockquote) { border-left:1px solid #b5cceb; color:#526273; }
+.is-sources-only .answer-markdown :deep(blockquote) {
+  margin-block-start: 12px;
+  padding: 0 0 0 12px;
+  color: inherit;
+}
+.is-sources-only .answer-markdown :deep(blockquote p:not(:last-child)) { margin-bottom: 6px; }
+.is-sources-only .answer-markdown :deep(blockquote p:last-child) { margin-bottom: 0; }
 .answer-markdown :deep(pre) { border-radius:15px; }
 .composer-wrap { padding:16px 28px 20px; background:linear-gradient(180deg,#f8f9fc00,#f8f9fc 30%); }
 .composer { border:1px solid #d9e0eb; border-radius:24px; background:#fff; box-shadow:0 8px 28px #233b6010,inset 0 1px 0 #fff; }
@@ -4681,23 +5256,6 @@ a:focus-visible {
 .send-button { background:#0b76e8; }
 .send-button:hover:not(:disabled) { background:#005fc6; }
 .composer-meta { color:#768293; font-size:11px; }
-.citation-details { display:block; margin-top:16px; padding:0; border:0; border-top:1px solid #e5ebf2; border-radius:0; background:transparent; box-shadow:none; }
-.citation-details summary { display:flex; align-items:center; gap:9px; width:fit-content; padding:10px 2px; color:#426480; cursor:pointer; list-style:none; font-size:11px; font-weight:620; }
-.citation-details summary::-webkit-details-marker { display:none; }
-.citation-details summary span { color:#8290a0; font-weight:500; }
-.citation-details summary i { display:inline-block; margin-left:4px; color:#8290a0; font-size:15px; font-style:normal; transition:transform .24s ease; }
-.citation-details[open] summary i { transform:rotate(180deg); }
-.citation-details .source-reference-list { gap:0; padding:2px 0 0; border-top:0; }
-.citation-details .source-reference-list a,.citation-details .source-reference-list > div { align-items:flex-start; padding:10px 2px; border-bottom:1px solid #eff2f6; color:#324b64; font-size:12px; }
-.citation-details .source-reference-list span { width:22px; height:22px; flex-basis:22px; border-radius:7px; background:#e8f2ff; color:#0b6acb; font-size:10px; }
-.citation-details .source-reference-list strong { display:grid; gap:4px; overflow:visible; white-space:normal; font-weight:620; }
-.citation-details .source-reference-list small { color:#728092; font-size:10px; font-weight:450; }
-.web-sources { border:0; border-top:1px solid #e5ebf2; border-radius:0; background:transparent; box-shadow:none; }
-.web-sources .source-panel-mark { display:none; }
-.web-sources .source-panel-header { padding:8px 0; }
-.web-sources .source-panel-header strong { font-size:12px; }
-.web-source-list { gap:0; }
-.web-source-list a { border:0; border-bottom:1px solid #eef1f6; border-radius:0; background:transparent; }
 .knowledge-gap { gap:12px; margin-top:14px; padding:10px 0 0; border:0; border-top:1px solid #edf1f5; border-radius:0; background:transparent; }
 .knowledge-gap strong { color:#657487; font-size:11px; font-weight:600; }
 .knowledge-gap span { color:#8792a1; }
@@ -4705,5 +5263,43 @@ a:focus-visible {
 .knowledge-gap button:hover { background:transparent; text-decoration:underline; }
 @keyframes conversation-appear { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 @media (max-width:760px) { .chat-header { grid-template-columns:auto 1fr; }.message-list { width:calc(100% - 28px); padding-top:30px; }.message-row { margin-bottom:24px; }.message-content { max-width:calc(100% - 39px); }.answer-bubble { padding:13px 15px; border-radius:5px 18px 18px 18px; }.composer-wrap { padding:11px 12px 14px; }.composer textarea { font-size:16px; } }
-@media (prefers-reduced-motion:reduce) { .message-row { animation:none; }.citation-details summary i { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .message-row { animation:none; } }
+.attendance-identity-action,.attendance-record-link{display:inline-flex;align-items:center;min-block-size:44px;margin-top:8px;color:var(--assistant-accent,#245bba);text-underline-offset:4px}
+.attendance-record-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.night-answer-links { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+</style>
+
+<style scoped>
+.answer-explanation{margin-top:8px;max-width:70ch;color:#425773}
+.answer-explanation summary{min-height:44px;align-content:center;padding-inline:3px;color:#315681;font-size:13px;cursor:pointer}
+.answer-explanation summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.course-absence-evidence ul { padding: 0; margin: 0; list-style: none; }
+.course-absence-evidence li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 3px;
+  border-block-start: 1px solid var(--page-line, #e2e7ed);
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+.course-absence-evidence li strong { min-inline-size: 0; overflow-wrap: break-word; }
+.course-absence-evidence li span { margin-inline-start: auto; }
+.course-absence-evidence p { margin: 7px 3px 2px; font-size: .82rem; }
+.course-assessment-sources { margin: 10px 0 0; padding: 0; list-style: none; }
+.course-assessment-sources a {
+  display: block;
+  min-block-size: 44px;
+  align-content: center;
+  border-block-start: 1px solid var(--page-line, #e2e7ed);
+  color: var(--assistant-accent, #315681);
+  font-size: .84rem;
+  overflow-wrap: break-word;
+  padding-block: 5px;
+  text-underline-offset: 3px;
+}
+.course-assessment-sources a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media(max-width:480px){.message-content :deep(.student-leave .leave-search){grid-template-columns:minmax(0,1fr)}}
+.answer-explanation[open] .answer-markdown{padding:2px 5px 8px}
 </style>

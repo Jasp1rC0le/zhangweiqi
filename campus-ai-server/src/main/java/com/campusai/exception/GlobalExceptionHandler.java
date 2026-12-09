@@ -1,7 +1,9 @@
 package com.campusai.exception;
 
+import com.campusai.controller.ClassCheckInController;
 import com.campusai.dto.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,13 +27,15 @@ public class GlobalExceptionHandler {
             org.springframework.transaction.CannotCreateTransactionException.class,
             org.springframework.transaction.TransactionTimedOutException.class})
     public ResponseEntity<ApiErrorResponse> handleTemporaryDataFailure(HttpServletRequest request) {
-        // A transport/commit failure can leave a write result unknown. Never
-        // promise rollback or invite an automatic mutation retry.
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .cacheControl(org.springframework.http.CacheControl.noStore()).header("Retry-After","2")
-                .contentType(MediaType.APPLICATION_JSON).body(new ApiErrorResponse(503,"Service Unavailable",
-                        "数据服务暂时繁忙，结果尚未确认；请重新读取核对，勿重复提交",
-                        request.getRequestURI(),LocalDateTime.now(),Map.of()));
+        boolean checkIn = Boolean.TRUE.equals(request.getAttribute(ClassCheckInController.SUBMISSION_REQUEST));
+        var response = ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .cacheControl(org.springframework.http.CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON);
+        // A lost commit reply leaves the outcome unknown even when the database is temporarily busy.
+        if (!checkIn) response.header(HttpHeaders.RETRY_AFTER, "2");
+        String message = checkIn ? "签到结果待核对，请查看考勤记录"
+                : "数据服务暂时繁忙，结果尚未确认；请重新读取核对，勿重复提交";
+        return response.body(new ApiErrorResponse(503, "Service Unavailable", message,
+                request.getRequestURI(), LocalDateTime.now(), Map.of()));
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
@@ -186,6 +190,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(status)
+                .headers(exception.getHeaders())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(response);
     }

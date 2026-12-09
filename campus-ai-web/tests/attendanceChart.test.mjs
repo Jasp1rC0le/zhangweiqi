@@ -49,12 +49,11 @@ test('the ring is code-native, keyboard-readable, and never reads or writes priv
   assert.match(source, /:disabled="!model.total"/); assert.match(source, /暂无占比/)
   assert.doesNotMatch(source, /fetch\(|axios|@\/api|localStorage|canvas|setInterval|requestAnimationFrame/)
 })
-test('compact chat preserves named task actions and the existing send boundary without extra instructions', () => {
+test('empty chat keeps its focused title and recommended question', () => {
   const source = readFileSync(new URL('../src/components/ChatStart.vue', import.meta.url), 'utf8')
-  assert.match(source, /今天想聊什么？/); assert.doesNotMatch(source, /CampMark|chat-start-arrow/)
-  assert.match(source, /<strong[^>]*>我的课表<\/strong>/); assert.match(source, /<strong[^>]*>{{ item.title }}<\/strong>/)
-  assert.match(source, /aria-label="开始校园任务"/)
-  assert.doesNotMatch(source, /chat-start-subtitle|item.description/)
+  assert.match(source, /<h1 class="chat-start-title">今天有什么安排？<\/h1>/)
+  assert.match(source, /<ChatPromptPreview/)
+  assert.doesNotMatch(source, /CampMark|<nav|chat-start-action|chat-start-subtitle/)
   assert.doesNotMatch(source, /submitPrompt|sendMessage|axios|fetch\(/)
 })
 test('chat keeps one bottom dock across empty, history, operations and voice states', () => {
@@ -66,7 +65,7 @@ test('chat keeps one bottom dock across empty, history, operations and voice sta
   assert.match(css, /\.composer-wrap \{ margin-top: auto;/)
   assert.doesNotMatch(css, /\.landing|\.pro-view|\.login-view|display: none|height[^;]*transition/)
   const teaching = readFileSync(new URL('../src/views/TeachingView.vue', import.meta.url), 'utf8')
-  assert.match(teaching, /v-show="!leadership \|\| filtersExpanded"/)
-  assert.match(teaching, /aria-controls="teaching-query-filters"/)
-  assert.match(teaching, /课程筛选：\{\{ state.lessonQuery.search \}\}/)
+  assert.match(teaching, /<AttendanceRegisterPanel v-if="studentWorkspace && showStudentRecords"[^>]+student-semester/)
+  assert.match(teaching, /<TeachingAnalyticsPanel v-if="!focused && leadership/ )
+  assert.match(teaching, /class="teacher-day-heading"/); assert.match(teaching, /课前十分钟站内提醒/)
 })

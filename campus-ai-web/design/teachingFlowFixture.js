@@ -250,8 +250,8 @@ export function createTeachingFlowFixture({ largeScope = false,largeClass=false,
       const recipients = c.entries.filter(e=>!e.withdrawn).map(e=>memberFor(e.studentId)).filter(Boolean)
         .filter((m) => m.userId != null)
         .map((m) => ({ userId: m.userId, kind: 'STUDENT_CLASS', before: 3600 }))
-      if (seconds <= 300 && approvedIdentity(c.teacherId, 'TEACHER'))
-        recipients.push({ userId: c.teacherId, kind: 'TEACHER_ROSTER', before: 300 })
+      if (seconds <= 600 && approvedIdentity(c.teacherId, 'TEACHER'))
+        recipients.push({ userId: c.teacherId, kind: 'TEACHER_ROSTER', before: 600 })
       for (const r of recipients) {
         const key = `${c.id}:${r.userId}:${r.kind}`
         if (notices.has(key)) continue
@@ -814,6 +814,13 @@ export function createTeachingFlowFixture({ largeScope = false,largeClass=false,
       return reply({ schedule: old })
     }
     if (config.url === '/api/teaching/access') return reply({ enabled: true, views: views(),governanceEnabled:true })
+    if(config.url==='/api/teaching/teacher-day') {
+      if(!views().includes('TEACHER'))fail(403,'模拟身份没有已确认任课权限')
+      const date=chinaDate(new Date(now))
+      const response=await adapter({...config,url:'/api/teaching/lessons/page',params:{...config.params,view:'TEACHER',from:date,to:date}})
+      const reminders=courses.filter(c=>allows(c,'TEACHER')&&c.date===date&&!c.cancelled&&!c.finalized&&Date.parse(stamp(c))>Date.parse(now)&&Date.parse(stamp(c))<=Date.parse(now)+600000).map(c=>lesson(c,'TEACHER'))
+      return reply({date,serverNow:now,page:response.data,reminders})
+    }
     if (config.url === '/api/teaching/lessons/page') {
       const params=config.params||{},view=selectedView(params.view),page=Number(params.page||0),size=Number(params.size||50),search=String(params.search||'').trim()
       if(!Number.isInteger(page)||page<0||!Number.isInteger(size)||size<1||size>100||search.length>100)fail(400,'模拟课程页码或搜索无效')

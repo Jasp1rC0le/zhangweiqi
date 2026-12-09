@@ -3,6 +3,7 @@ package com.campusai.service.impl;
 import com.campusai.dto.CreateUserRequest;
 import com.campusai.exception.UsernameAlreadyExistsException;
 import com.campusai.mapper.UserMapper;
+import com.campusai.security.AccountPasswordPolicy;
 import com.campusai.service.UserService;
 import com.campusai.user.entity.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +22,8 @@ public class UserServiceImpl implements UserService {
     private final SchoolMapper schoolMapper;
     private final JdbcTemplate jdbc;
     private final com.campusai.teaching.TeachingIdentityService identities;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.campusai.teaching.TeachingSelectionService studentSelection;
 
     public UserServiceImpl(
             UserMapper userMapper,
@@ -42,7 +45,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User register(CreateUserRequest request) {
+        AccountPasswordPolicy.validateNew(request.getPassword());
         String identity = identities.registrationRole(request.getTeachingIdentity());
+        boolean withStudentIdentity = request.getStudentNumber()!=null || request.getStudentName()!=null;
+        if(withStudentIdentity){
+            if(!"STUDENT".equals(identity)||request.getStudentNumber()==null||request.getStudentNumber().isBlank()||request.getStudentName()==null||request.getStudentName().isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"请填写本人学号和姓名");
+            if(studentSelection==null||!studentSelection.nameClaimsAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"学籍注册尚未开放，本次未创建账号");
+        }
         if (!Boolean.TRUE.equals(request.getPrivacyAccepted())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请先阅读并同意隐私说明");
         }
@@ -63,6 +72,8 @@ public class UserServiceImpl implements UserService {
                     "学校不存在或暂不可用"
             );
         }
+        // Match the existing claim/review lock order before inserting the new account.
+        if(withStudentIdentity)jdbc.queryForList("SELECT id FROM users WHERE school_id=? AND role='ADMIN' ORDER BY id FOR UPDATE",request.getSchoolId());
 
         User user = new User();
         user.setUsername(username);
@@ -84,6 +95,7 @@ public class UserServiceImpl implements UserService {
                 user.getId(), request.getPolicyVersion());
 
         if (!"STUDENT".equals(identity)) identities.apply(user.getId(), new com.campusai.teaching.TeachingIdentityService.Apply(identity, 0));
+        if(withStudentIdentity)studentSelection.claim(user.getId(),new com.campusai.teaching.TeachingSelectionService.Claim(request.getStudentNumber(),0,request.getStudentName()));
 
         return userMapper.findById(user.getId());
     }

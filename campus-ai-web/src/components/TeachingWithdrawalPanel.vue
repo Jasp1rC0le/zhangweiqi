@@ -43,7 +43,7 @@ onBeforeUnmount(()=>{disposed.value=true;resource.reset()})
 </script>
 <template>
   <details class="withdrawal-panel"><summary>调整已建课程名单</summary>
-    <p>{{ allowReenroll?'核实原课程退课或重新选课，只调整未来安排，过去考勤保留。转班、离校与复学在下方单独核对。':'只处理核实后的退课，保留过去考勤。当前后端未开放重新选课。' }}</p>
+    <p>{{ allowReenroll?'退课或重选只调整未来课次。其他变动见“学籍变更”。':'只处理核实后的退课，保留过去考勤。当前后端未开放重新选课。' }}</p>
     <div v-if="allowReenroll" class="enrollment-modes" role="group" aria-label="名单办理事项"><button type="button" :aria-pressed="mode==='WITHDRAW'" :disabled="busy" @click="changeMode('WITHDRAW')">办理退课</button><button type="button" :aria-pressed="mode==='REENROLL'" :disabled="busy" @click="changeMode('REENROLL')">重新选课</button></div>
     <TeachingScopePicker v-model="choice" :owner="owner" kind="COURSE" label="待核对课程" :disabled="busy" :refresh="refresh" />
     <button type="button" :disabled="busy || !choice" @click="load">{{ state.loading?'读取中':'读取课程名单' }}</button>

@@ -32,7 +32,7 @@ onBeforeUnmount(()=>{disposed=true;cancelExportFocus();resource.dispose()})
       <p v-if="!active" class="management-warning" role="status">请先完成当前编辑</p>
       <template v-else>
         <form v-if="state.access" class="management-filters" @submit.prevent="load()">
-          <label>操作类型<select v-model="kind" :disabled="state.busy"><option value="ALL">全部已启用类型</option><option v-for="category in state.access.categories" :key="category.key" :value="category.key" :disabled="!category.enabled">{{ category.label }}{{ category.enabled?'':'（尚未启用）' }}</option></select></label>
+          <label>操作类型<SelectField v-model="kind" :disabled="state.busy"><option value="ALL">全部已启用类型</option><option v-for="category in state.access.categories" :key="category.key" :value="category.key" :disabled="!category.enabled">{{ category.label }}{{ category.enabled?'':'（尚未启用）' }}</option></SelectField></label>
           <label>开始日期<DateField v-model="from" required :disabled="state.busy"  /></label>
           <label>结束日期<DateField v-model="to" :min="from" :max="addDays(from||chinaDate(),30)" required :disabled="state.busy"  /></label>
           <label class="management-search">查人、课程或依据<input v-model="search" maxlength="80" placeholder="姓名、学号、课程或记录编号" :disabled="state.busy" /></label>

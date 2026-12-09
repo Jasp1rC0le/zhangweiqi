@@ -1,15 +1,18 @@
 import axios from 'axios'
 
 export const isSessionExpired = error => error?.response?.status === 401
+export const isSessionStale = error => error?.code === 'ERR_CANCELED' && error?.message === '登录状态已变化，请重新操作'
 
 const publicPosts = new Set([
-  '/api/auth/login', '/api/users', '/api/auth/password-reset/request',
-  '/api/auth/password-reset/confirm', '/api/auth/email/verify',
+  '/api/auth/login', '/api/users', '/api/users/registration', '/api/auth/password-reset/request',
+  '/api/auth/password-reset/check', '/api/auth/password-reset/confirm', '/api/auth/email/verify',
+  '/api/auth/teacher-activation/preview', '/api/auth/teacher-activation/activate', '/api/contact-messages',
 ])
+const publicGets = new Set(['/api/schools', '/api/contact-messages/capabilities'])
 // Exact method/path pairs, not an auth-path prefix. This is client recovery
 // behavior only; the server remains responsible for authorization and throttling.
 const isPublicRequest = config => (config.method === 'post' && publicPosts.has(config.url))
-  || (config.method === 'get' && config.url === '/api/schools')
+  || (config.method === 'get' && publicGets.has(config.url))
 
 function principalKey(user) {
   const id = String(user?.id ?? '')
@@ -38,12 +41,13 @@ export function createSessionClient({ baseURL, onExpired = () => {}, adapter, wi
     activeStreams.clear()
     for (const request of activeRequests) { request.controller.abort(stale()); request.release() }
   }
-  const expire = () => {
+  const expire = (reason = 'invalidated') => {
     if (notified) return
+    const expiredPrincipal = principal
     setToken('')
     notified = true
     blocked = true
-    onExpired()
+    onExpired(reason, expiredPrincipal)
   }
   function refreshAccess() {
     checkExternal()
@@ -110,7 +114,7 @@ export function createSessionClient({ baseURL, onExpired = () => {}, adapter, wi
     if (config && config._sessionGeneration !== generation) throw stale()
     if (!isSessionExpired(error) || !config) throw error
     if (isPublicRequest(config) || ['/api/auth/logout', '/api/auth/refresh'].includes(config.url)) throw error
-    if (config._retried) { expire(); throw error }
+    if (config._retried) { expire('expired'); throw error }
     config._retried = true
     try {
       if (config._callerSignal?.aborted) throw new axios.CanceledError('请求已取消')
@@ -126,7 +130,7 @@ export function createSessionClient({ baseURL, onExpired = () => {}, adapter, wi
       })
     }
     catch (refreshError) {
-      if (isSessionExpired(refreshError)) expire()
+      if (isSessionExpired(refreshError)) expire('expired')
       throw refreshError
     }
     return http(config)
@@ -167,14 +171,14 @@ export function createSessionClient({ baseURL, onExpired = () => {}, adapter, wi
         try { await waitForRefresh() }
         catch (error) {
           checkIdentity()
-          if (isSessionExpired(error)) expire()
+          if (isSessionExpired(error)) expire('expired')
           throw error
         }
         checkIdentity()
         response = await request(token, controller.signal)
         checkIdentity()
         if (response.status === 401) {
-          expire()
+          expire('expired')
           if (!consume) return response
           throw new axios.AxiosError('登录已失效，请重新登录', undefined, undefined, undefined, response)
         }

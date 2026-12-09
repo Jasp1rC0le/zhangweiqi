@@ -7,7 +7,7 @@ const marker = ref(), box = ref(null)
 let controller
 const position = computed(() => box.value ? {
   width: `${box.value.width}px`, height: `${box.value.height}px`,
-  transform: `translate3d(${box.value.x}px, ${box.value.y}px, 0)`,
+  transform: `translate(${box.value.x}px, ${box.value.y}px)`,
 } : undefined)
 onMounted(() => { controller = createSelectionIndicator(marker.value?.parentElement, value => { box.value = value }, { selector: props.selector }) })
 watch(() => props.activeKey, () => controller?.update(true), { flush: 'post' })

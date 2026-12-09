@@ -8,7 +8,7 @@ function check(scope,detail){
 }
 export function onTimePageCandidates(detail,marks){
   if(!detail?.canMark || detail.lesson?.cancelled || detail.lesson?.finalized)return[]
-  return detail.entries.filter(e=>e.status==='UNKNOWN'&&Object.hasOwn(marks,e.studentId)&&marks[e.studentId]==='UNKNOWN').map(e=>e.studentId)
+  return detail.entries.filter(e=>e.status==='UNKNOWN'&&!e.deviceReviewPending&&Object.hasOwn(marks,e.studentId)&&marks[e.studentId]==='UNKNOWN').map(e=>e.studentId)
 }
 export function planOnTimePage(scope,detail,marks){
   check(scope,detail)

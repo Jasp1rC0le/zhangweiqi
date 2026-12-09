@@ -5,9 +5,12 @@ import com.campusai.ai.model.AiChatMessage;
 import com.campusai.ai.model.AiModelProfile;
 import com.campusai.ai.model.AiModelResult;
 import com.campusai.ai.usage.AiCallAdmission;
+import com.campusai.ai.usage.AiQuotaExceededException;
 import com.campusai.ai.usage.AiUsageRecorder;
+import com.campusai.exception.AiModelException;
 import com.campusai.mapper.UserMapper;
 import com.campusai.user.entity.User;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,8 +20,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.function.Consumer;
 
-/** Models interpret questions and answer from the caller's authorized unified timetable. */
+/** Interprets questions, then answers with the caller's authorized unified timetable. */
 @Service
 public class NaturalTimetableService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
@@ -45,12 +49,18 @@ public class NaturalTimetableService {
         """;
 
     public record Previous(String from,String to,String period,String selection,String detail,String anchor,String course,String perspective,String focus,String focusName) {}
-    public record Request(String question, Previous previous, String previousQuestion) {
+    public record Request(String question, Previous previous, String previousQuestion, Boolean allowDirectFacts) {
+        public Request(String question,Previous previous,String previousQuestion){this(question,previous,previousQuestion,null);}
         public Request(String question,Previous previous){this(question,previous,null);}
     }
     public record Query(String from,String to,String period,String selection,String detail,String anchor,String course,String perspective) {}
     public record Interpreter(String provider,String model) {}
-    public record Response(int version,Query query,String clarification,ScheduleQueryEngine.Answer result,Interpreter interpreter,TimetableAnswerWriter.Narration narration) {
+    public record Narration(String mode,String provider,String model,String reason) {}
+    public record Response(int version,Query query,String clarification,ScheduleQueryEngine.Answer result,Interpreter interpreter,Narration narration,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String fallback) {
+        public Response(int version,Query query,String clarification,ScheduleQueryEngine.Answer result,Interpreter interpreter,Narration narration){
+            this(version,query,clarification,result,interpreter,narration,null);
+        }
         public Response(int version,Query query,String clarification,ScheduleQueryEngine.Answer result,Interpreter interpreter){this(version,query,clarification,result,interpreter,null);}
     }
     private final AiModelClient model;
@@ -60,19 +70,18 @@ public class NaturalTimetableService {
     private final UnifiedTimetableService timetable;
     private final ObjectMapper json;
     private final Clock clock;
-    private final TimetableAnswerWriter writer;
 
-    @Autowired public NaturalTimetableService(AiModelClient model,AiCallAdmission admission,AiUsageRecorder usage,UserMapper users,UnifiedTimetableService timetable,ObjectMapper json,TimetableAnswerWriter writer) {
-        this(model,admission,usage,users,timetable,json,Clock.systemUTC(),writer);
+    @Autowired public NaturalTimetableService(AiModelClient model,AiCallAdmission admission,AiUsageRecorder usage,UserMapper users,UnifiedTimetableService timetable,ObjectMapper json) {
+        this(model,admission,usage,users,timetable,json,Clock.systemUTC());
     }
     public NaturalTimetableService(AiModelClient model,AiCallAdmission admission,AiUsageRecorder usage,UserMapper users,UnifiedTimetableService timetable,ObjectMapper json,Clock clock) {
-        this(model,admission,usage,users,timetable,json,clock,null);
-    }
-    public NaturalTimetableService(AiModelClient model,AiCallAdmission admission,AiUsageRecorder usage,UserMapper users,UnifiedTimetableService timetable,ObjectMapper json,Clock clock,TimetableAnswerWriter writer) {
-        this.model=model;this.admission=admission;this.usage=usage;this.users=users;this.timetable=timetable;this.json=json;this.clock=clock;this.writer=writer;
+        this.model=model;this.admission=admission;this.usage=usage;this.users=users;this.timetable=timetable;this.json=json;this.clock=clock;
     }
 
     public Response ask(long userId, Request request) {
+        return ask(userId,request,null);
+    }
+    public Response ask(long userId, Request request,Consumer<String> delta) {
         User user=active(userId,null);long school=user.getSchoolId();
         if(request==null || request.question()==null || request.question().isBlank() || request.question().length()>300)
             throw bad("请用300字以内描述本人课表问题");
@@ -80,10 +89,21 @@ public class NaturalTimetableService {
         if(request.previousQuestion()!=null&&request.previousQuestion().length()>300)throw bad("前次问题过长，请重新描述课表范围");
         var messages=messages(request.question().strip(),previous,request.previousQuestion());
         int estimate=(int)Math.min(Integer.MAX_VALUE,messages.stream().mapToLong(m->m.content().length()).sum()/2+AiModelProfile.STANDARD.getMaxOutputTokens());
-        var reservation=admission.reserveTokens(userId,estimate);
+        AiCallAdmission.Reservation reservation;
+        try { reservation=admission.reserveTokens(userId,estimate); }
+        catch(AiQuotaExceededException exhausted) {
+            if (!Boolean.TRUE.equals(request.allowDirectFacts())) throw exhausted;
+            return directFacts(userId,school);
+        }
         AiModelResult response;
-        try { response=model.chat(messages,AiModelProfile.STANDARD); }
-        catch(RuntimeException failure) { admission.release(userId,reservation);throw failure; }
+        try { response=model.chatStructured(messages,AiModelProfile.STANDARD); }
+        catch(RuntimeException failure) {
+            admission.release(userId,reservation);
+            if (Boolean.TRUE.equals(request.allowDirectFacts()) && !Thread.currentThread().isInterrupted() &&
+                (failure instanceof AiQuotaExceededException || failure instanceof AiModelException))
+                return directFacts(userId,school);
+            throw failure;
+        }
         admission.settle(userId,reservation,actualTokens(response,messages,estimate));
         // Existing nullable message_id records metering without storing a private conversation.
         usage.record(userId,null,response);
@@ -100,10 +120,11 @@ public class NaturalTimetableService {
         Query query=resolve(intent,previous);
         var answer=timetable.query(userId,LocalDate.parse(query.from()),LocalDate.parse(query.to()),query.period(),query.selection(),query.detail(),dateTime(query.anchor()),query.course(),query.perspective());
         active(userId,school);
-        if(writer==null)return new Response(1,query,null,answer,interpreter);
-        var written=writer.write(userId,request.question(),answer,()->{active(userId,school);return timetable.query(userId,LocalDate.parse(query.from()),LocalDate.parse(query.to()),query.period(),query.selection(),query.detail(),dateTime(query.anchor()),query.course(),query.perspective());});
-        active(userId,school);
-        return new Response(1,query,null,written.result(),interpreter,written.narration());
+        if (answer == null) return new Response(1,query,null,null,interpreter);
+        // The streamed text and the completed record come from the same authorized read.
+        if (delta != null) delta.accept(answer.answer());
+        return new Response(1,query,null,answer,interpreter,
+                new Narration("facts",null,null,answer.count()==0 ? "empty" : "verified"));
     }
 
     private List<AiChatMessage> messages(String question,Previous previous,String previousQuestion) {
@@ -123,6 +144,11 @@ public class NaturalTimetableService {
             context.put("previous",prior);
         }
         return List.of(new AiChatMessage("system",SYSTEM),new AiChatMessage("user",json.writeValueAsString(context)));
+    }
+
+    private Response directFacts(long userId,long school) {
+        active(userId,school);
+        return new Response(1,null,null,null,null,null,"direct_query");
     }
 
     private Previous validatePrevious(Previous p) {

@@ -57,18 +57,18 @@ public class CalendarLinkService {
             (rs,n)->new Grant(rs.getString(1),rs.getLong(2),rs.getString(3),rs.getString(4),rs.getTimestamp(5).toInstant()),user,Timestamp.from(now()));}
     private int minutes(Grant grant){return Integer.parseInt(grant.action().substring("CAL_FEED_".length()));}
     private LocalDate day(){return LocalDate.now(clock.withZone(ZONE));}
-    private Link view(Grant grant,Integer count){return new Link(true,web+"/api/calendar-feed/"+grant.id()+"."+signer.calendarLinkProof(grant.id())+"/calendar.ics",grant.expires(),minutes(grant),count,day(),day().plusDays(27));}
-    private ScheduleExportSource.Filter filter(int minutes){return new ScheduleExportSource.Filter("PERSONAL","STUDENT",day(),day().plusDays(27),"","ALL","ICS","",true,minutes);}
+    private Link view(Grant grant,Integer count){var range=source.personalCalendarRange(grant.user(),day());return new Link(true,web+"/api/calendar-feed/"+grant.id()+"."+signer.calendarLinkProof(grant.id())+"/calendar.ics",grant.expires(),minutes(grant),count,range.from(),range.to());}
+    private ScheduleExportSource.Filter filter(long user,int minutes){var range=source.personalCalendarRange(user,day());return new ScheduleExportSource.Filter("PERSONAL","STUDENT",range.from(),range.to(),"","ALL","ICS","",true,minutes);}
     public Link status(long user){return status(user,()->true);}
     @Transactional(isolation=Isolation.REPEATABLE_READ)
-    public Link status(long user,java.util.function.BooleanSupplier session){long school=activeSchool(user,true);if(!session.getAsBoolean())throw error(401,"登录状态已变化");return ownGrants(user).stream().filter(g->Long.toString(school).equals(g.school())).findFirst().map(g->view(g,null)).orElse(new Link(false,null,null,30,null,day(),day().plusDays(27)));}
+    public Link status(long user,java.util.function.BooleanSupplier session){long school=activeSchool(user,true);if(!session.getAsBoolean())throw error(401,"登录状态已变化");var grant=ownGrants(user).stream().filter(g->Long.toString(school).equals(g.school())).findFirst();if(grant.isPresent())return view(grant.get(),null);var range=source.personalCalendarRange(user,day());return new Link(false,null,null,30,null,range.from(),range.to());}
     public Link enable(long user,int minutes){return enable(user,minutes,()->true);}
     @Transactional(isolation=Isolation.REPEATABLE_READ)
     public Link enable(long user,int minutes,java.util.function.BooleanSupplier session){
         if(!Set.of(5,10,15,30).contains(minutes))throw error(400,"请选择5、10、15或30分钟");
         long school=activeSchool(user,true);
         if(!session.getAsBoolean())throw error(401,"登录状态已变化");
-        var snapshot=source.read(user,filter(minutes));
+        var snapshot=source.read(user,filter(user,minutes));
         if(snapshot.entries().stream().anyMatch(row->row.startTime()==null||row.endTime()==null))throw error(400,"课程钟点未补齐，请先核对课表");
         int count=(int)snapshot.entries().stream().filter(row->!row.cancelled()).count();
         if(count==0)throw error(400,"当前没有可导入的本人课程");
@@ -106,7 +106,7 @@ public class CalendarLinkService {
         synchronized(cache){Cached cached=cache.get(id);if(cached!=null&&cached.until().isAfter(now()))return new Calendar(cached.bytes().clone(),cached.sha());}
         if(!encoders.tryAcquire())throw error(503,"日历暂时繁忙");
         try{
-            var snapshot=source.read(grant.user(),filter(minutes(grant)));
+            var snapshot=source.read(grant.user(),filter(grant.user(),minutes(grant)));
             // An unknown clock must never preserve an old timed alarm or invent a new one.
             var known=snapshot.entries().stream().filter(row->row.startTime()!=null&&row.endTime()!=null)
                     .map(row->new ScheduleExportSource.Row(row.id(),row.date(),row.name(),row.room(),"","",row.startTime(),row.endTime(),row.timeLabel(),List.of("PERSONAL"),row.cancelled())).toList();

@@ -185,7 +185,6 @@ async function routeScopeFixture() {
     editorScope: { key: () => 'import:draft1' },
     batchImport: { value: { draftKey: () => 'batch:draft2' } },
     careerPanel: { value: { draftKey: () => 'career:draft3' } },
-    canteenPanel: { value: { draftKey: () => 'canteen:draft4' } },
   }
   const scope = vm.runInNewContext(`${source.slice(start, end)}\nrouteScope`, context, {
     timeout: 100,
@@ -198,7 +197,6 @@ timed('actual aggregate route scope includes hidden catalogue and batch drafts',
     'import:draft1',
     'batch:draft2',
     'career:draft3',
-    'canteen:draft4',
   ])
   f.context.editorOwner.value = ''
   assert.equal(f.scope(), null)
@@ -278,7 +276,6 @@ timed(
     assert.doesNotMatch(parent, /<section v-else class="review-list feedback-list">/)
     for (const [component, key, ref] of [
       ['AdminCareerPanel', 'career', 'careerPanel'],
-      ['AdminCanteenPanel', 'canteens', 'canteenPanel'],
     ]) {
       assert.match(
         parent,

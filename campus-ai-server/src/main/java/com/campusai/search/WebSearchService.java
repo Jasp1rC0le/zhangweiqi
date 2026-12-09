@@ -12,7 +12,29 @@ public interface WebSearchService {
 
     List<WebSearchResult> search(String query);
 
+    default List<WebSearchResult> search(String query, List<String> allowedDomains) {
+        return search(query);
+    }
+
     default boolean isAvailable() {
         return false;
+    }
+
+    default boolean permitsOfficialReads() {
+        return isAvailable();
+    }
+
+    interface WithOutcome extends WebSearchService {
+        WebSearchOutcome lookup(String query, List<String> allowedDomains);
+
+        @Override
+        default List<WebSearchResult> search(String query) {
+            return search(query, List.of());
+        }
+
+        @Override
+        default List<WebSearchResult> search(String query, List<String> allowedDomains) {
+            return lookup(query, allowedDomains).sources();
+        }
     }
 }

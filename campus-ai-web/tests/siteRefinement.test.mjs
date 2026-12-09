@@ -53,7 +53,7 @@ test('learning layout retains all four fields, consent and existing explicit sub
 
 test('timetable primary actions stay compact while role checks and export scope remain guarded',()=>{
  const source=read('src/views/TimetableView.vue')
- assert.match(source,/<CalendarImportAction/);assert.match(source,/:disabled="blocked\|\|!personal.schedule"/);assert.match(source,/v-if="!leadership" command="import"/);assert.match(source,/v-if="!leadership" command="operations"/);assert.match(source,/:disabled="!calendarExportContext"/);assert.match(source,/scheduleExportPanel.value\?\.open\(calendarExportContext.value\)/)
+ assert.match(source,/<CalendarImportAction v-else-if="!leadership&&personal.schedule"/);assert.match(source,/v-else-if="firstImport"[^>]+@click="openImport\('academic'\)"/);assert.match(source,/v-if="!leadership" command="import"/);assert.match(source,/v-if="!leadership" command="operations"/);assert.match(source,/:disabled="!calendarExportContext"/);assert.match(source,/scheduleExportPanel.value\?\.open\(calendarExportContext.value\)/)
  assert.match(source,/class-reminder-preferences/);assert.match(source,/<CourseTeacherLink/);assert.doesNotMatch(source,/<ClassReminderPanel/)
 })
 

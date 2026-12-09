@@ -1,0 +1,12 @@
+/* Smooth the corners of application surfaces and controls at their existing radii. */
+:where(
+  .auth-dialog, .admin-login-card, .account-group, .action-card,
+  .check-in-title, .check-in-panel, .roll-call, .roll-call > header, .attendance-cockpit,
+  .scan-dialog, .bulk-confirmation, .leave-image-preview, .el-dialog, .el-message-box,
+  .composer, .visual-course, .visual-daily-course, .control-face, .date-field, .time-field,
+  .el-input__wrapper, .el-select__wrapper,
+  .work-button, .work-btn, .teaching-button, .check-in-primary, .check-in-secondary, .scan-entry,
+  .auth-dialog .form-submit, .account-form :is(button, input), .action-card :is(button, input, .action-primary)
+) {
+  corner-shape: squircle;
+}

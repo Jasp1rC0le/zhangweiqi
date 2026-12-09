@@ -45,6 +45,8 @@ public class TeachingGovernanceService {
         String source=authorized.from(),where=authorized.where(),base;
         if("AUDIT".equals(f.kind())) {
             source+=" JOIN teaching_attendance_audit h ON h.lesson_id=a.lesson_id AND h.student_id=a.student_id AND h.school_id=l.school_id LEFT JOIN users actor ON actor.id=h.actor_id AND actor.school_id=h.school_id ";
+            boolean isAdmin="ADMIN".equals(f.view()) && Integer.valueOf(1).equals(db.queryForObject("SELECT COUNT(*) FROM users WHERE id=? AND role='ADMIN' AND status=1",Integer.class,user));
+            if(!isAdmin)where+=" AND NOT (actor.role='ADMIN' OR (h.old_status<>'EXCUSED' AND h.new_status<>'EXCUSED' AND (c.teacher_id IS NULL OR h.actor_id<>c.teacher_id)))";
             base="h.recorded_at";
             String statuses=TeachingService.STATUSES.stream().sorted().map(s->"'"+s+"'").collect(java.util.stream.Collectors.joining(","));
             if(!db.queryForList("SELECT h.id"+source+where+" AND (h.old_status IS NULL OR h.new_status IS NULL OR h.old_status NOT IN ("+statuses+") OR h.new_status NOT IN ("+statuses+")) LIMIT 1",String.class,authorized.args().toArray()).isEmpty())throw error(503,"审计存在未识别状态，未返回部分记录");

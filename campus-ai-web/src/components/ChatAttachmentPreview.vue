@@ -10,8 +10,10 @@ import {
   listPrivateMaterials,
   readPrivateMaterialText,
   downloadPrivateMaterial,
+  deletePrivateMaterial,
 } from '@/api/privateMaterials'
 
+import { useScopedConfirmation } from '@/utils/useScopedConfirmation'
 const props = defineProps({
   scope: String,
   disabled: Boolean,
@@ -86,13 +88,23 @@ watch(choice, () => {
   fullText.value = text.value
   excerptNotice.value = ''
 })
-async function select(event) {
-  const file = event.target.files?.[0]
+async function selectFile(file) {
   if (!file || props.disabled) return
   reset()
   filename.value = file.name
   original.value = file
   await recognizeOriginal()
+}
+function select(event) {
+  return selectFile(event.target.files?.[0])
+}
+function canAcceptDrop() {
+  return !props.disabled && !opened.value && !libraryOpen.value && !storeBusy.value
+}
+function dropFile(file) {
+  if (!file || !canAcceptDrop()) return false
+  void selectFile(file)
+  return true
 }
 async function recognizeOriginal() {
   if(!original.value||props.disabled||busy.value||storeBusy.value||
@@ -211,6 +223,28 @@ async function download(info) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   })
 }
+const { confirm: confirmDelete, confirming: deletingOriginal } = useScopedConfirmation(
+  () => props.scope,
+  () => !props.disabled && libraryOpen.value,
+)
+async function removeOriginal(info) {
+  if (!await confirmDelete(`删除“${info.name}”和保存的提取文字？`, {
+    title: '删除私有原件', confirmText: '确认删除', cancelText: '取消',
+  })) return
+  let deleted = false
+  await storageTask(async (signal, valid) => {
+    await deletePrivateMaterial(info.id, signal)
+    if (!valid()) return
+    if (storeInfo.value?.id === info.id) storeInfo.value = null
+    const total = Math.max(0, (library.value?.total || 1) - 1)
+    if (library.value) library.value = {
+      ...library.value, total, items: library.value.items.filter(item => item.id !== info.id),
+    }
+    storeNotice.value = '已删除保存的原件和提取文字。'
+    deleted = true
+  })
+  if (deleted) await openLibrary(Math.min(libraryPage.value, Math.max(0, Math.ceil(library.value.total / 25) - 1)))
+}
 async function useStored(info) {
   await storageTask(async (signal, valid) => {
     const value = await readPrivateMaterialText(info.id, signal)
@@ -249,7 +283,7 @@ function apply() {
   })
   // Parent rejects over-limit combined drafts without losing the preview.
 }
-defineExpose({ open: () => input.value?.click(), openLibrary: () => openLibrary(), reset })
+defineExpose({ open: () => input.value?.click(), openLibrary: () => openLibrary(), reset, canAcceptDrop, dropFile })
 onBeforeUnmount(reset)
 </script>
 
@@ -299,6 +333,9 @@ onBeforeUnmount(reset)
             ><button type="button" :disabled="storeBusy || disabled" @click="download(info)">
               下载原件
             </button>
+            <button type="button" :disabled="storeBusy || disabled || deletingOriginal" @click="removeOriginal(info)">
+              删除
+            </button>
           </div>
         </li>
       </ul>
@@ -322,19 +359,18 @@ onBeforeUnmount(reset)
     <template v-if="result">
       <label v-if="destinations" class="attachment-text-label"
         >这份文件用来做什么？
-        <select v-model="purpose" aria-label="文件用途">
+        <SelectField v-model="purpose" aria-label="文件用途">
           <option value="question">只用于这次问答</option>
           <option value="knowledge">提交校园资料审核</option>
-          <option value="merchant">整理商家资料</option>
-        </select>
+        </SelectField>
       </label>
       <label v-if="result.choices?.length > 1"
         >选择内容
-        <select v-model="choice">
+        <SelectField v-model="choice">
           <option v-for="(item, index) in result.choices" :key="index" :value="index">
             {{ item.label }}
           </option>
-        </select></label
+        </SelectField></label
       >
       <label class="attachment-text-label"
         >确认文字，可删减敏感内容<textarea v-model="text" rows="4" aria-label="附件文字" />

@@ -33,7 +33,7 @@ onBeforeUnmount(close)
     <p v-if="loading" role="status">最多等待20秒，可以随时取消；不读取宏、外部链接或附件脚本</p>
     <p v-if="error" class="studio-error" role="alert">{{ error }}<button @click="open(target)">重新选择</button></p>
     <template v-if="result">
-      <label v-if="result.choices.length > 1" class="text-label">选择工作表<select v-model.number="selected"><option v-for="(item,index) in result.choices" :key="index" :value="index">{{ item.label }}</option></select></label>
+      <label v-if="result.choices.length > 1" class="text-label">选择工作表<SelectField v-model.number="selected"><option v-for="(item,index) in result.choices" :key="index" :value="index">{{ item.label }}</option></SelectField></label>
       <ul class="attachment-notes"><li v-for="warning in result.warnings" :key="warning">{{ warning }}</li></ul>
       <label class="text-label" for="attachment-extracted">提取预览 · {{ choice?.label }}</label>
       <textarea id="attachment-extracted" :value="choice?.text" rows="7" readonly spellcheck="false"></textarea>

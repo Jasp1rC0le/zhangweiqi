@@ -29,7 +29,12 @@ class TeachingResponsibilityWorkflowTest {
     TeachingIdentityService identities;TeachingAdministrativeAuditService audit;MockMvc mvc;Map<Long,String> tokens=new HashMap<>();
     String root="/api/admin/teaching/responsibilities";
     javax.sql.DataSource syntheticDataSource;
+    String mysqlSchema;
     @BeforeEach void setup()throws Exception{
+        if(syntheticDataSource==null&&"true".equals(System.getenv("ZHONGDE_MYSQL"))){
+            String port=System.getenv("ZHONGDE_MYSQL_PORT");assertNotNull(port);assertTrue(port.matches("[0-9]{4,5}"));String user=System.getenv("ZHONGDE_MYSQL_USER"),password=System.getenv("ZHONGDE_MYSQL_PASSWORD");mysqlSchema="zhongde_resp_synthetic_"+UUID.randomUUID().toString().replace("-","");
+            try(var c=java.sql.DriverManager.getConnection("jdbc:mysql://127.0.0.1:"+port+"/",user,password);var statement=c.createStatement()){statement.execute("CREATE DATABASE `"+mysqlSchema+"` CHARACTER SET utf8mb4");}syntheticDataSource=new org.springframework.jdbc.datasource.DriverManagerDataSource("jdbc:mysql://127.0.0.1:"+port+"/"+mysqlSchema+"?serverTimezone=Asia/Shanghai",user,password);
+        }
         f=new TeachingRosterWorkflowTest();f.syntheticDataSource=syntheticDataSource;f.setup();f.migration("2026-10-15-teaching-identities.sql");f.migration("2026-10-17-teaching-responsibilities.sql");
         context=new AnnotationConfigApplicationContext();context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("synthetic-flags",Map.of("app.teaching.responsibility-enabled","true")));
         context.register(TeachingRosterWorkflowTest.Tx.class);context.registerBean(PlatformTransactionManager.class,()->new DataSourceTransactionManager(f.db.getDataSource()));
@@ -45,7 +50,7 @@ class TeachingResponsibilityWorkflowTest {
         mvc=MockMvcBuilders.standaloneSetup(new TeachingResponsibilityController(service,f.json),new AdminTeachingController(f.service,f.json)).setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
     }
     void approve(long user,String role){var item=identities.apply(user,new TeachingIdentityService.Apply(role,0));identities.review(1,item.id(),new TeachingIdentityService.Review(1,"APPROVE","模拟审核"));}
-    @AfterEach void close(){if(context!=null)context.close();if(f!=null)f.close();}
+    @AfterEach void close(){if(context!=null)context.close();if(f!=null)f.close();if(mysqlSchema!=null&&syntheticDataSource!=null){try(var c=syntheticDataSource.getConnection();var statement=c.createStatement()){statement.execute("DROP DATABASE `"+mysqlSchema+"`");}catch(java.sql.SQLException failure){throw new AssertionError("Synthetic MySQL cleanup failed",failure);}}}
     TeachingResponsibilityService.Change input(long user,String role,String key,int revision,String action,String reason){return new TeachingResponsibilityService.Change(UUID.randomUUID().toString(),user,role,key,revision,action,reason);}
     int code(Runnable action){return assertThrows(ResponseStatusException.class,action::run).getStatusCode().value();}
     int count(String table){return f.db.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class);}
@@ -79,6 +84,27 @@ class TeachingResponsibilityWorkflowTest {
         f.db.update("UPDATE users SET role='ADMIN' WHERE id=10");assertEquals(404,code(()->service.request(10,input.requestId())));
         assertEquals(409,code(()->service.change(10,input)));assertEquals(one,service.request(1,input.requestId()));
         assertEquals(409,code(()->service.change(1,input(7,"COUNSELOR",f.a,1,"REVOKE","已撤销不冒认成功"))));
+    }
+    @Test void classScopedSecretaryReadsOnlyItsCapturedMembersInMergedLessonsAndNeverTheWholeCollege(){
+        f.clock.value=Instant.parse("2026-10-14T06:30:00Z");
+        service.change(1,input(8,"SECRETARY","合成学院甲",0,"REVOKE","合成缩小到班级"));
+        String key="CLASS:"+f.a;var grant=service.change(1,input(8,"SECRETARY",key,1,"GRANT","合成指定班级"));assertEquals(2,grant.revision());
+        assertEquals(List.of(f.a),f.service.classesForView(8,"SECRETARY").stream().map(TeachingService.ClassOption::id).toList());
+        var page=service.page(1,8,"SECRETARY",0,25);assertEquals(1,page.total());assertTrue(page.items().get(0).scopeLabel().contains("行政班甲"));
+        var date=LocalDate.of(2026,10,14);var detail=f.service.detail(8,"SECRETARY",f.first);assertEquals(List.of(f.studentA),detail.entries().stream().map(TeachingService.Entry::studentId).toList());assertFalse(detail.canMark());
+        var analytics=new TeachingAnalyticsService(f.db,f.service,true);var filter=new TeachingAnalyticsService.Filter("SECRETARY",date,date,null,null,null);assertEquals(1,((Number)((Map<?,?>)analytics.overview(8,filter).get("summary")).get("expected")).intValue());
+        assertEquals(404,code(()->f.service.lessons(8,"SECRETARY",date,date,f.c)));assertEquals(404,code(()->analytics.overview(8,new TeachingAnalyticsService.Filter("SECRETARY",date,date,f.b,null,null))));assertEquals(403,code(()->f.service.mark(8,f.first,new TeachingService.RollCall(0,List.of(),"",false))));
+        // Scope follows the original affiliation of this lesson after a later transfer.
+        f.db.update("UPDATE teaching_students SET class_id=? WHERE id=?",f.c,f.studentA);assertEquals(List.of(f.studentA),f.service.detail(8,"SECRETARY",f.first).entries().stream().map(TeachingService.Entry::studentId).toList());
+        // A college with a reserved-looking name must not turn this class grant into a college grant.
+        f.db.update("UPDATE teaching_classes SET college=? WHERE id=?",key,f.b);f.db.update("UPDATE teaching_attendance_scopes SET college=? WHERE student_id=?",key,f.studentB);assertEquals(1,((Number)((Map<?,?>)analytics.overview(8,filter).get("summary")).get("expected")).intValue());
+        service.change(1,input(8,"SECRETARY",key,2,"REVOKE","合成撤销班级"));assertEquals(403,code(()->f.service.lessons(8,"SECRETARY",date,date)));
+    }
+    @Test void secretaryClassScopeRejectsInvalidAndForeignKeysAndKeepsLegacyCollegeResponsibility(){
+        assertEquals(400,code(()->service.change(1,input(8,"SECRETARY","CLASS:invalid",0,"GRANT","合成无效班级"))));
+        assertEquals(400,code(()->service.change(1,input(8,"SECRETARY","class:"+f.a,0,"GRANT","合成非规范班级键"))));
+        String foreign=UUID.randomUUID().toString();f.db.update("INSERT INTO teaching_classes VALUES(?,2,'合成学院甲','外校班',?)",foreign,"foreign-secretary");assertEquals(404,code(()->service.change(1,input(8,"SECRETARY","CLASS:"+foreign,0,"GRANT","合成外校班级"))));
+        assertEquals(2,f.service.classesForView(8,"SECRETARY").size());assertTrue(service.check(1,8,"SECRETARY","合成学院甲").active());assertEquals(0,count("teaching_grant_audit"));
     }
     @Test void competingAdminsUseARealVersionAndOnlyOneMutationCommits()throws Exception{
         f.db.update("UPDATE users SET role='ADMIN' WHERE id=10");var pool=Executors.newFixedThreadPool(2);

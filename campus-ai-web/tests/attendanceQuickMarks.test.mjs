@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs'
 import {QUICK_ATTENDANCE,ATTENDANCE_STATUSES,attendanceSummary} from '../src/utils/teaching.js'
 import {createTeachingFlowFixture} from '../design/teachingFlowFixture.js'
 const api=(f,url,params={},method='get',data)=>f.adapter({url,params,method,data})
-test('three quick statuses are explicit buttons; legacy status vocabulary is retained',()=>{
+test('five direct states replace the nested picker; legacy status vocabulary is retained',()=>{
   assert.deepEqual(QUICK_ATTENDANCE.map(s=>s.label),['按时','旷课','早退']);assert.equal(ATTENDANCE_STATUSES.LATE,'迟到');assert.equal(ATTENDANCE_STATUSES.EXCUSED,'请假')
   const vue=readFileSync(new URL('../src/views/TeachingView.vue',import.meta.url),'utf8')
-  assert.match(vue,/v-for="choice in QUICK_ATTENDANCE"/);assert.match(vue,/:aria-pressed="marks\[entry.studentId\]===choice.value"/);assert.doesNotMatch(vue,/<select[^>]*v-model="marks/s);assert.match(vue,/撤销本页修改/)
+  assert.match(vue,/v-for="choice in instantOptions"/);assert.match(vue,/:aria-pressed="markSelected\(entry,choice.value\)"/);assert.doesNotMatch(vue,/<select[^>]*v-model="marks/s);assert.match(vue,/核对并重试/)
 })
 test('early leave counts remain distinct from absence and preserve the existing summary fields',()=>{
   const result=attendanceSummary([{counts:{unknown:2,onTime:4,late:1,absent:1,excused:1,earlyLeave:2},cancelled:false}])

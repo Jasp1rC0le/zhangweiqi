@@ -1,13 +1,15 @@
 package com.campusai.controller;
 
+import com.campusai.dto.ChatReplyReceipt;
 import com.campusai.dto.ChatResponse;
 import com.campusai.dto.CreateMessageRequest;
 import com.campusai.dto.MessageResponse;
 import com.campusai.dto.MessageFeedbackRequest;
 import com.campusai.service.AiMessageService;
 import com.campusai.ai.client.ChatStreamingSupport;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -69,16 +71,10 @@ public class AiMessageController {
             @PathVariable Long conversationId,
             @Valid @RequestBody CreateMessageRequest request,
             @RequestAttribute("currentSessionId") String session,
-            @RequestAttribute("currentUserRole") String role) {
-
-        StreamingResponseBody body = output -> streams.stream(output,currentUserId,session,role,
+            @RequestAttribute("currentUserRole") String role,
+            HttpServletResponse response) {
+        return streams.streamResponse(response, currentUserId, session, role,
                 delta -> messageService.streamChat(currentUserId,conversationId,request,delta));
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_EVENT_STREAM)
-                .header(HttpHeaders.CACHE_CONTROL, "no-store, no-transform")
-                .header("X-Accel-Buffering", "no")
-                .body(body);
     }
 
     @GetMapping
@@ -104,6 +100,20 @@ public class AiMessageController {
         }
 
         return ResponseEntity.ok(messages);
+    }
+
+    @GetMapping("/receipts/{requestId}")
+    public ResponseEntity<ChatReplyReceipt> findReceipt(
+            @RequestAttribute("currentUserId") Long currentUserId,
+            @PathVariable Long conversationId,
+            @PathVariable String requestId) {
+        if (!requestId.matches(CreateMessageRequest.REQUEST_ID_PATTERN)) {
+            return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
+        }
+        ChatReplyReceipt receipt = messageService.findReceipt(currentUserId, conversationId, requestId);
+        return receipt == null
+                ? ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build()
+                : ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(receipt);
     }
 
     @PutMapping("/{messageId}/feedback")

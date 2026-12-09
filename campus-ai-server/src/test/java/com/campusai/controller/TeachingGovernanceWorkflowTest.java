@@ -43,7 +43,7 @@ class TeachingGovernanceWorkflowTest {
         mark();f.clock.value=Instant.parse("2027-10-14T07:35:01Z");
         assertEquals(2,service.page(1,filter("ADMIN","ATTENDANCE"),0,25).expiredWithinScope());
         // A later permitted correction extends the record bundle, not old immutable audit rows.
-        f.service.mark(6,f.first,new TeachingService.RollCall(2,List.of(new TeachingService.Mark(f.studentA,"ON_TIME")),"合成：一年后复核但保留原值",true));
+        new TeachingAdminCorrectionService(f.db,f.clock).correct(1,f.first,new TeachingAdminCorrectionService.Correction(f.studentA,2,"EARLY_LEAVE","ON_TIME","合成：一年后管理员审计纠错",UUID.randomUUID().toString()));
         var page=service.page(1,filter("ADMIN","ATTENDANCE"),0,25);assertEquals(1,page.expiredWithinScope());
         var own=page.items().stream().filter(r->r.studentId().equals(f.studentA)).findFirst().orElseThrow();assertEquals(Instant.parse("2028-10-14T07:35:01Z"),own.retainedUntil());assertFalse(own.eligible());
         var audit=service.page(1,filter("ADMIN","AUDIT"),0,25);assertEquals(4,audit.total());assertEquals(3,audit.expiredWithinScope());

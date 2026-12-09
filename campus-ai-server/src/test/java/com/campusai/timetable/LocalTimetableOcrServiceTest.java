@@ -24,6 +24,39 @@ class LocalTimetableOcrServiceTest {
     }
     @Test void localRecognitionReturnsOnlyUploadedFactsAndNoExternalContract(){
         var result=service.recognize(7,picture);assertEquals(2,result.version());assertEquals("local-ocr",result.provider());assertFalse(result.external());assertEquals(2,result.rows().size());assertEquals("2026-09-07",result.firstMonday());verify(users,times(2)).findById(7L);
+        verify(engine,times(1)).read(any(),anyLong());
+    }
+    @Test void incompleteHeaderGetsOneBoundedFullFrameRereadWhileBodyKeepsOriginalPixels(){
+        var first=new ArrayList<>(SchoolTimetableImageParserTest.lines());first.removeIf(l->l.text().equals("第9周")||l.text().equals("11-04"));first.add(SchoolTimetableImageParserTest.line("1-04",275,140,50,20));
+        var second=SchoolTimetableImageParserTest.lines().stream().filter(l->!l.text().contains("学期")).map(l->new Line(l.text(),l.confidence(),l.x()*2,l.y()*2,l.width()*2,l.height()*2)).toList();
+        when(engine.read(any(),anyLong())).thenReturn(first,second);
+        assertEquals("2026-09-07",service.recognize(7,picture).firstMonday());
+        var images=org.mockito.ArgumentCaptor.forClass(java.awt.image.BufferedImage.class);verify(engine,times(2)).read(images.capture(),anyLong());
+        assertEquals(800,images.getAllValues().get(0).getWidth());assertEquals(1600,images.getAllValues().get(1).getWidth());
+        verify(engine,times(2)).regions(argThat(im->im.getWidth()==800&&im.getHeight()==1000),anyList(),anyLong());
+    }
+    @Test void contradictoryHeaderDoesNotGetRetriedUntilOneReadingHappensToWin(){
+        var first=new ArrayList<>(SchoolTimetableImageParserTest.lines());first.add(SchoolTimetableImageParserTest.line("第10周",350,60,80,20));when(engine.read(any(),anyLong())).thenReturn(first);
+        assertNull(service.recognize(7,picture).firstMonday());verify(engine,times(1)).read(any(),anyLong());
+    }
+    @Test void compressedHeaderUsesObservedLocalTextWithoutChangingBodyOrInventingDates(){
+        var missing=SchoolTimetableImageParserTest.lines().stream().filter(l->!l.text().contains("学期")&&!l.text().equals("第9周")).toList();
+        var scaled=missing.stream().map(l->new Line(l.text(),l.confidence(),l.x()*2,l.y()*2,l.width()*2,l.height()*2)).toList();
+        when(engine.read(any(),anyLong())).thenReturn(missing,scaled);
+        when(engine.headerLines(any(),anyInt(),anyLong())).thenReturn(List.of(SchoolTimetableImageParserTest.line("2026-2027学年第1学期",260,20,300,25),SchoolTimetableImageParserTest.line("第9周",350,60,80,20)));
+        var result=service.recognize(7,picture);assertEquals(9,result.week());assertEquals("2026-09-07",result.firstMonday());
+        verify(engine,times(1)).headerLines(argThat(im->im.getWidth()==800),anyInt(),anyLong());
+    }
+    @Test void aMissingWeekdayAfterBothFullPassesCanBeReadFromObservedLocalHeaderTiles(){
+        var partial=SchoolTimetableImageParserTest.lines().stream().filter(l->!l.text().equals("周五")).toList();
+        when(engine.read(any(),anyLong())).thenReturn(partial,partial.stream().map(l->new Line(l.text(),l.confidence(),l.x()*2,l.y()*2,l.width()*2,l.height()*2)).toList());
+        when(engine.regions(any(),argThat((List<Region> r)->r!=null&&r.size()==7),anyLong())).thenAnswer(call->SchoolTimetableImageParserTest.recoveryReadings(call.getArgument(1)));
+        var result=service.recognize(7,picture);assertEquals("2026-09-07",result.firstMonday());assertEquals(9,result.week());assertEquals(2,result.rows().size());
+        verify(engine,times(3)).regions(argThat(im->im.getWidth()==800),anyList(),anyLong());
+    }
+    @Test void missingLayoutCannotBeRecoveredFromOnlyTwoWeekdaysOrACompletelyDifferentImage(){
+        when(engine.read(any(),anyLong())).thenReturn(List.of(SchoolTimetableImageParserTest.line("周一",80,100,40,20),SchoolTimetableImageParserTest.line("周日",680,100,40,20)),List.of());
+        assertEquals(422,assertThrows(ResponseStatusException.class,()->service.recognize(7,picture)).getStatusCode().value());verify(engine,never()).regions(any(),anyList(),anyLong());
     }
     @Test void unavailableEngineAndInvalidAccountRefuseBeforeReadingImage(){
         when(engine.available()).thenReturn(false);assertThrows(ResponseStatusException.class,()->service.recognize(7,picture));verify(engine,never()).read(any(),anyLong());

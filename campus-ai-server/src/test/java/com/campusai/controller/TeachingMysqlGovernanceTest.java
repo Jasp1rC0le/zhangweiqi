@@ -25,9 +25,11 @@ class TeachingMysqlGovernanceTest {
                 flow.allViewsReadOnlyTheirCapturedRangeWithRealPagingAndExpiryUnits();
                 var preview=service.preview(7,flow.filter("COUNSELOR","AUDIT"));assertEquals(2,preview.count());var artifact=service.download(7,new TeachingGovernanceService.ExportRequest(preview.token()));String csv=new String(artifact.bytes(),StandardCharsets.UTF_8);assertTrue(csv.contains("EARLY_LEAVE"));assertFalse(csv.contains("synthetic-4"));assertEquals(preview.sha256(),artifact.sha256());
                 f.clock.value=Instant.parse("2027-10-14T07:35:01Z");assertEquals(2,service.page(1,flow.filter("ADMIN","ATTENDANCE"),0,25).expiredWithinScope());
-                f.service.mark(6,f.first,new TeachingService.RollCall(2,List.of(new TeachingService.Mark(f.studentA,"ON_TIME")),"合成：原生最后更正延长保留",true));
+                var correction=new com.campusai.teaching.TeachingAdminCorrectionService(f.db,f.clock);
+                correction.correct(1,f.first,new com.campusai.teaching.TeachingAdminCorrectionService.Correction(f.studentA,2,"EARLY_LEAVE","ON_TIME","合成：原生最后更正延长保留",UUID.randomUUID().toString()));
                 var current=service.page(1,flow.filter("ADMIN","ATTENDANCE"),0,25);assertEquals(1,current.expiredWithinScope());assertEquals(Instant.parse("2028-10-14T07:35:01Z"),current.items().stream().filter(r->r.studentId().equals(f.studentA)).findFirst().orElseThrow().retainedUntil());assertEquals(3,service.page(1,flow.filter("ADMIN","AUDIT"),0,25).expiredWithinScope());
-                var own=service.preview(6,flow.filter("TEACHER","AUDIT"));f.service.mark(6,f.first,new TeachingService.RollCall(3,List.of(new TeachingService.Mark(f.studentB,"ON_TIME")),"合成：原生导出准备后变化",true));
+                var own=service.preview(6,flow.filter("TEACHER","AUDIT"));
+                correction.correct(1,f.first,new com.campusai.teaching.TeachingAdminCorrectionService.Correction(f.studentB,3,"ABSENT","ON_TIME","合成：原生导出准备后变化",UUID.randomUUID().toString()));
                 assertEquals(409,assertThrows(ResponseStatusException.class,()->service.download(6,new TeachingGovernanceService.ExportRequest(own.token()))).getStatusCode().value());
                 var scoped=service.preview(7,flow.filter("COUNSELOR","ATTENDANCE"));f.db.update("DELETE FROM teaching_grants WHERE user_id=7");assertEquals(403,assertThrows(ResponseStatusException.class,()->service.download(7,new TeachingGovernanceService.ExportRequest(scoped.token()))).getStatusCode().value());
                 assertEquals(4,f.db.queryForObject("SELECT COUNT(*) FROM teaching_attendance",Integer.class));assertEquals(5,f.db.queryForObject("SELECT COUNT(*) FROM teaching_attendance_audit",Integer.class));

@@ -23,6 +23,14 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import static com.campusai.knowledge.KnowledgeFreshness.SOURCE_WITHDRAWN;
 
 @Service
 public class KnowledgeDocumentServiceImpl
@@ -78,6 +86,11 @@ public class KnowledgeDocumentServiceImpl
     public KnowledgeDocument findOne(Long schoolId, Long documentId) {
         KnowledgeDocument document = documentMapper.findByIdAndSchoolId(documentId, schoolId);
         if (document == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资料不存在");
+        return withVersion(document);
+    }
+
+    private KnowledgeDocument withVersion(KnowledgeDocument document) {
+        Long documentId = document.getId();
         KnowledgeDocumentVersion version = versionMapper.findByDocumentId(documentId);
         document.setVersionNumber(version == null ? 1 : version.getVersionNumber());
         document.setHasSuccessor(versionMapper.countSuccessors(documentId) > 0);
@@ -99,9 +112,12 @@ public class KnowledgeDocumentServiceImpl
         if (!schoolId.equals(request.getSchoolId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "只能修订本校资料");
         }
-        if(request.getExpectedRevisionTag()!=null && documentMapper.findLockedByIdAndSchoolId(documentId,schoolId)==null)
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"资料不存在");
-        KnowledgeDocument previous = findOne(schoolId, documentId);
+        KnowledgeDocument previous;
+        if (request.getExpectedRevisionTag() != null) {
+            previous = documentMapper.findLockedByIdAndSchoolId(documentId, schoolId);
+            if (previous == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资料不存在");
+            previous = withVersion(previous);
+        } else previous = findOne(schoolId, documentId);
         if(request.getExpectedRevisionTag()!=null && !request.getExpectedRevisionTag().equals(previous.getRevisionTag()))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"资料已在预览后更新，请重新核对正文、日期与来源；未覆盖新版本");
         if (!"PUBLISHED".equals(previous.getStatus())
@@ -110,24 +126,47 @@ public class KnowledgeDocumentServiceImpl
         }
         validateDates(request);
         String normalizedContent = normalizeContent(request.getContent());
-        if (Objects.equals(previous.getContentHash(), calculateSha256(normalizedContent))
+        String contentHash = calculateSha256(normalizedContent);
+        KnowledgeDocument corrected = createDocument(request, normalizedContent, contentHash);
+        if (!request.isExpiresAtProvided()) corrected.setExpiresAt(previous.getExpiresAt());
+        boolean unchangedSource = Objects.equals(previous.getContentHash(), contentHash)
                 && Objects.equals(previous.getTitle(), request.getTitle().trim())
                 && Objects.equals(previous.getCategory(), request.getCategory().trim())
                 && Objects.equals(previous.getSourceDepartment(), trimToNull(request.getSourceDepartment()))
-                && Objects.equals(previous.getSourceUrl(), trimToNull(request.getSourceUrl()))) {
+                && Objects.equals(previous.getSourceUrl(), trimToNull(request.getSourceUrl()));
+        if (unchangedSource) {
+            if (!request.isReviewedAtProvided()) corrected.setReviewedAt(previous.getReviewedAt());
+            if (!request.isReviewAfterProvided()) corrected.setReviewAfter(previous.getReviewAfter());
+            if (!request.isReviewNoteProvided()) corrected.setReviewNote(previous.getReviewNote());
+        }
+        if ((!Objects.equals(previous.getContentHash(), contentHash) || !Objects.equals(previous.getSourceUrl(), corrected.getSourceUrl())) && corrected.getReviewedAt() != null
+                && Objects.equals(previous.getReviewedAt(), corrected.getReviewedAt()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "正文已变化或来源不同，请重新核读并更新实际核读时间，或清除旧核读信息");
+        validateReview(corrected);
+        boolean reviewChanged = !sameReview(previous, corrected);
+        boolean clearingExpiry = previous.getExpiresAt() != null && corrected.getExpiresAt() == null;
+        // A new body without review fields invalidates its old review; it does not claim a new human review.
+        boolean reviewAssertion = request.hasReviewFields() && reviewChanged;
+        if (reviewAssertion || clearingExpiry) {
+            if (request.getExpectedRevisionTag() == null || trimToNull(request.getReviewNote()) == null)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "复核修改或清除旧失效日期须重新读取版本，并填写核读依据");
+        }
+        if (unchangedSource) {
             if (Objects.equals(previous.getPublishedAt(), request.getPublishedAt())
                     && Objects.equals(previous.getEffectiveAt(), request.getEffectiveAt())
-                    && Objects.equals(previous.getExpiresAt(), request.getExpiresAt())) {
+                    && Objects.equals(previous.getExpiresAt(), corrected.getExpiresAt()) && !reviewChanged) {
                 return new KnowledgeImportResponse(documentId, 0, true);
             }
-            KnowledgeDocument corrected = createDocument(request, normalizedContent, previous.getContentHash());
             if (documentMapper.updateDates(previous, corrected) != 1) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "资料日期已被修改，请重新读取后核对");
             }
             String audit = "日期更正；发布时间 " + previous.getPublishedAt() + " → " + request.getPublishedAt()
                     + "；生效时间 " + previous.getEffectiveAt() + " → " + request.getEffectiveAt()
-                    + "；失效时间 " + previous.getExpiresAt() + " → " + request.getExpiresAt();
-            if (eventMapper.insert(documentId, actorId, "PUBLISHED", "PUBLISHED", audit) != 1) {
+                    + "；失效时间 " + previous.getExpiresAt() + " → " + corrected.getExpiresAt();
+            int auditRows = reviewChanged || clearingExpiry
+                    ? eventMapper.insertReview(documentId, actorId, "PUBLISHED", "PUBLISHED", "资料日期与本站复核更正", reviewDetails(previous, corrected))
+                    : eventMapper.insert(documentId, actorId, "PUBLISHED", "PUBLISHED", audit);
+            if (auditRows != 1) {
                 throw new IllegalStateException("资料日期审计保存失败");
             }
             events.publishEvent(new KnowledgeIndexRequested(schoolId, documentId));
@@ -136,8 +175,12 @@ public class KnowledgeDocumentServiceImpl
         if (documentMapper.updateStatus(documentId, schoolId, "PUBLISHED", "ARCHIVED") != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "资料已被其他管理员修改");
         }
-        eventMapper.insert(documentId, actorId, "PUBLISHED", "ARCHIVED", "由新版本替代");
-        KnowledgeImportResponse imported = importDocument(request);
+        int archivedAudit = reviewAssertion || clearingExpiry
+                ? eventMapper.insertReview(documentId, actorId, "PUBLISHED", "ARCHIVED", "由核读后的新版本替代", reviewDetails(previous, corrected))
+                : eventMapper.insert(documentId, actorId, "PUBLISHED", "ARCHIVED", "由新版本替代");
+        if (archivedAudit != 1) throw new IllegalStateException("资料修订审计保存失败");
+        request.setExpiresAt(corrected.getExpiresAt());
+        KnowledgeImportResponse imported = importDocument(request, actorId);
         if (imported.duplicate()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "修订正文与现有资料重复");
         }
@@ -182,6 +225,8 @@ public class KnowledgeDocumentServiceImpl
         if (document == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资料不存在");
         }
+        if (SOURCE_WITHDRAWN.equals(document.getStatus()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "官网来源已撤销，请通过官网来源核对恢复引用");
         String next = published ? "PUBLISHED" : "ARCHIVED";
         if (next.equals(document.getStatus())) return document;
         if (published && versionMapper.countSuccessors(documentId) != 0) {
@@ -197,8 +242,25 @@ public class KnowledgeDocumentServiceImpl
 
     @Override
     @Transactional
+    public void restoreReviewedSource(Long schoolId, Long documentId, Long actorId) {
+        if (versionMapper.countSuccessors(documentId) != 0
+                || documentMapper.updateStatus(documentId, schoolId, SOURCE_WITHDRAWN, "PUBLISHED") != 1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "资料状态已变化，请重新核对官网来源");
+        if (eventMapper.insert(documentId, actorId, SOURCE_WITHDRAWN, "PUBLISHED", "已核对官网恢复的正文") != 1)
+            throw new IllegalStateException("资料恢复审计保存失败");
+        events.publishEvent(new KnowledgeIndexRequested(schoolId, documentId));
+    }
+
+    @Override
+    @Transactional
     public KnowledgeImportResponse importDocument(
             CreateKnowledgeDocumentRequest request) {
+        return importDocument(request, null);
+    }
+
+    @Override
+    @Transactional
+    public KnowledgeImportResponse importDocument(CreateKnowledgeDocumentRequest request, Long actorId) {
 
         validateDates(request);
 
@@ -207,6 +269,13 @@ public class KnowledgeDocumentServiceImpl
 
         String contentHash =
                 calculateSha256(normalizedContent);
+
+        KnowledgeDocument document = createDocument(request, normalizedContent, contentHash);
+        validateReview(document);
+        if (request.hasReviewFields() && (document.getReviewedAt() != null || document.getReviewAfter() != null || document.getReviewNote() != null)
+                && (actorId == null || trimToNull(request.getReviewNote()) == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "本站复核须由已登录管理员提交核读依据");
+        }
 
         KnowledgeDocument existingDocument =
                 documentMapper.findBySchoolIdAndContentHash(
@@ -220,6 +289,8 @@ public class KnowledgeDocumentServiceImpl
                         "相同正文已存在于下架或历史资料 #" + existingDocument.getId()
                                 + "，请核对版本并决定是否重新发布");
             }
+            if (request.hasReviewFields() && !sameReview(existingDocument, document))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "相同正文已存在，复核信息须读取现有版本后通过资料修订保存");
             return new KnowledgeImportResponse(
                     existingDocument.getId(),
                     0,
@@ -235,13 +306,6 @@ public class KnowledgeDocumentServiceImpl
                             + "，请核实后修订该资料，不能直接覆盖或并存");
         }
 
-        KnowledgeDocument document =
-                createDocument(
-                        request,
-                        normalizedContent,
-                        contentHash
-                );
-
         int documentRows =
                 documentMapper.insert(document);
 
@@ -250,6 +314,9 @@ public class KnowledgeDocumentServiceImpl
                     "知识库资料保存失败"
             );
         }
+        if (actorId != null && (document.getReviewedAt() != null || document.getReviewAfter() != null || document.getReviewNote() != null)
+                && eventMapper.insertReview(document.getId(), actorId, null, "PUBLISHED", "首次收录本站核读记录", reviewDetails(null, document)) != 1)
+            throw new IllegalStateException("资料复核审计保存失败");
 
         KnowledgeDocumentVersion first = new KnowledgeDocumentVersion();
         first.setDocumentId(document.getId());
@@ -276,6 +343,13 @@ public class KnowledgeDocumentServiceImpl
     @Transactional
     public List<KnowledgeImportResponse> importBatch(Long schoolId,
                                                      List<CreateKnowledgeDocumentRequest> requests) {
+        return importBatch(schoolId, null, requests);
+    }
+
+    @Override
+    @Transactional
+    public List<KnowledgeImportResponse> importBatch(Long schoolId, Long actorId,
+                                                     List<CreateKnowledgeDocumentRequest> requests) {
         if (requests == null || requests.isEmpty() || requests.size() > 20) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "每批须提交1至20份资料");
         }
@@ -284,7 +358,7 @@ public class KnowledgeDocumentServiceImpl
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "批量导入只能包含本校资料");
             }
         }
-        return requests.stream().map(this::importDocument).toList();
+        return requests.stream().map(request -> importDocument(request, actorId)).toList();
     }
 
     private void validateDates(CreateKnowledgeDocumentRequest request) {
@@ -335,12 +409,55 @@ public class KnowledgeDocumentServiceImpl
         document.setExpiresAt(
                 request.getExpiresAt()
         );
+        document.setReviewedAt(request.getReviewedAt());
+        document.setReviewAfter(request.getReviewAfter());
+        document.setReviewNote(trimToNull(request.getReviewNote()));
 
         document.setStatus("PUBLISHED");
         document.setContentHash(contentHash);
         document.setRawContent(normalizedContent);
 
         return document;
+    }
+
+    private boolean sameReview(KnowledgeDocument left, KnowledgeDocument right) {
+        return Objects.equals(left.getReviewedAt(), right.getReviewedAt())
+                && Objects.equals(left.getReviewAfter(), right.getReviewAfter())
+                && Objects.equals(left.getReviewNote(), right.getReviewNote());
+    }
+
+    private void validateReview(KnowledgeDocument document) {
+        if (document.getReviewNote() != null && document.getReviewNote().length() > 1000)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "核读依据不能超过1000个字符");
+        if (document.getReviewAfter() != null && (document.getReviewedAt() == null
+                || !document.getReviewAfter().isAfter(document.getReviewedAt())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "计划复核时间须晚于实际核读时间");
+        if (document.getReviewedAt() != null && document.getReviewedAt().isAfter(LocalDateTime.now(ZoneId.of("Asia/Shanghai"))))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "实际核读时间不能晚于现在");
+        if (document.getReviewedAt() != null && trimToNull(document.getReviewNote()) == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "填写本次核读依据，不能仅填写复核日期");
+        if (document.getEffectiveAt() != null && document.getExpiresAt() != null && !document.getExpiresAt().isAfter(document.getEffectiveAt()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "资料失效时间必须晚于生效时间");
+    }
+
+    private String reviewDetails(KnowledgeDocument before, KnowledgeDocument after) {
+        Map<String, Object> value = new LinkedHashMap<>();
+        value.put("before", reviewSnapshot(before)); value.put("after", reviewSnapshot(after));
+        try { return new ObjectMapper().writeValueAsString(value); }
+        catch (JsonProcessingException impossible) { throw new IllegalStateException("资料复核审计序列化失败", impossible); }
+    }
+
+    private Map<String, Object> reviewSnapshot(KnowledgeDocument document) {
+        if (document == null) return null;
+        Map<String, Object> value = new LinkedHashMap<>();
+        value.put("publishedAt", Objects.toString(document.getPublishedAt(), null));
+        value.put("effectiveAt", Objects.toString(document.getEffectiveAt(), null));
+        value.put("expiresAt", Objects.toString(document.getExpiresAt(), null));
+        value.put("reviewedAt", Objects.toString(document.getReviewedAt(), null));
+        value.put("reviewAfter", Objects.toString(document.getReviewAfter(), null));
+        value.put("reviewNote", document.getReviewNote()); value.put("sourceUrl", document.getSourceUrl());
+        value.put("contentHash", document.getContentHash());
+        return value;
     }
 
     private int splitAndSaveChunks(

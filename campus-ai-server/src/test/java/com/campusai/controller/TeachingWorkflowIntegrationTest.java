@@ -1,5 +1,6 @@
 package com.campusai.controller;
 
+import com.campusai.teaching.TeacherAttendanceWrite;
 import com.campusai.exception.GlobalExceptionHandler;
 import com.campusai.security.*;
 import com.campusai.teaching.TeachingService;
@@ -64,7 +65,7 @@ class TeachingWorkflowIntegrationTest {
             tokens.put(i,jwt.generateToken(u,"synthetic-"+i));when(sessions.active("synthetic-"+i,i,u.getRole())).thenReturn(true);
         }
         var unified=context.getBean(UnifiedTimetableService.class);assertTrue(AopUtils.isAopProxy(unified));
-        mvc=MockMvcBuilders.standaloneSetup(new TeachingController(teaching,json),new AdminTeachingController(teaching,json),new UnifiedTimetableController(unified),new CourseScheduleController(personal,json))
+        mvc=MockMvcBuilders.standaloneSetup(new TeachingController(teaching,json,new TeacherAttendanceWrite(sessions)),new AdminTeachingController(teaching,json),new UnifiedTimetableController(unified),new CourseScheduleController(personal,json))
                 .setControllerAdvice(new GlobalExceptionHandler()).addFilters(new ApiBoundaryFilter("http://localhost:5173")).addInterceptors(new JwtInterceptor(jwt,sessions)).build();
         createClass(classA,"合成学院甲","合成班A",List.of(new TeachingService.Member("mock-2","合成学生甲",2L),new TeachingService.Member("mock-3","合成学生乙",3L)));
         createClass(classB,"合成学院甲","合成班B",List.of(new TeachingService.Member("mock-7","合成学生丙",7L)));
@@ -95,9 +96,10 @@ class TeachingWorkflowIntegrationTest {
         read(2,post("/api/teaching/notices/"+studentNotice.get("id").asString()+"/read"),200);assertFalse(read(2,get("/api/teaching/notices"),200).get(0).get("readAt").isNull());
         var personalBefore=personal.get(2L).schedule();var student=week(2,"STUDENT");assertEquals(2,student.get("entries").size());assertEquals(1,student.get("summary").get("mergedDuplicates").asInt());assertEquals(personalBefore,personal.get(2L).schedule());
         assertEquals(2,week(4,"TEACHER").get("entries").size());assertEquals(1,week(5,"COUNSELOR").get("entries").size());assertEquals(2,week(6,"SECRETARY").get("entries").size());
-        clock.value=Instant.parse("2026-10-14T05:54:59Z");assertEquals(0,teaching.dispatchDueNotices());assertFalse(detail(4,"TEACHER").get("canMark").asBoolean());
-        clock.value=Instant.parse("2026-10-14T05:55:00Z");assertEquals(1,teaching.dispatchDueNotices());assertEquals(0,teaching.dispatchDueNotices());
+        clock.value=Instant.parse("2026-10-14T05:49:59Z");assertEquals(0,teaching.dispatchDueNotices());assertFalse(detail(4,"TEACHER").get("canMark").asBoolean());
+        clock.value=Instant.parse("2026-10-14T05:50:00Z");assertEquals(1,teaching.dispatchDueNotices());assertEquals(0,teaching.dispatchDueNotices());
         var teacherNotice=read(4,get("/api/teaching/notices"),200).get(0);assertEquals(lessonA,teacherNotice.get("lessonId").asString());read(4,post("/api/teaching/notices/"+teacherNotice.get("id").asString()+"/read"),200);
+        assertFalse(detail(4,"TEACHER").get("canMark").asBoolean());clock.value=Instant.parse("2026-10-14T05:55:00Z");
         var roster=detail(4,"TEACHER");assertTrue(roster.get("canMark").asBoolean());assertFalse(roster.get("canRecordAbsence").asBoolean());
         String path="/api/teaching/lessons/"+lessonA+"/attendance";
         send(4,put(path),new TeachingService.RollCall(0,marks(roster,"ABSENT"),"",false),400);
@@ -259,7 +261,7 @@ class TeachingWorkflowIntegrationTest {
         assertTrue(choices.contains("合成私有实验"));assertTrue(choices.contains("合成网络课"));
         assertFalse(choices.contains("合成处理器课"));assertFalse(choices.contains("合成设计课"));
         var leader=read(5,get(path).param("from","2026-10-14").param("to","2026-10-14").param("course","不匹配的合成课名"),200);
-        assertEquals("EMPTY",leader.get("display").get("state").asString());assertTrue(leader.get("refinement").isNull());
+        assertEquals("UNRESOLVED",leader.get("display").get("state").asString());assertTrue(leader.get("display").get("summary").asString().contains("关联"));assertTrue(leader.get("refinement").isNull());
         when(sessions.active("synthetic-2",2L,"STUDENT")).thenReturn(false);
         read(2,get(path).param("from","2026-10-14").param("to","2026-10-14").param("course","不匹配的合成课名"),401);
     }
@@ -337,7 +339,7 @@ class TeachingWorkflowIntegrationTest {
         assertEquals(0,teaching.dispatchDueNotices());
     }
     @Test void unifiedReadKeepsLessonCountsAndDistinctPeopleInOneSnapshotDuringCommittedCorrection() throws Exception {
-        clock.value=Instant.parse("2026-10-14T05:00:00Z");LocalDate date=LocalDate.of(2026,10,14);
+        clock.value=Instant.parse("2026-10-14T01:00:00Z");LocalDate date=LocalDate.of(2026,10,14);
         String morning=teaching.lessons(4,"TEACHER",date,date).stream().filter(l->l.course().equals("合成处理器课")).findFirst().orElseThrow().id();
         String student=teaching.detail(4,"TEACHER",morning).entries().get(0).studentId();
         var pool=Executors.newSingleThreadExecutor();var once=new java.util.concurrent.atomic.AtomicBoolean();

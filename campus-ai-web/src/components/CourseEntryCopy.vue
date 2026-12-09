@@ -2,9 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { courseEntryText } from '@/utils/courseEntryCopy'
 import { createScopedTextCopy } from '@/utils/scopedTextCopy'
-const props = defineProps({ entry: { type: Object, required: true }, scope: { type: String, required: true }, asOf: { type: String, required: true } })
+const props = defineProps({ entry: { type: Object, required: true }, scope: { type: String, required: true }, asOf: { type: String, required: true }, segment: Boolean })
 const id = useId(), field = ref(), state = reactive({ busy: false, notice: '', manualText: '' })
 const text = computed(() => courseEntryText(props.entry, props.asOf))
+const label = computed(() => props.segment ? '复制本段课表' : '复制这节课')
 const key = computed(() => JSON.stringify([props.scope, props.entry.id, text.value]))
 const available = () => !!props.scope && !!text.value
 const resource = createScopedTextCopy({ key: () => key.value, available, text: () => text.value, state,
@@ -22,8 +23,8 @@ function selectCourse() { if (available() && state.manualText && field.value) { 
 onBeforeUnmount(() => resource.dispose())
 </script>
 <template>
-  <div class="course-entry-copy">
-    <button type="button" class="course-copy-action" :disabled="!scope || !text || state.busy" :aria-label="`复制这节课：${entry.name}`" @click="copy">{{ state.busy ? '正在复制…' : '复制这节课' }}</button>
+  <div class="course-entry-copy" :class="{ 'copy-segment': segment }">
+    <button type="button" class="course-copy-action" :disabled="!scope || !text || state.busy" :aria-label="`${label}：${entry.name}${segment ? ' ' + entry.timeLabel : ''}`" @click="copy">{{ state.busy ? '正在复制…' : label }}</button>
     <p v-if="state.notice" class="course-copy-feedback" role="status">{{ state.notice }}</p>
     <div v-if="state.manualText && scope" class="course-copy-manual">
       <label :for="`${id}-course`">待复制的单节课程</label>
@@ -36,6 +37,8 @@ onBeforeUnmount(() => resource.dispose())
 .course-entry-copy { margin-top: 8px; min-width: 0; }
 button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--assistant-line, #e2e7ec); border-radius: 10px; background: transparent; color: var(--assistant-accent-hover, #084db0); font: inherit; font-size: 16px; cursor: pointer; }
 .course-copy-action { margin-inline-start: -12px; border-color: transparent; }
+.copy-segment { margin:0; }
+.copy-segment .course-copy-action { margin:0; padding:6px 2px; font-size:13px; }
 button:hover:not(:disabled) { background: var(--assistant-soft, #eaf2ff); }
 button:active:not(:disabled) { background: var(--assistant-accent-soft, #dfecff); }
 button:disabled { opacity: .55; cursor: not-allowed; }

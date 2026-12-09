@@ -19,5 +19,10 @@ public class PrivateMaterialController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").header("Content-Security-Policy","sandbox").header("X-Content-SHA256",result.info().sha256())
             .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(result.info().name(),StandardCharsets.UTF_8).build().toString()).contentType(MediaType.APPLICATION_OCTET_STREAM).contentLength(result.info().bytes()).body(new FileSystemResource(result.path()));
     }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@RequestAttribute("currentUserId") Long user,@PathVariable String id) {
+        service.delete(user,id);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
     private static ResponseEntity<?> json(Object result){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);}
 }

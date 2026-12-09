@@ -455,57 +455,51 @@ html:root body .workspace.chat-focused .answer-markdown table {
   max-width: 100%;
   overflow-x: auto;
 }
-html:root body .workspace.chat-focused .message-sources {
-  border: 0;
-  border-radius: var(--assistant-radius-md);
-  background: var(--assistant-panel);
-  box-shadow: none;
-}
-html:root body .workspace.chat-focused .message-sources {
-  padding: 12px 14px;
-  margin-top: 16px;
-}
-html:root body .workspace.chat-focused .message-sources :is(summary, a, strong, small) {
+html:root body .workspace.chat-focused .answer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-top: 8px;
   color: var(--assistant-muted);
-  font-size: 13px;
-}
-html:root body .workspace.chat-focused .message-sources a {
-  color: var(--assistant-accent-hover);
-}
-html:root body .workspace.chat-focused .source-age-note {
-  margin: 12px 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--assistant-muted);
-}
-html:root body .workspace.chat-focused .citation-details summary .el-icon {
-  width: 14px;
-  height: 14px;
-}
-html:root body .workspace.chat-focused .answer-feedback {
-  gap: 8px;
-  margin-top: 4px;
 }
 html:root body .workspace.chat-focused :is(.copy-answer, .retry-answer, .feedback-buttons button) {
-  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
   color: var(--assistant-muted);
   background: transparent;
   border: 0;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 160ms ease-out, background 160ms ease-out;
 }
-html:root body .workspace.chat-focused .retry-answer {
-  margin-top: 8px;
-  padding: 4px 0;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-html:root body .workspace.chat-focused .feedback-buttons button {
-  width: 36px;
-}
-html:root body .workspace.chat-focused .feedback-buttons button:hover {
-  transform: none;
+html:root body .workspace.chat-focused .feedback-buttons { gap: 0; }
+html:root body .workspace.chat-focused .feedback-buttons button { width: 44px; height: 44px; }
+html:root body .workspace.chat-focused .answer-actions :is(svg, .el-icon) { width: 16px; height: 16px; }
+html:root body .workspace.chat-focused .answer-actions button:hover:not(:disabled),
+html:root body .workspace.chat-focused .feedback-buttons button.active {
+  color: var(--assistant-accent-hover);
   background: var(--assistant-panel);
+  transform: none;
+}
+html:root body .workspace.chat-focused .answer-actions button:focus-visible {
+  outline: 2px solid var(--assistant-accent);
+  outline-offset: 2px;
+}
+html:root body .workspace.chat-focused .answer-actions button:disabled { opacity: .55; cursor: default; }
+html:root body .workspace.chat-focused .feedback-buttons small { color: var(--assistant-muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  html:root body .workspace.chat-focused .answer-actions button { transition: none; }
 }
 html:root body .workspace.chat-focused .thinking-bubble {
   display: flex;
@@ -905,15 +899,6 @@ html:root body .workspace.chat-focused .over-limit {
   }
   html:root body .workspace.chat-focused .composer-meta {
     display: flex;
-  }
-  html:root
-    body
-    .workspace.chat-focused
-    :is(.copy-answer, .retry-answer, .feedback-buttons button) {
-    min-height: 44px;
-  }
-  html:root body .workspace.chat-focused .feedback-buttons button {
-    width: 44px;
   }
   html:root body .workspace.chat-focused .chat-tools-panel {
     max-width: calc(100vw - 48px);

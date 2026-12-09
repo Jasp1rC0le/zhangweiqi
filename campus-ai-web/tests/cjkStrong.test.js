@@ -77,7 +77,10 @@ test('unmatched marker-heavy input completes without a new recursive path', { ti
 
 test('chat dialect is isolated and output still goes through the existing sanitizer', () => {
   const source = readFileSync(new URL('../src/utils/safeMarkdown.js', import.meta.url), 'utf8')
-  assert.match(source, /const messageMarkdown = new Marked\(cjkStrongExtension\(\)\)/)
+  const answer = readFileSync(new URL('../src/utils/answerSource.js', import.meta.url), 'utf8')
+  assert.match(answer, /const messageMarkdown = new Marked\(cjkStrongExtension\(\)/)
+  assert.match(source, /import \{[^}]*\bmessageMarkdown\b[^}]*\} from '.\/answerSource\.js'/)
+  assert.match(source, /linkAnswerCitations\(tokens, message, safeExternalUrl\)/)
   assert.match(source, /DOMPurify\.sanitize\(messageMarkdown\.parse\(/)
   assert.ok(source.includes("FORBID_TAGS: ['img', 'picture', 'source', 'video'"))
   assert.equal(marked.parse('由**教务处（招生办公室）**负责。', options).includes('**'), true)

@@ -12,13 +12,13 @@ import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 
 /** Bounds the entire response body, including a server that stops after sending headers. */
-final class BoundedKnowledgeBodySubscriber implements HttpResponse.BodySubscriber<byte[]> {
+public final class BoundedKnowledgeBodySubscriber implements HttpResponse.BodySubscriber<byte[]> {
     private final int maxBytes;
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     private final CompletableFuture<byte[]> body = new CompletableFuture<>();
     private volatile Flow.Subscription subscription;
 
-    BoundedKnowledgeBodySubscriber(int maxBytes, Duration timeout, Throwable headerFailure) {
+    public BoundedKnowledgeBodySubscriber(int maxBytes, Duration timeout, Throwable headerFailure) {
         if (maxBytes < 1 || timeout == null || timeout.isNegative() || timeout.isZero()) {
             throw new IllegalArgumentException("Positive body size and timeout required");
         }

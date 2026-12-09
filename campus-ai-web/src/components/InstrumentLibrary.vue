@@ -26,7 +26,7 @@ function append(){if(!current.value||!draft.value||!confirmed.value||props.savin
 <template><section class="instrument-library" :class="{'is-embedded':embedded}">
   <header class="instrument-heading"><div><h2>{{embedded?'仪器与调试记录':'仪器资料'}}</h2><p>{{instruments.length}} 类常见仪器 · 原厂资料索引，非本校设备清单</p></div></header>
   <p v-if="pendingCount" class="work-help instrument-draft-status" role="status">{{pendingCount}} 份仪器记录{{embedded?'尚未加入项目材料':'尚未保存'}} · 筛选或切换仪器不会清除，离开页面前请处理</p>
-  <div class="instrument-search"><label><span>找仪器</span><input v-model="query" :disabled="saving" type="search" placeholder="示波器、万用表、卡尺…" /></label><label><span>学科类别</span><select v-model="group" :disabled="saving"><option value="">全部类别</option><option v-for="g in instrumentGroups" :key="g">{{g}}</option></select></label></div>
+  <div class="instrument-search"><label><span>找仪器</span><input v-model="query" :disabled="saving" type="search" placeholder="示波器、万用表、卡尺…" /></label><label><span>学科类别</span><SelectField v-model="group" :disabled="saving"><option value="">全部类别</option><option v-for="g in instrumentGroups" :key="g">{{g}}</option></SelectField></label></div>
   <div class="instrument-layout">
     <nav class="instrument-directory" aria-label="仪器目录"><p v-if="!filtered.length" class="work-help">没有找到匹配仪器，试试其他名称</p><button v-for="i in filtered" :key="i.id" :disabled="saving" :aria-pressed="selected===i.id" @click="selected=i.id"><NavigationIcon name="instruments" /><span><strong>{{i.name}}</strong><small>{{i.group}}</small></span></button></nav>
     <article v-if="current" :key="current.id" class="instrument-detail">

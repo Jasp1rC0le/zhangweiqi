@@ -11,28 +11,8 @@ const time = (value) =>
   /^\d{2}:\d{2}(?::\d{2})?$/.test(value) &&
   Number(value.slice(0, 2)) < 24 &&
   Number(value.slice(3, 5)) < 60
-const instant = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value))
 const counts = (value) =>
   value && ['unknown', 'onTime', 'late', 'absent', 'excused'].every((k) => number(value[k])) && (value.earlyLeave==null || number(value.earlyLeave))
-export function validatedUnifiedNotices(value) {
-  if (
-    !Array.isArray(value) ||
-    value.length > 100 ||
-    value.some(
-      (n) =>
-        !id(n?.id) ||
-        !id(n.lessonId) ||
-        !['STUDENT_CLASS', 'TEACHER_ROSTER'].includes(n.kind) ||
-        !['course', 'room', 'teacher'].every((k) => text(n[k])) ||
-        !instant(n.startsAt) ||
-        !instant(n.dueAt) ||
-        (n.readAt != null && !instant(n.readAt)),
-    ) ||
-    new Set(value.map((n) => n.id)).size !== value.length
-  )
-    throw new Error('通知响应异常，请重新读取')
-  return value
-}
 export function validatedUnifiedWeek(value) {
   if (
     !value ||
@@ -54,8 +34,6 @@ export function validatedUnifiedWeek(value) {
     value.bells.length > 16 ||
     !text(value.focusLabel) ||
     typeof value.gridSafe !== 'boolean' ||
-    !Array.isArray(value.notices) ||
-    value.notices.length > 100 ||
     !Array.isArray(value.warnings) ||
     value.warnings.some((w) => !text(w, 500)) ||
     !value.summary ||
@@ -77,7 +55,6 @@ export function validatedUnifiedWeek(value) {
     )
   )
     throw new Error('作息配置不完整')
-  validatedUnifiedNotices(value.notices)
   for (const entry of value.entries) {
     if (
       !id(entry?.id) ||
@@ -175,12 +152,12 @@ export function createUnifiedTimetable({ owner, state, read }) {
   let generation = 0,
     controller,
     lastPrincipal = '',
-    lastQuery = ''
+    lastScope = ''
   function reset() {
     generation++
     controller?.abort()
     lastPrincipal = ''
-    lastQuery = ''
+    lastScope = ''
     Object.assign(state, {
       week: null,
       loading: false,
@@ -190,7 +167,7 @@ export function createUnifiedTimetable({ owner, state, read }) {
       pagination: null,
     })
   }
-  async function load(monday, view, classId, page = 0) {
+  async function load(monday, view, classId, page = 0, selectedDay = '', locateDay = true) {
     controller?.abort()
     controller = new AbortController()
     const signal = controller.signal,
@@ -198,35 +175,100 @@ export function createUnifiedTimetable({ owner, state, read }) {
       principal = owner()
     const current = () =>
       !!principal && owner() === principal && epoch === generation && !signal.aborted
-    const query = JSON.stringify([monday, view || '', classId || '', page])
-    const retain = !!state.week && lastPrincipal === principal && lastQuery === query
+    // Dates and pages may change without removing the current board. Identity,
+    // role and class changes must still clear it before dispatching another read.
+    const scope = JSON.stringify([view || state.week?.view || '', classId || ''])
+    const retain = !!state.week && lastPrincipal === principal && lastScope === scope
     if (!retain) { state.week = null; state.pagination = null }
     state.loading = true
     state.error = ''
     state.unsupported = false
     state.stale = retain
+    async function readPage(index) {
+      const { data } = await read(monday, view, classId, signal, index)
+      if (!current()) return null
+      const paged = data?.week ? validatedUnifiedPage(data) : null
+      const week = paged ? paged.week : validatedUnifiedWeek(data)
+      if (paged && paged.page !== index) throw new Error('课程页码与请求不一致')
+      if (week.monday !== monday || (view && week.view !== view))
+        throw new Error('课表范围与请求不一致，请重新读取')
+      if (selectedDay && paged?.totalPages > 1 && week.entries.some((entry, i) => i > 0 && entry.date < week.entries[i - 1].date))
+        throw new Error('课表分页日期顺序异常，请重新读取')
+      return { paged, week }
+    }
     try {
-      const { data } = await read(monday, view, classId, signal, page)
-      if (current()) {
-        const paged = data?.week ? validatedUnifiedPage(data) : null
-        const week = paged ? paged.week : validatedUnifiedWeek(data)
-        if (paged && paged.page !== page) throw new Error('课程页码与请求不一致')
-        if (week.monday !== monday || (view && week.view !== view))
-          throw new Error('课表范围与请求不一致，请重新读取')
-        // Remember the resolved default view so its next refresh is the same scope.
-        lastQuery = JSON.stringify([monday, week.view, classId || '', page])
-        lastPrincipal = principal
-        state.week = week
-        state.pagination = paged ? { page: paged.page, size: paged.size, total: paged.total, totalPages: paged.totalPages, summaryScope: paged.summaryScope } : null
-        state.stale = false
+      let result = await readPage(page).catch(failure => {
+        if (!current()) return null
+        const expiredPage = failure.response?.status === 400 &&
+          /^(?:这一页已不存在|这一页已变化)，请返回第一页(?:重新读取)?$/.test(failure.response.data?.message)
+        if (!selectedDay || page === 0 || !expiredPage) throw failure
+        // The authorized date survives a change in how many courses are on each page.
+        page = 0
+        locateDay = true
+        return readPage(page)
+      })
+      if (!result || !current()) return
+      if (selectedDay && result.paged && !result.week.entries.some(entry => entry.date === selectedDay)) {
+        const previousPage = retain && state.week?.monday === monday ? state.pagination : null
+        if (!locateDay && previousPage?.day?.date === selectedDay && previousPage.page !== page &&
+            previousPage.total === result.paged.total && previousPage.size === result.paged.size) {
+          // An adjacent week page may begin or end just beyond the selected day.
+          const direction = page > previousPage.page ? 'next' : 'previous'
+          state.pagination = { ...previousPage, day: { ...previousPage.day, [direction]: false } }
+          state.stale = false
+          return previousPage.page
+        }
+        if (page > 0) {
+          // An older link or a changed page may no longer contain this date.
+          page = 0
+          locateDay = true
+          result = await readPage(page)
+          if (!result || !current()) return
+        }
       }
+      const first = result.paged
+      const findFirstDayPage = selectedDay && locateDay && page === 0 && first?.totalPages > 1
+      // The calendar API orders every page by date. Find the first page that
+      // can contain the selected day by checking page boundaries.
+      if (findFirstDayPage && result.week.entries.at(-1).date < selectedDay) {
+        let lower = 1
+        const lastPage = Math.min(first.totalPages - 1, 10000)
+        let upper = lastPage
+        while (lower <= upper) {
+          const middle = Math.floor((lower + upper) / 2)
+          const next = await readPage(middle)
+          if (!next || !current()) return
+          if (next.paged?.total !== first.total || next.paged?.size !== first.size || next.week.view !== result.week.view)
+            throw new Error('课表分页已变化，请重新读取')
+          if (next.week.entries.at(-1).date < selectedDay) {
+            lower = middle + 1
+            if (middle === lastPage) result = next
+          } else {
+            result = next
+            upper = middle - 1
+          }
+        }
+      }
+      const { paged, week } = result
+      const day = selectedDay && paged ? {
+        date: selectedDay,
+        previous: !findFirstDayPage && paged.page > 0 && week.entries[0]?.date === selectedDay,
+        next: paged.page + 1 < paged.totalPages && week.entries.at(-1)?.date === selectedDay,
+      } : null
+      // Remember the resolved default view, never a caller's unverified role.
+      lastScope = JSON.stringify([week.view, classId || ''])
+      lastPrincipal = principal
+      state.week = week
+      state.pagination = paged ? { page: paged.page, size: paged.size, total: paged.total, totalPages: paged.totalPages, summaryScope: paged.summaryScope, day } : null
+      state.stale = false
+      return paged?.page ?? 0
     } catch (failure) {
       if (current()) {
         if ([401, 403, 404].includes(failure.response?.status)) {
           state.week = null
           state.pagination = null
           lastPrincipal = ''
-          lastQuery = ''
+          lastScope = ''
           state.stale = false
         }
         state.unsupported = failure.response?.status === 404 && !classId && page === 0
@@ -243,34 +285,6 @@ export function createUnifiedTimetable({ owner, state, read }) {
   return { load, reset }
 }
 
-// A light inbox read does not recompute the calendar or borrow another view's response.
-export function createUnifiedNoticeReader({ owner, week, read, apply, onError }) {
-  let generation = 0,
-    controller
-  function reset() {
-    generation++
-    controller?.abort()
-  }
-  async function load() {
-    const target = week(),
-      principal = owner()
-    if (!principal || !target?.teachingEnabled || !['STUDENT', 'TEACHER'].includes(target.view))
-      return
-    controller?.abort()
-    controller = new AbortController()
-    const signal = controller.signal,
-      epoch = ++generation
-    const current = () =>
-      owner() === principal && week() === target && generation === epoch && !signal.aborted
-    try {
-      const { data } = await read(signal)
-      if (current()) apply(validatedUnifiedNotices(data), target)
-    } catch (failure) {
-      if (current()) onError(failure)
-    }
-  }
-  return { load, reset }
-}
 // "available" only means filters exist, not that the first calendar has settled.
 export function unifiedLayoutReadiness(calendar, scopes) {
   if (calendar.loading || scopes.loading) return 'waiting'

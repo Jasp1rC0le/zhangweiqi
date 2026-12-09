@@ -1,0 +1,321 @@
+/* Attendance owns the shared warm material palette. No business state or other route is changed. */
+html:has(.workspace:is([data-section='teaching'],[data-section='zhongde-admin'])),body:has(.workspace:is([data-section='teaching'],[data-section='zhongde-admin'])) { background:var(--page-paper,#f3f8f5); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) {
+ 
+ 
+ 
+ 
+ --assistant-success:#176449;--assistant-success-soft:#e7f3ec;--assistant-danger:#aa3043;--assistant-danger-soft:#fbecef;--assistant-warning:#855200;--assistant-warning-soft:#fbf1df;
+ --control-ink:var(--page-ink,#263447);--control-muted:var(--page-muted,#536377);--control-accent:var(--page-accent,#187765);--control-line:var(--page-control-line,#738d80);--control-face:#ffffff;--control-glass:#fdfcfbf5;--control-selected:var(--page-soft,#ddf1e9);
+ --attendance-card:linear-gradient(145deg,#ffffff,#fefdfc);
+ --attendance-shadow:inset 0 1px 0 #ffffff,0 1px 3px #4b433208,0 10px 24px -16px #4b433236;
+ --attendance-button:inset 0 1px 0 #ffffff50,inset 0 -1px 1px #695e4640,0 4px 10px -5px #76694e70;
+ background:radial-gradient(ellipse at 80% 0%,#fdfcf9,transparent 60%),var(--page-paper,#f3f8f5);
+ color:var(--page-ink,#263447);
+}
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.sidebar,.primary-navigation,.workspace-header,.mobile-work-header) { --assistant-accent:var(--page-accent,#187765);--assistant-accent-hover:var(--page-deep,#10594c);--assistant-soft:var(--page-soft,#ddf1e9);--assistant-surface:#ffffff;--shadow-button:var(--attendance-shadow);background:var(--page-paper,#f3f8f5); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.workspace-pane,.workspace-page,.workspace-content) { background:var(--page-paper,#f3f8f5);border-color:var(--page-line,#d3e3da); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .workspace-pane { box-shadow:inset 0 1px 0 #ffffff,0 16px 60px -36px #4a423138; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.brand svg,.sidebar .brand svg) { color:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .workspace-header { background:#fff;border-bottom:1px solid #f1ebde; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .sidebar :is(.new-chat,.new-chat-btn,.sidebar-new-chat) { background:var(--attendance-card);box-shadow:var(--attendance-shadow);border:1px solid #ffffff; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page { box-sizing:border-box;max-width:1240px;padding:28px 40px 48px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.6; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-heading { padding:0;margin:0 0 20px;border:0;gap:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-heading.teacher-desk-heading { display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:12px; }
+.teacher-desk-heading > :is(a,.teaching-error) { flex-basis:100%; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-heading h1 { font-size:clamp(26px,2.8vw,34px);font-weight:650;line-height:1.25;letter-spacing:-.035em;margin:0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-heading .view-control { font-size:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teacher-day-heading { margin:0 0 20px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teacher-day-heading time { font-size:18px;color:#4f4735; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teacher-day-heading small { font-size:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button,.schedule-file-entry,.request-review button,.correction-actions button,.correction-apply) { min-height:44px;border:1px solid var(--page-line,#d3e3da);border-radius:12px;background:linear-gradient(180deg,#ffffff,#fcfaf7);color:#564d39;box-shadow:inset 0 1px 0 #ffffff,0 2px 3px #473f2f0a,0 6px 12px -9px #473f2f55;transition:background-color 160ms ease,box-shadow 160ms ease,transform 160ms cubic-bezier(.22,1,.36,1); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button.primary,.request-approve,.correction-primary) { background:linear-gradient(180deg,#9e8f6e,var(--page-accent,#187765) 65%,#857759);color:#ffffff;border-color:var(--page-accent,#187765);box-shadow:var(--attendance-button); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button.primary,.request-approve,.correction-primary):hover:not(:disabled) { background:linear-gradient(180deg,#9b8b68,var(--page-deep,#10594c)); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page :is(input:not([type=checkbox]):not([type=radio]),textarea) { background:#ffffff;color:var(--page-ink,#263447);border-color:var(--page-control-line,#738d80);box-shadow:inset 0 1px 3px #4b433206;font-size:16px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page :is(button,input,textarea,a,summary):focus-visible { outline:2px solid var(--page-accent,#187765);outline-offset:3px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-requests,.attendance-attention,.teacher-day-reminders) { margin:0 0 20px;padding:18px 20px;border:1px solid #f0eadb;border-radius:22px;background:var(--attendance-card);box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.requests-heading h2,.attendance-attention h2) { font-size:17px;font-weight:650; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.requests-heading>button,.attendance-attention header>button) { background:#faf7f2;border-radius:50%;color:#7d7053; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-filters { margin:10px 0;background:var(--page-paper,#f3f8f5);box-shadow:inset 0 1px 3px #4b433220; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-filters button { padding:8px 16px;color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-filters button[aria-pressed=true] { background:linear-gradient(180deg,#ffffff,#fdfcfb);color:var(--page-accent,#187765);box-shadow:0 2px 5px #473f2f14,inset 0 1px 0 #ffffff; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) { display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 16px;padding-block:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .requests-heading { grid-column:1/-1; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .request-empty { margin:0;text-align:right;font-size:13px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty):not(:has(.request-filters)) .request-empty { grid-column:1/-1;text-align:left;margin:3px 0 8px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-list>li { border-top:1px solid var(--page-soft,#ddf1e9);padding:16px 0 0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-list>li:first-child { border-top:1px solid var(--page-soft,#ddf1e9); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.request-status,.correction-status) { padding:4px 8px;border-radius:7px;background:#f8f5ef;color:var(--page-muted,#536377);font-size:12px;line-height:1.5; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.request-status,.correction-status)[data-status=PENDING] { background:#fbf1df;color:#855200; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.request-status,.correction-status)[data-status=APPROVED] { background:#e7f3ec;color:#176449; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.request-status,.correction-status)[data-status=REJECTED] { background:#fbecef;color:#aa3043; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-title { flex-wrap:wrap;gap:8px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-title strong { font-size:17px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-review { grid-template-columns:minmax(0,1fr);gap:10px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-review>div { justify-content:flex-end; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-review button { min-width:76px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-reason { color:#564d39; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .attention-list li { padding-block:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .attention-totals { margin:0 0 6px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .attention-action button { background:var(--page-soft,#ddf1e9);color:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-layout { grid-template-columns:minmax(240px,.85fr) minmax(0,1.6fr);gap:24px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-list { gap:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice { border:1px solid #f0eadb;border-radius:18px;padding:16px 18px;background:#fff;box-shadow:inset 0 1px 0 #ffffff;gap:6px;transition:border-color 180ms ease,background-color 180ms ease,box-shadow 180ms ease; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice.selected { border-color:#bcb096;background:linear-gradient(125deg,#ffffff,var(--page-soft,#ddf1e9));box-shadow:inset 3px 0 0 #a39575,0 5px 18px -12px #99896666; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice>strong { color:var(--page-ink,#263447);font-size:17px;line-height:1.5;overflow-wrap:anywhere; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-state { padding:3px 8px;border-radius:7px;background:var(--page-soft,#ddf1e9);color:#796c50;font-size:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call { padding:22px;background:var(--attendance-card);border:1px solid #f0eadb;border-radius:24px;box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call>header { padding:20px;border:1px solid #f4efe4;border-radius:16px;background:radial-gradient(ellipse at 100% 0%,#f6f2e8,transparent 70%),linear-gradient(135deg,#fdfcf9,#f9f7f2);color:var(--page-ink,#263447); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call>header h2 { color:var(--page-ink,#263447);font-size:clamp(23px,2.4vw,29px);font-weight:650;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-class { display:inline-flex;margin:8px 0 6px;padding:3px 8px;background:#f6f2ea;border-radius:7px;color:#75694e;font-size:13px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call>header p { color:var(--page-muted,#536377);font-size:13px;margin-top:8px;overflow-wrap:anywhere; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roster-pagination { margin:20px 0 4px;align-items:end;gap:10px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roster-pagination>span { flex-basis:100%;font-size:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-list { margin:10px 0 18px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-list li { padding:18px 0;gap:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .student-label strong { font-size:16px;font-weight:600;color:var(--page-ink,#263447); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .student-label span { font-size:12px;margin-top:3px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-marks { gap:5px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark { border:1px solid #f0eadb;background:linear-gradient(180deg,#ffffff,#fcfaf7);border-radius:11px;box-shadow:inset 0 1px 0 #ffffff,0 1px 2px #4b433208; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[data-status=ON_TIME] { background:#f5faf7;color:#176449;border-color:#d9e7df; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[data-status=ABSENT] { background:#fdf7f8;color:#aa3043;border-color:#ecdde1; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[data-status=EARLY_LEAVE] { background:#fdfaf4;color:#855200;border-color:#e8e1d3; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[aria-pressed=true][data-status=ON_TIME] { background:linear-gradient(#237e5d,#176449);border-color:#176449;color:white;box-shadow:inset 0 1px 0 #ffffff40,0 3px 7px -4px #17644988; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[aria-pressed=true][data-status=ABSENT] { background:linear-gradient(#c54c5e,#aa3043);border-color:#aa3043;color:white; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark[aria-pressed=true][data-status=EARLY_LEAVE] { background:linear-gradient(#9d6920,#855200);border-color:#855200;color:white; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark-more .select-trigger { border-color:#c8bea9;border-radius:11px;box-shadow:inset 0 1px 0 #ffffff,0 1px 2px #4b433208; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-actions { border-top:1px solid #f0eadb;border-radius:0 0 12px 12px;background:#ffffffed;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding-top:16px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-progress { font-size:13px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .attendance-corrections { margin-top:20px;padding-top:14px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .correction-apply { background:var(--page-soft,#ddf1e9);color:var(--page-accent,#187765);border-color:#e6e1d7; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:0 0 20px;border:0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary>span { display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:16px;border:1px solid #f0eadb;background:var(--attendance-card);box-shadow:var(--attendance-shadow);font-size:13px;color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary strong { font-size:27px;line-height:1.2;margin:0;font-weight:600;color:var(--page-ink,#263447); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary .on-time strong { color:#176449; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary .absent strong { color:#aa3043; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary .early-leave strong { color:#855200; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary>small { grid-column:1/-1;margin:0;font-size:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-filters { padding:18px;background:#fff;border:1px solid #f0eadb;border-radius:20px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-analytics { --an-bg:#ffffff;--an-ink:var(--page-ink,#263447);--an-muted:var(--page-muted,#536377);--an-line:var(--page-line,#d3e3da);--an-accent:var(--page-accent,#187765);--an-display:#40392a;--an-display-ink:#fcfbf8;--an-display-muted:#dbd5c7;--an-blue:#dbd4c6;--an-amber:#e5bd7e;--an-red:#f0a5b2; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading { margin:28px 0 16px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading h2 { margin:0;font-size:23px;font-weight:650; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading>div>span { display:none; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading p { background:#fdfcf9;border:1px solid #f0eadb;color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-query { padding:0 0 8px;margin:0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-filters { padding:16px;background:#fff;border:1px solid #f0eadb;border-radius:18px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-filters>button { background:linear-gradient(180deg,#9e8f6e,var(--page-accent,#187765));color:#ffffff;border-color:var(--page-accent,#187765);box-shadow:var(--attendance-button); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics article { background:var(--attendance-card);border-color:#f0eadb;box-shadow:var(--attendance-shadow);padding:18px 20px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics article:first-child { background:linear-gradient(135deg,#ffffff,#faf7f2); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics strong { font-weight:600;font-size:36px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .metric-absence strong { color:#aa3043; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .cockpit-instruments { gap:16px;margin:16px 0 24px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.absence-trend,.status-instrument) { background:radial-gradient(ellipse at 10% 0%,#5b523d,transparent 80%),#40392a;border-color:#6b6048;box-shadow:inset 0 1px 0 #ffffff24,0 10px 24px -16px #3f382a70; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .trend-grid { stroke:#9e8f6e;opacity:.5; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .trend-line { stroke:#dbd4c6; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .trend-point { fill:#dbd4c6; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .trend-values li { border-color:#887a5b; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-tabs { background:var(--page-soft,#ddf1e9);box-shadow:inset 0 1px 3px #4b433220; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-tabs>button[aria-pressed=true] { color:var(--page-accent,#187765);background:linear-gradient(180deg,#ffffff,#fdfcfb);border-color:#ffffff;box-shadow:0 2px 5px #473f2f14; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.analytics-class-list li,.analytics-lesson-list li) { background:var(--attendance-card);border-color:#f0eadb;box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.analytics-class-list li,.analytics-lesson-list li)>button { background:transparent; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-open { color:var(--page-accent,#187765)!important; }
+/* Teleported controls follow this route only; their measured positioning is unchanged. */
+body:has(.workspace:is([data-section='teaching'],[data-section='zhongde-admin'])) .cinema-picker { --control-ink:var(--page-ink,#263447);--control-muted:var(--page-muted,#536377);--control-accent:var(--page-accent,#187765);--control-line:var(--page-control-line,#738d80);--control-face:#ffffff;--control-glass:#fdfcfbf5;--control-selected:var(--page-soft,#ddf1e9); }
+@media(hover:hover) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button,.request-review button,.correction-actions button):hover:not(:disabled) { transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff60,0 5px 12px -6px #473f2f55; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice:hover:not(:disabled) { border-color:#cec6b3;box-shadow:0 5px 15px -10px #99896655; }
+}
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button,.request-review button,.correction-actions button):active:not(:disabled) { transform:translateY(1px);box-shadow:inset 0 1px 3px #473f2f25; }
+@media(max-width:1100px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page { padding:24px 28px 40px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-layout { grid-template-columns:minmax(0,1fr);gap:20px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page { padding:18px 16px 40px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-heading { margin-bottom:18px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teacher-day-heading>div { gap:4px 8px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teacher-day-heading time { font-size:17px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-requests,.attendance-attention,.teacher-day-reminders) { padding:14px 16px;border-radius:20px;margin-bottom:16px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) { padding:10px 16px;gap:0 10px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-filters { margin:8px 0 0; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-filters button { padding:8px 12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-title strong { font-size:16px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-list { grid-template-columns:minmax(0,1fr);gap:10px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice { padding:14px 16px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call { padding:16px;border-radius:22px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call>header { padding:16px;border-radius:14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .roll-call-list li { padding:16px 0; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-marks { width:100%; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary>span { padding:12px 14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-summary>span { flex-direction:row;align-items:baseline;justify-content:space-between; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-filters { gap:10px;padding:14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-filters>label:not(.teaching-search) { min-width:0;flex:1 1 120px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading { margin-top:24px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .flightdeck-heading h2 { font-size:21px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics { gap:10px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics article { padding:16px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-metrics strong { font-size:30px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .cockpit-instruments { gap:12px;margin-top:12px; }
+}
+@media(max-width:360px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page { padding-inline:12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.roll-call,.teaching-requests,.attendance-attention,.teacher-day-reminders) { padding-inline:12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-marks { gap:4px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark { padding-inline:3px;font-size:13px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .quick-mark-more .select-trigger { padding-inline:3px;font-size:13px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .request-empty { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button,.request-review button,.correction-actions button,.lesson-choice) { transition:none; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.teaching-button,.request-review button,.correction-actions button):is(:hover,:active) { transform:none; }
+}
+@media(forced-colors:active) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) { --attendance-card:Canvas;--attendance-shadow:none;--attendance-button:none; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.lesson-choice,.roll-call,.teaching-requests,.analytics-metrics article) { border:1px solid CanvasText; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .lesson-choice.selected { outline:2px solid Highlight; }
+}
+
+/* Second review: clear old local paper tokens, compact quiet states, include admin workbench. */
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-page { --assistant-ink:var(--page-ink,#263447);--assistant-muted:var(--page-muted,#536377);--assistant-line:var(--page-line,#d3e3da);--assistant-accent:var(--page-accent,#187765);--assistant-accent-hover:var(--page-deep,#10594c);--assistant-soft:var(--page-soft,#ddf1e9);--assistant-panel:var(--page-recess,#eaf1ed);--assistant-surface:#ffffff; }
+@media(min-width:761px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) { grid-template-columns:minmax(0,1fr) auto auto 44px;gap:12px;padding:14px 20px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .requests-heading { display:contents; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .requests-heading h2 { grid-column:1;grid-row:1; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .requests-heading>button { grid-column:4;grid-row:1; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .request-filters { grid-column:2;grid-row:1;margin:0; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty) .request-empty { grid-column:3;grid-row:1;margin:0; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-requests:has(.request-empty):not(:has(.request-filters)) .request-empty { grid-column:3;grid-row:1;margin:0; }
+}
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench {
+ --night-bg:var(--page-paper,#f3f8f5);--night-panel:#ffffff;--night-field:#fff;--night-ink:var(--page-ink,#263447);--night-muted:var(--page-muted,#536377);--night-line:var(--page-line,#d3e3da);--night-accent:var(--page-accent,#187765);--night-error:#aa3043;--an-color-scheme:light;
+ --assistant-ink:var(--page-ink,#263447);--assistant-muted:var(--page-muted,#536377);--assistant-line:var(--page-line,#d3e3da);--assistant-accent:var(--page-accent,#187765);--assistant-accent-hover:var(--page-deep,#10594c);--assistant-soft:var(--page-soft,#ddf1e9);--assistant-panel:var(--page-recess,#eaf1ed);--assistant-surface:#ffffff;
+ --shadow-button:var(--attendance-shadow);color-scheme:light;background:var(--page-paper,#f3f8f5);border-radius:0;max-width:1320px;margin:auto;padding:28px 36px 48px;
+}
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .night-heading h1 { font-weight:650;color:var(--page-ink,#263447);font-size:clamp(28px,3vw,34px); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-identity a { min-height:44px;color:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview { background:radial-gradient(ellipse at 100% 0%,#f7f3eb,transparent 70%),linear-gradient(135deg,#ffffff,#fcfbf8);border:1px solid #f0eadb;border-radius:22px;box-shadow:var(--attendance-shadow);color:var(--page-ink,#263447);gap:24px;padding:24px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview dl>div { border-color:#eee7d7; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview :is(dt,small) { color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview dd { font-weight:600;color:var(--page-ink,#263447); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .overview-lead svg { stroke:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .role-navigation { padding:8px;background:#f3eee2;border:1px solid #efe7d7;border-radius:18px;box-shadow:inset 0 1px 4px #50483620; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .role-navigation button { border-radius:12px;color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .role-navigation button[aria-pressed=true] { color:var(--page-accent,#187765);background:linear-gradient(#ffffff,#fff);border-color:#ffffff;box-shadow:0 2px 6px #473f2f18,inset 0 1px 0 #ffffff; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.publication-state,.source-configuration) { border-color:var(--page-line,#d3e3da); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .stage-title p { display:none; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .stage-title h2 { color:var(--page-ink,#263447);font-size:23px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.filters,.catalog-query) { background:#fff;border-color:var(--page-line,#d3e3da);border-radius:18px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(input,select,textarea) { color:var(--page-ink,#263447);border-color:var(--page-control-line,#738d80); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.filters>button,.correction>button[type=submit],.catalog-query>button,.empty-state>button) { color:#ffffff;border:1px solid var(--page-accent,#187765);background:linear-gradient(180deg,#9e8f6e,var(--page-accent,#187765) 65%,#857759);box-shadow:var(--attendance-button); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.lesson-list button,.audit-records li,.catalog-card) { background:var(--attendance-card);border-color:#f0eadb;box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .rollcall { padding:22px;border:1px solid #f0eadb;border-radius:22px;background:var(--attendance-card);box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .mark-actions button:first-child { color:#176449;background:linear-gradient(#f4fbf6,#e7f3ec);border-color:#b7d4c3; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .member-list li>div>span { color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.member-list li,.audit-records footer,.stat-list li) { border-color:var(--page-line,#d3e3da); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .correction { background:#faf8f3;border-color:var(--page-line,#d3e3da); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.empty-state,.record-kind button[aria-pressed=true]) { border-color:#c5bba4;color:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .record-kind button[aria-pressed=true] { background:var(--page-soft,#ddf1e9); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .workspace-feedback { background:var(--page-soft,#ddf1e9);color:var(--page-accent,#187765);border-color:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .workspace-feedback[role=alert] { background:#fbecef;color:#aa3043;border-color:#aa3043; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .analytics-filters>button { color:#ffffff; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .teaching-analytics { --an-bg:#ffffff;--an-ink:var(--page-ink,#263447);--an-muted:var(--page-muted,#536377);--an-line:var(--page-line,#d3e3da);--an-accent:var(--page-accent,#187765); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .flightdeck-heading { margin-top:0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .flightdeck-heading>div { display:none; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .flightdeck-heading { justify-content:flex-end;margin:-8px 0 12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .analytics-metrics article { border-color:#f0eadb; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .analytics-class-list button { background:transparent; }
+@media(max-width:1100px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench { padding:24px; }
+}
+@media(max-width:700px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench { padding:18px 16px 40px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .night-heading { align-items:flex-start;gap:12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-identity { font-size:12px;max-width:100%;justify-content:flex-start; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview { padding:20px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .role-navigation { grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:4px;margin-bottom:24px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .role-navigation button { min-height:62px;font-size:12px;padding:8px 4px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .rollcall { padding:16px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .lesson-list { display:grid;grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:360px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench { padding-inline:12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .academic-overview { padding:16px; }
+}
+
+/* Source catalogue carries the same legible material as the attendance records. */
+html:root body #app .workspace[data-section='zhongde-admin'] .catalog-query { padding:16px;border:1px solid #f0eadb; }
+html:root body #app .workspace[data-section='zhongde-admin'] .catalog-cards button { background:var(--attendance-card);border:1px solid #f0eadb;border-radius:20px;box-shadow:var(--attendance-shadow); }
+html:root body #app .workspace[data-section='zhongde-admin'] .catalog-cards h3 { color:var(--page-ink,#263447); }
+html:root body #app .workspace[data-section='zhongde-admin'] :is(.catalog-code,.catalog-cards p,.catalog-cards footer small,.catalog-cards footer>span,.roster-total span,.source-schedule p,.source-schedule small,.source-students header span,.source-students small,.catalog-empty) { color:var(--page-muted,#536377); }
+html:root body #app .workspace[data-section='zhongde-admin'] :is(.catalog-cards footer,.source-students li+li) { border-color:var(--page-line,#d3e3da); }
+html:root body #app .workspace[data-section='zhongde-admin'] .source-schedule li { border-color:#bfb39a; }
+html:root body #app .workspace[data-section='zhongde-admin'] .catalog-error { color:#aa3043; }
+html:root body #app .workspace[data-section='zhongde-admin'] .activation-workspace { background:var(--attendance-card);border:1px solid #f0eadb;box-shadow:var(--attendance-shadow); }
+
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench :is(.control-face,.date-field,.time-field) { --control-face:#ffffff;--control-ink:var(--page-ink,#263447);--control-line:var(--page-control-line,#738d80);--control-accent:var(--page-accent,#187765);--control-shadow:inset 0 1px 0 #ffffff,0 1px 3px #473f2f0a;--control-sheen:linear-gradient(180deg,#ffffff28,#ffffff00);background:#ffffff;color:var(--page-ink,#263447); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .role-navigation button { border-color:transparent; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .role-navigation button[aria-pressed=true] { border-color:#ffffff; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .catalog-query { border:1px solid #f0eadb; }
+@media(max-width:1100px) and (min-width:701px) { html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .catalog-query { grid-template-columns:minmax(0,1fr); } }
+
+/* Date controls must retain a readable date beside the 44px calendar trigger. */
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) :is(.analytics-filters,.admin-workbench .filters) { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); }
+@media(max-width:700px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-filters { grid-template-columns:minmax(0,1fr); }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .admin-workbench .filters { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:360px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-filters>label:not(.teaching-search) { flex-basis:100%; }
+}
+
+/* Teacher period controls shipped concurrently; preserve behavior and match the surface. */
+html:root body #app .workspace[data-section='teaching'] .teacher-periods { background:var(--page-soft,#ddf1e9);border-color:var(--page-line,#d3e3da);box-shadow:inset 0 1px 3px #4b433220; }
+html:root body #app .workspace[data-section='teaching'] .teacher-periods button[aria-pressed=true] { background:linear-gradient(#ffffff,#fdfcfb);color:var(--page-accent,#187765);border-color:#ffffff;box-shadow:0 2px 5px #473f2f14; }
+html:root body #app .workspace[data-section='teaching'] .roll-call header .lesson-back { color:var(--page-accent,#187765);border-color:#dcd6c9;background:#ffffffb8; }
+html:root body #app .workspace[data-section='teaching'] .teacher-range-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); }
+@media(max-width:760px) { html:root body #app .workspace[data-section='teaching'] .teacher-range-filters { grid-template-columns:minmax(0,1fr) auto; } }
+
+/* Leadership: immediate decisions first, authorized detail on demand. */
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics { grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-tabs { grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list li { padding:0;overflow:hidden;border-radius:18px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list li.has-absence { border-color:#e7c9d0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list li>button { display:grid;grid-template-columns:minmax(0,1fr) 70px 70px max-content;align-items:center;gap:20px;min-height:88px;width:100%;padding:16px 20px;border:0;border-radius:17px;text-align:left;box-shadow:none; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .analytics-trend-link { display:inline-flex;align-items:center;gap:3px;white-space:nowrap;grid-column:auto;grid-row:auto; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-identity { grid-column:auto;grid-row:auto;min-width:0; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list strong { display:block;font-size:16px;line-height:1.5;font-weight:600;grid-column:auto;overflow-wrap:anywhere; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-identity small { display:block;margin-top:5px;font-size:12px;line-height:1.5;color:var(--page-muted,#536377);font-variant-numeric:tabular-nums; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list em { font-style:normal;color:#80531e; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-stat { display:grid;grid-column:auto;grid-row:auto;gap:5px;font-size:13px;text-align:right; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-stat small { font-size:12px;color:var(--page-muted,#536377); }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-stat b { font-size:22px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#4c4432; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-stat.has-absence b { color:#b32946; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .class-chevron { width:16px;height:16px;stroke:#8f8160;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-trend-details { margin-top:22px;border-top:1px solid #f0e9d9;color:var(--page-muted,#536377);font-size:13px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-trend-details>summary { min-height:48px;align-content:center;cursor:pointer; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-trend-details .cockpit-instruments { grid-template-columns:minmax(0,1fr);margin:0 0 12px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-trend-details .absence-trend svg { max-height:200px; }
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-definition { margin-top:0;font-size:12px; }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list li>button:not(:disabled):hover { background:linear-gradient(125deg,#fcfaf6,#ffffff);transform:translateY(-1px); }
+}
+@media(max-width:700px) {
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics article:first-child { grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics article:first-child strong { margin:0;font-size:28px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics article:first-child small { display:inline; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics article:first-child .metric-track { grid-column:1/-1;margin:0; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-metrics article:not(:first-child) strong { margin-top:8px;font-size:30px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;margin:18px 0 14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-tabs>button { min-width:0;white-space:normal;padding-inline:8px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .analytics-context { grid-column:1 / -1; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list li>button { grid-template-columns:minmax(0,1fr) minmax(34px,max-content) minmax(34px,max-content) max-content;gap:10px;padding:16px 14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list strong { font-size:14px; }
+ html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .leadership-class-list .class-stat b { font-size:20px; }
+}
+
+html:root body #app .workspace:is([data-section='teaching'],[data-section='zhongde-admin']) .teaching-analytics .analytics-tabs>button:not([aria-pressed='true']):not(.analytics-context) { border-color:transparent;background:transparent;box-shadow:none; }

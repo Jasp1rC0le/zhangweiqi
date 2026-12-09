@@ -1,0 +1,15 @@
+[Unit]
+Description=Campthink published upload cleanup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/campus-ai/release-staging-cleanup.py --apply
+Nice=10
+IOSchedulingClass=idle
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu
+TimeoutStartSec=5min

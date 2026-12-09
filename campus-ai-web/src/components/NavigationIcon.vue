@@ -3,7 +3,7 @@ defineProps({
   name: {
     type: String,
     required: true,
-    validator: (value) => ['sources', 'canteen', 'admin', 'feedback', 'projects', 'wall', 'study', 'instruments', 'timetable', 'updates'].includes(value),
+    validator: (value) => ['attendance', 'sources', 'canteen', 'admin', 'feedback', 'projects', 'wall', 'study', 'instruments', 'timetable', 'updates'].includes(value),
   },
 })
 </script>
@@ -19,7 +19,8 @@ defineProps({
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <template v-if="name === 'updates'">
+    <template v-if="name === 'attendance'"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v4H9zM8 13l2 2 6-6M9 18h6"/></template>
+    <template v-else-if="name === 'updates'">
       <path d="M5 4h14v16H5V4ZM8 8h8M8 12h8M8 16h4" />
     </template>
     <template v-else-if="name === 'timetable'">

@@ -46,6 +46,7 @@ public class TeachingReenrollmentService {
         if(db.queryForList("SELECT id FROM teaching_students WHERE id=? AND school_id=? FOR UPDATE",String.class,student,school).isEmpty())throw error(404,"学生不在本校授权范围");
         receipt=replay(school,in.requestId(),hash);if(receipt!=null)return receipt;
         var person=lifecycle.status(actor,student);
+        teaching.requireActiveIntakeMember(school,student);
         if(!"ACTIVE".equals(person.status()))throw error(409,"学生已离校，须先明确核对复学，不自动恢复学籍");
         if(person.revision()!=in.studentRevision() || !person.classId().equals(in.expectedClassId()))throw error(409,"学生当前学籍已变化，请重新核对");
         var versions=db.queryForList("SELECT revision FROM teaching_course_rosters WHERE course_id=? AND school_id=? FOR UPDATE",Integer.class,course,school);
@@ -88,6 +89,7 @@ public class TeachingReenrollmentService {
         if(db.update("UPDATE teaching_course_rosters SET revision=? WHERE course_id=? AND school_id=? AND revision=?",revision,course,school,in.revision())!=1)throw error(409,"课程名单已变化");
         db.update("INSERT INTO teaching_enrollment_audit(id,school_id,course_id,student_id,actor_id,action,reason,revision,recorded_at) VALUES(?,?,?,?,?,'REENROLL',?,?,?)",UUID.randomUUID().toString(),school,course,student,actor,why,revision,now);
         db.update("INSERT INTO teaching_enrollment_requests(school_id,request_id,course_id,student_id,class_id,actor_id,request_hash,revision,student_revision,affected_lessons,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",school,in.requestId(),course,student,person.classId(),actor,hash,revision,person.revision(),rows.size(),now);
+        teaching.syncDayLeaves(school,course);
         return new Receipt(in.requestId(),course,student,person.classId(),revision,person.revision(),rows.size());
     }
 }

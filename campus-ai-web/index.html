@@ -1,34 +1,58 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" prefix="og: https://ogp.me/ns#">
 <head>
     <meta name="referrer" content="no-referrer" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f6f2" />
+    <meta name="theme-color" content="#0a111f" />
     <link rel="icon" type="image/svg+xml" href="/campthink-mark.svg" />
     <link rel="mask-icon" href="/campthink-mark.svg" color="#252e42" />
-    <meta
-      name="description"
-      content="Campthink 面向大学生的校园与学习 AI 助手：查询校内信息、梳理论文与文献、解释和调试代码，也能查看食堂评分。选一个功能，说出你的问题。"
-    />
-    <title>Campthink · 校园问答、论文与代码助手</title>
-    <link rel="stylesheet" href="/startup.css" />
-    <script src="/startup-guard.js" defer></script>
+    <meta name="description" content="Campthink 校园助手支持同步和导入个人课表、查询考勤和提交请假。教师可按课点名，辅导员和书记按权限审批请假，AI 助手按账号权限回答课表与考勤问题。" />
+    <title>Campthink｜校园课表、考勤与请假助手</title>
+    <link rel="canonical" href="https://campthink.cn/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Campthink" />
+    <meta property="og:title" content="Campthink｜校园课表、考勤与请假助手" />
+    <meta property="og:description" content="查询个人课表和考勤，提交请假，用 AI 助手了解校园信息与本人安排。" />
+    <meta property="og:url" content="https://campthink.cn/" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:image" content="https://campthink.cn/campthink-share-v1.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Campthink 标志与校园课表、考勤和请假助手字样" />
+    <meta itemprop="name" content="Campthink｜校园课表、考勤与请假助手" />
+    <meta itemprop="description" content="查询个人课表和考勤，提交请假，用 AI 助手了解校园信息与本人安排。" />
+    <meta itemprop="image" content="https://campthink.cn/campthink-share-v1.jpg" />
+    <link rel="image_src" href="https://campthink.cn/campthink-share-v1.jpg" />
+    <link rel="stylesheet" href="/src/styles/landing-cinematic.css" />
   </head>
   <body>
     <div id="app">
-      <section id="campthink-startup" class="campthink-startup" role="status" aria-labelledby="startup-title">
-        <div>
-          <svg class="startup-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <path d="M4 13 21 3v11l-7 4v10L4 34V13Z" fill="currentColor" />
-            <path d="m36 27-17 10V26l7-4V12l10-6v21Z" fill="currentColor" />
-          </svg>
-          <h1 id="startup-title" data-startup-title>正在载入 Campthink</h1>
-          <p data-startup-message>若页面长时间未出现，请检查网络后刷新浏览器，或返回首页重试。</p>
-          <a href="/login?reauth=1">返回首页重试</a>
-          <noscript><p>此网站需要JavaScript。请启用后重新载入；当前不会提交任何内容。</p></noscript>
-        </div>
-      </section>
+      <main class="landing apple-home depth-home is-cinematic landing-first-paint">
+        <nav class="film-nav" aria-label="主导航">
+          <a class="film-brand" href="/" aria-label="Campthink 首页">
+            <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M4 13 21 3v11l-7 4v10L4 34V13Z"/><path d="m36 27-17 10V26l7-4V12l10-6v21Z"/></svg>
+            <span>Campthink</span>
+          </a>
+          <div class="film-nav-links"><a href="/privacy">隐私说明</a></div>
+          <a class="film-nav-login" href="/login?open=1">登录 / 注册</a>
+        </nav>
+        <section class="film-hero" aria-labelledby="public-hero-title">
+          <div class="film-shot">
+            <div class="film-atmosphere" aria-hidden="true"></div>
+            <div class="film-world" aria-hidden="true">
+              <img class="film-first-image" src="/src/assets/campus-cinema-still.webp" width="780" height="860" alt="" />
+            </div>
+            <div class="film-hero-copy">
+              <h1 id="public-hero-title">你的校园<br />在这里展开</h1>
+              <p>问校园，查课表，记考勤</p>
+              <a class="film-primary" href="/login?open=1">开始使用</a>
+            </div>
+            <div class="film-hero-foot"><span>校园助手与教学考勤</span><a href="/privacy">隐私说明</a></div>
+          </div>
+        </section>
+      </main>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

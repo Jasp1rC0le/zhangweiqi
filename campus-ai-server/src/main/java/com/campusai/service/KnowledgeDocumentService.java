@@ -10,8 +10,10 @@ public interface KnowledgeDocumentService {
     KnowledgeImportResponse importDocument(
             CreateKnowledgeDocumentRequest request
     );
+    KnowledgeImportResponse importDocument(CreateKnowledgeDocumentRequest request, Long actorId);
 
     List<KnowledgeImportResponse> importBatch(Long schoolId, List<CreateKnowledgeDocumentRequest> requests);
+    List<KnowledgeImportResponse> importBatch(Long schoolId, Long actorId, List<CreateKnowledgeDocumentRequest> requests);
 
     List<KnowledgeDocument> findRecent(Long schoolId);
 
@@ -23,6 +25,8 @@ public interface KnowledgeDocumentService {
 
     KnowledgeDocument setPublished(Long schoolId, Long documentId, Long actorId,
                                    boolean published, String note);
+
+    void restoreReviewedSource(Long schoolId, Long documentId, Long actorId);
 
     KnowledgeDocument findOne(Long schoolId, Long documentId);
 

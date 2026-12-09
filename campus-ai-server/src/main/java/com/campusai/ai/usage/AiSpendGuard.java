@@ -94,23 +94,29 @@ public class AiSpendGuard {
                 UPDATE ai_spend_buckets SET charged_cny = charged_cny + ?
                 WHERE period_key = ? AND charged_cny + ? <= ?
                 """, held, key, held, limit);
-        if (updated != 1) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                key.startsWith("M:") ? "本月免费 AI 预算已用完，项目与资料工具仍可使用"
-                        : "今日免费 AI 预算已用完，北京时间明日恢复，项目与资料工具仍可使用");
+        if (updated != 1) {
+            throw new AiQuotaExceededException(key.startsWith("M:")
+                    ? AiQuotaExceededException.Scope.SITE_MONTH : AiQuotaExceededException.Scope.SITE_DAY);
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void complete(Ticket ticket, AiModelResult result) {
-        finish(ticket, result, false);
+        finish(ticket, result, null);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void failed(Ticket ticket) {
         // Timeouts and HTTP errors are not proof that the upstream incurred no charge.
-        finish(ticket, null, true);
+        finish(ticket, null, "FAILED");
     }
 
-    private void finish(Ticket ticket, AiModelResult result, boolean failed) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void balanceDenied(Ticket ticket) {
+        finish(ticket, null, "BALANCE_DENIED");
+    }
+
+    private void finish(Ticket ticket, AiModelResult result, String failureState) {
         if (ticket == null) return;
         var rows = jdbc.query("""
                 SELECT usage_date, state, charged_cny, input_rate, output_rate
@@ -138,7 +144,7 @@ public class AiSpendGuard {
                 UPDATE ai_provider_attempts SET state = ?, response_model = ?, prompt_tokens = ?,
                 completion_tokens = ?, estimated_cny = ?, charged_cny = ?, finished_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-                """, failed ? "FAILED" : known ? "COMPLETE" : "UNKNOWN",
+                """, failureState != null ? failureState : known ? "COMPLETE" : "UNKNOWN",
                 result == null ? null : boundedModel(result.model()),
                 known ? result.promptTokens() : null, known ? result.completionTokens() : null,
                 estimate, charged, ticket.id());
@@ -160,7 +166,7 @@ public class AiSpendGuard {
         return jdbc.queryForObject("""
                 SELECT COUNT(*) attempts,
                 COALESCE(SUM(CASE WHEN state = 'COMPLETE' THEN 1 ELSE 0 END), 0) complete_count,
-                COALESCE(SUM(CASE WHEN state = 'FAILED' THEN 1 ELSE 0 END), 0) failed_count,
+                COALESCE(SUM(CASE WHEN state IN ('FAILED','BALANCE_DENIED') THEN 1 ELSE 0 END), 0) failed_count,
                 COALESCE(SUM(CASE WHEN state <> 'COMPLETE' THEN 1 ELSE 0 END), 0) unresolved,
                 COALESCE(SUM(prompt_tokens), 0) input_tokens,
                 COALESCE(SUM(completion_tokens), 0) output_tokens,

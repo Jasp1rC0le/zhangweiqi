@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.time.LocalDateTime;
 
@@ -42,6 +43,21 @@ public class CreateKnowledgeDocumentRequest {
     private LocalDateTime publishedAt;
     private LocalDateTime effectiveAt;
     private LocalDateTime expiresAt;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime reviewAfter;
+    @Size(max = 1000, message = "核读依据不能超过1000个字符")
+    private String reviewNote;
+
+    @JsonIgnore @Setter(lombok.AccessLevel.NONE) private boolean expiresAtProvided;
+    @JsonIgnore @Setter(lombok.AccessLevel.NONE) private boolean reviewedAtProvided;
+    @JsonIgnore @Setter(lombok.AccessLevel.NONE) private boolean reviewAfterProvided;
+    @JsonIgnore @Setter(lombok.AccessLevel.NONE) private boolean reviewNoteProvided;
+
+    public void setExpiresAt(LocalDateTime value) { expiresAt = value; expiresAtProvided = true; }
+    public void setReviewedAt(LocalDateTime value) { reviewedAt = value; reviewedAtProvided = true; }
+    public void setReviewAfter(LocalDateTime value) { reviewAfter = value; reviewAfterProvided = true; }
+    public void setReviewNote(String value) { reviewNote = value; reviewNoteProvided = true; }
+    @JsonIgnore public boolean hasReviewFields() { return reviewedAtProvided || reviewAfterProvided || reviewNoteProvided; }
 
     @NotBlank(message = "资料正文不能为空")
     @Size(

@@ -22,6 +22,15 @@ class TeachingReenrollmentWorkflowTest {
     String url(String student){return "/api/admin/teaching/courses/"+f.course+"/members/"+student+"/reenroll";}
     void withdrawA(){f.service.withdrawMember(1,f.course,f.studentA,new TeachingService.WithdrawInput(0,"合成退课核验"));}
 
+    @Test void importedTransferCannotBeReactivatedThroughLegacyReenrollment()throws Exception {
+        withdrawA();
+        for(String sql:java.nio.file.Files.readString(java.nio.file.Path.of("../deploy/migrations/2026-11-03-zhongde-intake.sql")).split(";"))if(!sql.isBlank())f.db.execute(sql);
+        f.db.update("INSERT INTO teaching_intake_memberships(school_id,student_id,class_id,status) VALUES(1,?,?,'transfer_out')",f.studentA,f.a);
+        org.springframework.test.util.ReflectionTestUtils.setField((Object)org.springframework.test.util.AopTestUtils.getTargetObject(f.service),"intakeEnabled",true);
+        f.send(1,post(url(f.studentA)),input(1,0,f.a),409);
+        assertFalse(f.db.queryForObject("SELECT active FROM teaching_course_members WHERE course_id=? AND student_id=?",Boolean.class,f.course,f.studentA));
+    }
+
     @Test void rejoiningPreservesPastAttendanceAndOldNoticeReadStateAndReplaysExactlyOnce()throws Exception{
         f.clock.value=Instant.parse("2026-10-14T06:02:00Z");f.service.markPage(6,f.first,new TeachingService.RollCall(0,List.of(new TeachingService.Mark(f.studentA,"LATE")),"",false),0,50,"");
         f.clock.value=Instant.parse("2026-10-21T05:00:00Z");f.service.dispatchDueNotices();var notice=f.service.notices(2).get(0);f.service.readNotice(2,notice.id());

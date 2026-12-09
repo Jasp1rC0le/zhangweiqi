@@ -1,11 +1,21 @@
 // User-visible shipped capabilities only. Keep dates factual; never substitute the current clock.
 export const productUpdates = Object.freeze([
   Object.freeze({
+    date: '2026-11-23', label: '2026年11月23日',
+    items: Object.freeze([
+      Object.freeze({
+        title: '本人考勤可以追问课程学时',
+        text: '查询接近旷课比例门槛的课程时，按本人已登记的学时核对课程与还差的学时。追问接着使用同一次查询的学期。',
+        route: '/chat', action: '打开校园助手',
+        chatExample: Object.freeze({ question: '我有没有缺勤快到三分之一的课？', view: 'STUDENT' }),
+      }),
+    ]),
+  }),
+  Object.freeze({
     date: '2026-10-26', label: '2026年10月26日',
     items: Object.freeze([
       Object.freeze({ title: '日期选择更清楚', text: '统一月历、快捷选月和键盘操作；选择日期仍需按原流程查看或保存。', route: '/timetable', action: '打开课表' }),
       Object.freeze({ title: '截图改为后台本地识别', text: '上传后本地OCR读取课程、节次与截图周次，不调用大模型。核对后保存，只更新明确的那一周。', route: '/timetable?tool=personal-manage', action: '导入课表' }),
-      Object.freeze({ title: '校园墙，一个框就能发布', text: '只写正文，标题自动整理。审核与草稿设置收在更多菜单里，原有内容保留。', route: '/wall', action: '去校园墙' }),
     ]),
   }),
   Object.freeze({
@@ -28,8 +38,6 @@ export const productUpdates = Object.freeze([
     date: '2026-10-24', label: '2026年10月24日',
     items: Object.freeze([
       Object.freeze({ title: '课表图片直接交给模型识别', text: '选图预览并主动同意后识别，逐行核对再采用；最终确认保存是独立一步，不会自动替换原课表。', action: '打开课表导入', route: '/timetable?tool=personal-manage' }),
-      Object.freeze({ title: '食堂与仪器草稿更稳妥', text: '同一页面内保留多份未保存输入，保存一项不清空其他项，离开或刷新前提醒。仍需主动保存，关闭页面不会替你永久保存草稿。', action: '打开食堂评分', route: '/canteens' }),
-      Object.freeze({ title: '保存成功与读取失败分开说明', text: '项目保存后的列表读取失败不再撤回保存结果；学习新结果失败时保留上次完整内容。账户确认也只对当前页面与账号生效。', action: '继续我的项目', route: '/projects' }),
     ]),
   }),
 ])

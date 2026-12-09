@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -25,6 +26,10 @@ import java.util.UUID;
 @Service
 public class AuthSessionService {
     private static final ZoneId SCHOOL_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final String ACTIVE_SESSION = """
+            session.id = ? AND session.user_id = ? AND session.revoked_at IS NULL
+            AND session.expires_at > NOW()
+            """;
     private final JdbcTemplate jdbc;
     private final UserMapper users;
     private final JwtService jwt;
@@ -106,10 +111,20 @@ public class AuthSessionService {
         if (sessionId == null || sessionId.isBlank() || userId == null || role == null) return false;
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM auth_sessions session "
                 + "JOIN users account ON account.id = session.user_id "
-                + "WHERE session.id = ? AND session.user_id = ? AND session.revoked_at IS NULL "
-                + "AND session.expires_at > NOW() AND account.status = 1 AND account.role = ?",
+                + "WHERE " + ACTIVE_SESSION + "AND account.status = 1 AND account.role = ?",
                 Integer.class, sessionId, userId, role);
         return count != null && count > 0;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void requireActiveForWrite(String sessionId, long userId) {
+        if (sessionId == null || sessionId.isBlank()) throw invalid();
+        // Lock only the session row so revocation and the current write have a definite order.
+        var sessions = jdbc.queryForList("SELECT session.id FROM auth_sessions session WHERE " + ACTIVE_SESSION + """
+                AND EXISTS (SELECT 1 FROM users account WHERE account.id = session.user_id AND account.status = 1)
+                FOR UPDATE
+                """, String.class, sessionId, userId);
+        if (sessions.isEmpty()) throw invalid();
     }
 
     private String newRefreshToken() {
