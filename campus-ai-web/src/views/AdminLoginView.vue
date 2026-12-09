@@ -123,7 +123,7 @@ async function submit() {
 .admin-login-header a { color: #464951; font-size: 13px; text-decoration: none; }
 .admin-login-header a:hover { color: #0069d4; }
 .admin-login-header a:focus-visible,
-.admin-login-card button:focus-visible { outline: 2px solid #0071e3; outline-offset: 4px; }
+.admin-login-card button:focus-visible { outline: 2px solid #3075c3; outline-offset: 4px; }
 .admin-login-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
@@ -135,7 +135,7 @@ async function submit() {
 .admin-login-intro > p { margin: 0 0 24px; color: #0069d4; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; }
 .admin-login-intro h1 { margin: 0; font-size: clamp(42px, 5vw, 68px); font-weight: 680; letter-spacing: -0.065em; line-height: 1.16; }
 .admin-login-intro > span { display: block; max-width: 440px; margin-top: 24px; color: #63666e; font-size: 16px; line-height: 1.75; }
-.admin-login-rule { width: 44px; height: 2px; margin: 42px 0 20px; background: #0071e3; }
+.admin-login-rule { width: 44px; height: 2px; margin: 42px 0 20px; background: #3075c3; }
 .admin-login-intro > small { color: #777a82; font-size: 12px; }
 .admin-login-card {
   padding: 38px;
@@ -144,7 +144,7 @@ async function submit() {
   border-radius: 24px;
   box-shadow: 0 30px 80px rgba(27, 46, 81, 0.07);
 }
-.admin-login-card > p:first-child { margin: 0 0 8px; color: #0071e3; font-size: 12px; font-weight: 700; }
+.admin-login-card > p:first-child { margin: 0 0 8px; color: #3075c3; font-size: 12px; font-weight: 700; }
 .admin-login-card h2 { margin: 0; font-size: 30px; font-weight: 660; letter-spacing: -0.04em; }
 .admin-login-caption { display: block; margin: 10px 0 30px; color: #6c7078; font-size: 13px; }
 .admin-login-card label { display: block; margin: 0 0 18px; }

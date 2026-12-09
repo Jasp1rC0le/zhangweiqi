@@ -6,8 +6,8 @@ html:root body .admin-page .admin-sidebar nav button { font-size: 13.5px; min-he
 .admin-page .document-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(150px,.42fr) auto; align-items:end; gap:16px; padding-bottom:18px; border-bottom:1px solid rgba(0,0,0,0.07); }
 .admin-page .document-toolbar label { display:grid; gap:8px; color:#3a3a3c; font-size:13.5px; font-weight:600; }
 .admin-page .document-toolbar input,.admin-page .document-toolbar select { width:100%; min-width:0; min-height:44px; padding:10px 14px; font:inherit; border:1px solid rgba(0,0,0,0.12); border-radius:12px; background:#ffffff; color:#1d1d1f; }
-.admin-page .document-toolbar button { min-height:44px; border-radius:12px; border:0; padding:10px 18px; background:#0071e3; color:#ffffff; font:inherit; font-weight:600; cursor:pointer; }
-.admin-page .document-toolbar button:hover:not(:disabled) { background:#0064c9; }
+.admin-page .document-toolbar button { min-height:44px; border-radius:12px; border:0; padding:10px 18px; background:#3075c3; color:#ffffff; font:inherit; font-weight:600; cursor:pointer; }
+.admin-page .document-toolbar button:hover:not(:disabled) { background:#2763a8; }
 .admin-page .document-results,.admin-page .editor-meta { display:block; margin:14px 0; font-size:13.5px; color:#6e6e73; line-height:1.6; font-variant-numeric:tabular-nums; }
 .admin-page .editor-fields { border:0; min-width:0; margin:0; padding:0; }
 .admin-page .visually-hidden { position:absolute; width:1px; height:1px; padding:0; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
@@ -19,7 +19,7 @@ html:root body .admin-page .editor-fields :is(input,textarea,select) { font-size
 .admin-page :is(.admin-load-error,.editor-return,.editor-success) button { margin-inline-start:auto; padding:8px 14px; min-height:40px; border:1px solid currentColor; border-radius:10px; background:rgba(255,255,255,0.72); color:inherit; font:inherit; font-weight:580; cursor:pointer; }
 .admin-page .editor-error { border:1px solid rgba(255,59,48,0.26); border-radius:14px; background:#fff2f2; color:#d70015; padding:14px 18px; font-size:14.5px; line-height:1.6; }
 .admin-page :is(.document-toolbar,.editor-return,.admin-load-error,.editor-success) button:hover { filter:brightness(.97); }
-.admin-page :is(button,input,textarea,select):focus-visible { outline:2px solid #0071e3; outline-offset:2px; }
+.admin-page :is(button,input,textarea,select):focus-visible { outline:2px solid #3075c3; outline-offset:2px; }
 .admin-page button:disabled { cursor:not-allowed; opacity:.55; }
 .admin-page .review-card h2 { overflow-wrap:anywhere; }
 .admin-page .job-runtime { padding:8px 12px; border-radius:10px; background:#f2f2f7; color:#3a3a3c; font-size:13px; line-height:1.6; }
@@ -27,15 +27,15 @@ html:root body .admin-page .editor-fields :is(input,textarea,select) { font-size
 .admin-page .failed-job-row b { font-size:14px; font-weight:600; }
 .admin-page .failed-job-row small { display:block; font-size:12px; line-height:1.6; overflow-wrap:anywhere; color:#a64b00; }
 .admin-page .failed-jobs-head-actions { display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.admin-page .clear-resolved-btn { min-height:34px; padding:4px 12px; border-radius:999px; border:1px solid rgba(0,113,227,0.22); background:rgba(0,113,227,0.08); color:#0071e3; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
-.admin-page .clear-resolved-btn:hover:not(:disabled) { background:rgba(0,113,227,0.14); }
+.admin-page .clear-resolved-btn { min-height:34px; padding:4px 12px; border-radius:999px; border:1px solid rgba(48, 117, 195,0.22); background:rgba(48, 117, 195,0.08); color:#3075c3; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+.admin-page .clear-resolved-btn:hover:not(:disabled) { background:rgba(48, 117, 195,0.14); }
 .admin-page .job-attempts { display:grid; gap:4px; flex-shrink:0; font-variant-numeric:tabular-nums; }
 .admin-page .job-attempts strong { font-size:15px; white-space:nowrap; }
 .admin-page .job-attempts small { color:#a64b00; }
 .admin-page .editor-meta { margin:8px 0 0; }
 .admin-identity-error { max-width:660px; margin:48px auto; padding:28px; line-height:1.8; color:#1d1d1f; }
 .admin-identity-error h1 { font-size:28px; letter-spacing:-.025em; }
-.admin-identity-error button,.admin-identity-error a { display:inline-flex; min-height:44px; align-items:center; margin:10px 14px 0 0; padding:8px 16px; border-radius:12px; border:1px solid rgba(0,0,0,0.1); color:#0071e3; background:#ffffff; text-decoration:none; font:inherit; font-weight:580; cursor:pointer; }
+.admin-identity-error button,.admin-identity-error a { display:inline-flex; min-height:44px; align-items:center; margin:10px 14px 0 0; padding:8px 16px; border-radius:12px; border:1px solid rgba(0,0,0,0.1); color:#3075c3; background:#ffffff; text-decoration:none; font:inherit; font-weight:580; cursor:pointer; }
 @media(max-width:760px) {
   .admin-page .failed-job-row { grid-template-columns:minmax(0,1fr) auto; gap:12px; }
   .admin-page .failed-job-row button { justify-self:end; }

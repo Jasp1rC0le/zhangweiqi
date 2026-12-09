@@ -404,14 +404,14 @@ function toggleCourse(key, hasDetails) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #0071e3;
+  color: #3075c3;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 .apple-text-action:hover {
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(48, 117, 195, 0.08);
 }
 .apple-grade-summary-card {
   overflow: hidden;
@@ -537,14 +537,14 @@ function toggleCourse(key, hasDetails) {
 }
 .apple-trend-line {
   fill: none;
-  stroke: #0071e3;
+  stroke: #3075c3;
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .apple-trend-dot {
   fill: #ffffff;
-  stroke: #0071e3;
+  stroke: #3075c3;
   stroke-width: 2.2;
 }
 .apple-trend-val {
@@ -748,7 +748,7 @@ function toggleCourse(key, hasDetails) {
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
   font: inherit;
   font-size: 14px;
@@ -756,6 +756,6 @@ function toggleCourse(key, hasDetails) {
   cursor: pointer;
 }
 .apple-primary-pill:hover {
-  background: #0064c9;
+  background: #2763a8;
 }
 </style>

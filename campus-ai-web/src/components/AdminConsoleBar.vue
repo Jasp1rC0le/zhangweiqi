@@ -124,8 +124,8 @@ const auth = useAuthStore()
 .admin-console-pill {
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(0, 113, 227, 0.1);
-  color: #0071e3;
+  background: rgba(48, 117, 195, 0.1);
+  color: #3075c3;
   font-size: 11px;
   font-weight: 620;
   white-space: nowrap;
@@ -200,7 +200,7 @@ const auth = useAuthStore()
   align-items: center;
   min-height: 38px;
   padding: 0 10px;
-  color: #0071e3;
+  color: #3075c3;
   font-size: 13px;
   font-weight: 560;
   text-decoration: none;
@@ -237,7 +237,7 @@ const auth = useAuthStore()
 .admin-console-tab:focus-visible,
 .admin-student-switch:focus-visible,
 .admin-console-link:focus-visible {
-  outline: 2px solid #0071e3;
+  outline: 2px solid #3075c3;
   outline-offset: 2px;
 }
 

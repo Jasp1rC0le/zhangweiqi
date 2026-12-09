@@ -261,8 +261,8 @@ onBeforeUnmount(() => {
 .apple-field input:focus {
   outline: none;
   background: #ffffff;
-  border-color: #0071e3;
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  border-color: #3075c3;
+  box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.16);
 }
 .apple-password-wrap {
   position: relative;
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #0071e3;
+  color: #3075c3;
   font: inherit;
   font-size: 13px;
   font-weight: 550;
@@ -326,11 +326,11 @@ onBeforeUnmount(() => {
   background: #e5e5ea;
 }
 .apple-btn-primary {
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
 }
 .apple-btn-primary:hover:not(:disabled) {
-  background: #0064c9;
+  background: #2763a8;
 }
 .apple-btn-primary:disabled,
 .apple-btn-secondary:disabled {

@@ -127,7 +127,7 @@ defineExpose({ busy, dirty })
 .username-setting > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; list-style: none; cursor: pointer; }
 .username-setting > summary::-webkit-details-marker { display: none; }
 .username-setting > summary:hover .setting-label { color: #1d1d1f; }
-.username-setting > summary:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.username-setting > summary:focus-visible { outline: 2px solid #3075c3; outline-offset: 2px; }
 .setting-label { flex: none; font-size: 14.5px; font-weight: 500; color: #1d1d1f; }
 .setting-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: #6e6e73; font-size: 13.5px; }
 .setting-chevron { flex: none; width: 6px; height: 6px; margin-right: 2px; border-top: 1.5px solid #c7c7cc; border-right: 1.5px solid #c7c7cc; transform: rotate(45deg); transition: transform 160ms ease; }

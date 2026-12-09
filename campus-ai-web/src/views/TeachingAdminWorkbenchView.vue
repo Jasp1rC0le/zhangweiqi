@@ -299,22 +299,22 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   --night-ink: #1d1d1f;
   --night-muted: #6e6e73;
   --night-line: rgba(0, 0, 0, 0.07);
-  --night-accent: #0071e3;
+  --night-accent: #3075c3;
   --night-error: #d70015;
   --assistant-ink: #1d1d1f;
   --assistant-muted: #6e6e73;
   --assistant-line: rgba(0, 0, 0, 0.07);
-  --assistant-accent: #0071e3;
-  --assistant-accent-hover: #0064c9;
-  --assistant-soft: rgba(0, 113, 227, 0.1);
+  --assistant-accent: #3075c3;
+  --assistant-accent-hover: #2763a8;
+  --assistant-soft: rgba(48, 117, 195, 0.1);
   --assistant-panel: #f5f5f7;
   --assistant-surface: #ffffff;
   --page-paper: #f5f5f7;
   --page-ink: #1d1d1f;
   --page-muted: #6e6e73;
   --page-line: rgba(0, 0, 0, 0.07);
-  --page-accent: #0071e3;
-  --page-soft: rgba(0, 113, 227, 0.1);
+  --page-accent: #3075c3;
+  --page-soft: rgba(48, 117, 195, 0.1);
   --an-color-scheme: light;
   color-scheme: light;
   min-width: 0;
@@ -581,8 +581,8 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   font-weight: 650;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(0, 113, 227, 0.12);
-  color: #0071e3;
+  background: rgba(48, 117, 195, 0.12);
+  color: #3075c3;
 }
 .member-list strong { font-size: 14.5px; color: var(--night-ink); }
 .member-list li > div > span { font-size: 12px; font-weight: 560; color: var(--night-accent); }
@@ -601,9 +601,9 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   color: #1d1d1f;
 }
 .mark-actions button[aria-pressed=true] {
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
-  border-color: #0071e3;
+  border-color: #3075c3;
   font-weight: 600;
 }
 .mark-actions-traceless button[aria-pressed=true] {
@@ -613,8 +613,8 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
 }
 .mark-actions .mark-revert-btn {
   background: transparent;
-  border: 1px dashed rgba(0, 113, 227, 0.35);
-  color: #0071e3;
+  border: 1px dashed rgba(48, 117, 195, 0.35);
+  color: #3075c3;
   font-size: 12.5px;
 }
 .apple-draft-bar {
@@ -676,14 +676,14 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   min-height: 40px !important;
   padding: 0 18px !important;
   border-radius: 10px !important;
-  background: #0071e3 !important;
+  background: #3075c3 !important;
   border-color: transparent !important;
   color: #ffffff !important;
   font-weight: 620;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .apple-draft-save:hover:not(:disabled) {
-  background: #0064c9 !important;
+  background: #2763a8 !important;
 }
 .audit-footer-right {
   display: inline-flex;

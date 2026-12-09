@@ -1866,7 +1866,7 @@ header > span {
   line-height: 1;
 }
 .overview-metric small { margin-top: auto; color: #898b91; font-size: 11px; line-height: 1.5; }
-.overview-metric-action small span { margin-left: 4px; color: #0071e3; }
+.overview-metric-action small span { margin-left: 4px; color: #3075c3; }
 .overview-metric-secondary { background: #f6f8fb; box-shadow: none; }
 .overview-bottom {
   display: grid;
@@ -1918,9 +1918,9 @@ header > span {
 .overview-provider-track { height: 6px; overflow: hidden; background: #eef0f4; border-radius: 99px; }
 .overview-provider-track span { display: block; height: 100%; background: #4089d7; border-radius: inherit; }
 .overview-unavailable { min-height: 300px; }
-.overview-unavailable button { margin-top: 20px; padding: 9px 18px; color: #fff; background: #0071e3; border-radius: 9px; }
+.overview-unavailable button { margin-top: 20px; padding: 9px 18px; color: #fff; background: #3075c3; border-radius: 9px; }
 .overview-panel button:focus-visible,
-.admin-exit:focus-visible { outline: 2px solid #0071e3; outline-offset: 3px; }
+.admin-exit:focus-visible { outline: 2px solid #3075c3; outline-offset: 3px; }
 .review-list {
   display: grid;
   gap: 14px;
@@ -2006,7 +2006,7 @@ header > span {
 }
 
 .import-form-heading span {
-  color: #0071e3;
+  color: #3075c3;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.15em;
@@ -2021,9 +2021,9 @@ header > span {
 
 .import-form-heading > .el-icon {
   padding: 10px;
-  color: #0071e3;
+  color: #3075c3;
   font-size: 21px;
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(48, 117, 195, 0.08);
   border-radius: 12px;
 }
 
@@ -2085,7 +2085,7 @@ header > span {
 }
 
 .import-source-actions > button:hover:not(:disabled) {
-  background: #0071e3;
+  background: #3075c3;
 }
 
 .import-source-actions > button:disabled {
@@ -2121,7 +2121,7 @@ header > span {
 }
 
 .import-conflict-link:focus-visible {
-  outline: 2px solid #0071e3;
+  outline: 2px solid #3075c3;
   outline-offset: 3px;
 }
 
@@ -2173,8 +2173,8 @@ header > span {
 .import-form input:focus,
 .import-form textarea:focus {
   background: #fff;
-  border-color: rgba(0, 113, 227, 0.45);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.08);
+  border-color: rgba(48, 117, 195, 0.45);
+  box-shadow: 0 0 0 4px rgba(48, 117, 195, 0.08);
 }
 
 .import-content-field {
@@ -2214,7 +2214,7 @@ header > span {
 }
 
 .import-form-actions > button:hover:not(:disabled) {
-  background: #0071e3;
+  background: #3075c3;
   transform: translateY(-1px);
 }
 
@@ -2263,7 +2263,7 @@ header > span {
 .review-card > a {
   display: inline-block;
   margin-top: 16px;
-  color: #0071e3;
+  color: #3075c3;
   font-size: 12px;
   text-decoration: none;
 }
@@ -2321,8 +2321,8 @@ header > span {
   box-sizing: border-box;
 }
 .reject-panel textarea:focus {
-  border-color: #0071e3;
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+  border-color: #3075c3;
+  box-shadow: 0 0 0 4px rgba(48, 117, 195, 0.1);
 }
 .merge-panel label { display: block; margin: 10px 0; color: #575a62; font-size: 12px; }
 .merge-panel select,.merge-panel input {
@@ -2505,7 +2505,7 @@ header > span {
   height: 24px;
   margin-bottom: 17px;
   border: 2px solid #e5e5ea;
-  border-top-color: #0071e3;
+  border-top-color: #3075c3;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

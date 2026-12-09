@@ -126,7 +126,7 @@ defineExpose({ busy })
   border-color: rgba(0, 0, 0, 0.16);
 }
 .identity-actions :focus-visible {
-  outline: 2px solid #0071e3;
+  outline: 2px solid #3075c3;
   outline-offset: 2px;
 }
 .identity-actions button:disabled {

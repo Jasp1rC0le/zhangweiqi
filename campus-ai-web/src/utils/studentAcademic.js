@@ -139,7 +139,7 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
 
 const SCORE_BUCKETS = [
   { key: 'excellent', label: '优秀', color: '#34c759' },
-  { key: 'good', label: '良好', color: '#0071e3' },
+  { key: 'good', label: '良好', color: '#3075c3' },
   { key: 'average', label: '中等', color: '#5856d6' },
   { key: 'pass', label: '及格', color: '#ff9500' },
   { key: 'fail', label: '未通过', color: '#ff3b30' },

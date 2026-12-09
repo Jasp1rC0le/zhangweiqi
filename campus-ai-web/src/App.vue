@@ -63,8 +63,8 @@ onBeforeUnmount(() => window.removeEventListener('campus:navigate', enterWorkspa
   --surface: #ffffff;
   --surface-soft: #f5f5f7;
   --line: rgba(29, 29, 31, 0.1);
-  --blue: #0071e3;
-  --el-color-primary: #0071e3;
+  --blue: #3075c3;
+  --el-color-primary: #3075c3;
   --el-border-radius-base: 12px;
   --el-font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue',
@@ -148,7 +148,7 @@ a {
 
 ::selection {
   color: #fff;
-  background: #0071e3;
+  background: #3075c3;
 }
 
 @media (prefers-reduced-motion: reduce) {

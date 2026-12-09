@@ -2906,7 +2906,7 @@ button {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #0071e3;
+  outline: 2px solid #3075c3;
   outline-offset: 3px;
 }
 
@@ -3388,7 +3388,7 @@ a:focus-visible {
   bottom: 3px;
   left: 3px;
   width: calc((100% - 12px) / 3);
-  border: 1px solid rgba(0, 113, 227, 0.1);
+  border: 1px solid rgba(48, 117, 195, 0.1);
   border-radius: 11px;
   background: #fff;
   box-shadow: 0 3px 12px rgba(20, 35, 56, 0.1);
@@ -3485,7 +3485,7 @@ a:focus-visible {
 
 .source-button:hover {
   background: #fff;
-  border-color: rgba(0, 113, 227, 0.24);
+  border-color: rgba(48, 117, 195, 0.24);
 }
 
 .source-button.muted {
@@ -3736,7 +3736,7 @@ a:focus-visible {
 }
 
 .answer-markdown :deep(a) {
-  color: #0071e3;
+  color: #3075c3;
   text-decoration: none;
 }
 
@@ -3752,7 +3752,7 @@ a:focus-visible {
   margin: 16px 0;
   padding: 2px 0 2px 16px;
   color: #6e6e73;
-  border-left: 1px solid rgba(0, 113, 227, 0.35);
+  border-left: 1px solid rgba(48, 117, 195, 0.35);
 }
 
 .answer-markdown :deep(code) {
@@ -3801,7 +3801,7 @@ a:focus-visible {
   height: 1.05em;
   margin-left: 3px;
   vertical-align: -0.12em;
-  background: #0071e3;
+  background: #3075c3;
   border-radius: 999px;
   animation: stream-caret 920ms ease-in-out infinite;
 }
@@ -4054,9 +4054,9 @@ a:focus-visible {
 }
 
 .feedback-buttons button.active {
-  color: #0071e3;
-  background: rgba(0, 113, 227, 0.09);
-  border-color: rgba(0, 113, 227, 0.18);
+  color: #3075c3;
+  background: rgba(48, 117, 195, 0.09);
+  border-color: rgba(48, 117, 195, 0.18);
 }
 
 .feedback-buttons button:disabled {
@@ -4102,8 +4102,8 @@ a:focus-visible {
 
 .feedback-detail input:focus {
   background: #fff;
-  border-color: rgba(0, 113, 227, 0.38);
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.08);
+  border-color: rgba(48, 117, 195, 0.38);
+  box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.08);
 }
 
 .feedback-detail button {
@@ -4161,10 +4161,10 @@ a:focus-visible {
 .knowledge-gap button {
   flex: 0 0 auto;
   padding: 7px 10px;
-  color: #0071e3;
+  color: #3075c3;
   font-size: 10px;
   font-weight: 650;
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(48, 117, 195, 0.08);
   border-radius: 999px;
   transition:
     background 180ms ease,
@@ -4172,7 +4172,7 @@ a:focus-visible {
 }
 
 .knowledge-gap button:hover {
-  background: rgba(0, 113, 227, 0.13);
+  background: rgba(48, 117, 195, 0.13);
   transform: translateY(-1px);
 }
 
@@ -4191,7 +4191,7 @@ a:focus-visible {
   margin-top: 10px;
   padding: 16px;
   background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(0, 113, 227, 0.14);
+  border: 1px solid rgba(48, 117, 195, 0.14);
   border-radius: 16px;
   box-shadow: 0 12px 34px rgba(20, 54, 92, 0.07);
 }
@@ -4258,8 +4258,8 @@ a:focus-visible {
 .contribution-form textarea:focus,
 .contribution-form input:focus {
   background: #fff;
-  border-color: rgba(0, 113, 227, 0.5);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.08);
+  border-color: rgba(48, 117, 195, 0.5);
+  box-shadow: 0 0 0 4px rgba(48, 117, 195, 0.08);
 }
 
 .contribution-actions {
@@ -4286,7 +4286,7 @@ a:focus-visible {
 }
 
 .contribution-actions > button:hover:not(:disabled) {
-  background: #0071e3;
+  background: #3075c3;
   transform: translateY(-1px);
 }
 
@@ -4525,8 +4525,8 @@ a:focus-visible {
 }
 
 .composer:focus-within {
-  border-color: rgba(0, 113, 227, 0.42);
-  box-shadow: 0 16px 48px rgba(0, 113, 227, 0.1);
+  border-color: rgba(48, 117, 195, 0.42);
+  box-shadow: 0 16px 48px rgba(48, 117, 195, 0.1);
 }
 
 .composer.disabled {
@@ -4570,7 +4570,7 @@ a:focus-visible {
 }
 
 .send-button:hover:not(:disabled) {
-  background: #0071e3;
+  background: #3075c3;
   transform: scale(1.04);
 }
 
@@ -4680,7 +4680,7 @@ a:focus-visible {
 
 .contact-eyebrow {
   margin: 0 0 12px;
-  color: #0071e3;
+  color: #3075c3;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.17em;
@@ -4743,8 +4743,8 @@ a:focus-visible {
 .chat-contact-dialog input:focus,
 .chat-contact-dialog textarea:focus {
   background: #fff;
-  border-color: #0071e3;
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+  border-color: #3075c3;
+  box-shadow: 0 0 0 4px rgba(48, 117, 195, 0.1);
 }
 
 .chat-contact-dialog form > button {

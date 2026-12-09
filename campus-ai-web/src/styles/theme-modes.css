@@ -55,7 +55,7 @@ html:not([data-theme='dark']) body #app .workspace.chat-focused .chat-example .e
 html:not([data-theme='dark']) body #app .workspace.chat-focused .chat-example .example-mark {
   background: #f2f2f7;
   border-color: rgba(0, 0, 0, 0.05);
-  color: #0071e3;
+  color: #3075c3;
   box-shadow: none;
 }
 
@@ -74,9 +74,11 @@ html[data-theme='dark'] {
   --apple-tertiary: #6e6e73;
   --apple-line: rgba(255, 255, 255, 0.1);
   --apple-line-strong: rgba(255, 255, 255, 0.16);
-  --apple-blue: #0a84ff;
-  --apple-blue-hover: #409cff;
-  --apple-blue-soft: rgba(10, 132, 255, 0.18);
+  --apple-blue: #5a9ae6;
+  --apple-blue-fill: #3075c3;
+  --apple-blue-fill-hover: #3b82d6;
+  --apple-blue-hover: #7bb2f0;
+  --apple-blue-soft: rgba(48, 117, 195, 0.22);
   --apple-green: #30d158;
   --apple-orange: #ff9f0a;
   --apple-red: #ff453a;
@@ -89,12 +91,12 @@ html[data-theme='dark'] {
   --surface: #121214;
   --surface-soft: #000000;
   --line: rgba(255, 255, 255, 0.1);
-  --blue: #0a84ff;
+  --blue: #5a9ae6;
 
   /* Element Plus dark tokens */
-  --el-color-primary: #0a84ff;
-  --el-color-primary-light-3: #409cff;
-  --el-color-primary-light-9: rgba(10, 132, 255, 0.18);
+  --el-color-primary: #3075c3;
+  --el-color-primary-light-3: #5a9ae6;
+  --el-color-primary-light-9: rgba(48, 117, 195, 0.22);
   --el-bg-color: #141416;
   --el-bg-color-page: #000000;
   --el-bg-color-overlay: #1c1c1e;
@@ -146,18 +148,18 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   --page-line: rgba(255, 255, 255, 0.1);
   --page-control-line: rgba(255, 255, 255, 0.14);
   --page-recess: #1c1c1e;
-  --page-accent: #0a84ff;
-  --page-deep: #409cff;
-  --page-soft: rgba(10, 132, 255, 0.18);
+  --page-accent: #5a9ae6;
+  --page-deep: #7bb2f0;
+  --page-soft: rgba(48, 117, 195, 0.22);
   --page-on-accent: #ffffff;
   --assistant-bg: #000000;
   --assistant-panel: #141416;
   --assistant-surface: #121214;
   --assistant-ink: #f5f5f7;
   --assistant-muted: #98989d;
-  --assistant-accent: #0a84ff;
-  --assistant-accent-hover: #409cff;
-  --assistant-soft: rgba(10, 132, 255, 0.18);
+  --assistant-accent: #5a9ae6;
+  --assistant-accent-hover: #7bb2f0;
+  --assistant-soft: rgba(48, 117, 195, 0.22);
   --assistant-line: rgba(255, 255, 255, 0.1);
   --assistant-hover: rgba(255, 255, 255, 0.07);
   --assistant-success: #30d158;
@@ -456,11 +458,25 @@ html[data-theme='dark']:root body #app .workspace.chat-focused .message-row.assi
 /* ==========================================================================
    4. Timetable & Empty Classrooms — Pure OLED Dark
    ========================================================================== */
+/* Keep filled primary buttons & weekday selection pill calm #3075C3 in dark mode too */
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary, .work-button.primary, .teaching-button.primary, .nickname-form > button, .ls-primary, .er-btn-primary, .apple-primary-pill, .apple-pill-action) {
+  background: #3075c3;
+  border-color: transparent;
+  color: #ffffff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.calendar-import-primary, .work-button.primary, .teaching-button.primary, .nickname-form > button, .ls-primary, .er-btn-primary, .apple-primary-pill, .apple-pill-action):hover:not(:disabled) {
+  background: #3b82d6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] {
+  --selection-surface: #3075c3;
+  --selection-ink: #ffffff;
+}
+
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .visual-timetable {
   --schedule-surface: #0e0e10;
   --schedule-rule: rgba(255, 255, 255, 0.08);
   --schedule-muted: #8e8e93;
-  --schedule-selected: #0a84ff;
+  --schedule-selected: #3075c3;
   --schedule-on-selected: #ffffff;
   background: #0e0e10;
   border: 1px solid rgba(255, 255, 255, 0.09);

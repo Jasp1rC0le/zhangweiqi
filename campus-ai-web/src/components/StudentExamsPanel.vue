@@ -304,7 +304,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #0071e3;
+  color: #3075c3;
   font: inherit;
   font-size: 14px;
   font-weight: 560;
@@ -312,7 +312,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   white-space: nowrap;
 }
 .apple-text-action:hover {
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(48, 117, 195, 0.08);
 }
 .apple-next-exam {
   padding: 20px 22px;
@@ -384,8 +384,8 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   color: #b25000;
 }
 .apple-countdown[data-tone='normal'] {
-  background: rgba(0, 113, 227, 0.1);
-  color: #0071e3;
+  background: rgba(48, 117, 195, 0.1);
+  color: #3075c3;
 }
 .apple-countdown[data-tone='past'] {
   background: #f2f2f7;
@@ -515,7 +515,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
   font: inherit;
   font-size: 14px;
@@ -524,7 +524,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
 }
 .apple-primary-pill:hover,
 .apple-pill-action:hover {
-  background: #0064c9;
+  background: #2763a8;
 }
 .apple-companion-card {
   padding: 20px;
@@ -587,7 +587,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
 }
 .apple-ring-fill {
   fill: none;
-  stroke: #0071e3;
+  stroke: #3075c3;
   stroke-width: 6;
   stroke-linecap: round;
   transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);

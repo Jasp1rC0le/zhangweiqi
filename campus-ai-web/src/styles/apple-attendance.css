@@ -7,8 +7,8 @@
   --apple-secondary: #6e6e73;
   --apple-tertiary: #86868b;
   --apple-line: rgba(0, 0, 0, 0.06);
-  --apple-blue: #0071e3;
-  --apple-blue-hover: #0064c9;
+  --apple-blue: #3075c3;
+  --apple-blue-hover: #2763a8;
   --apple-indigo: #5856d6;
   --apple-green: #248a3d;
   --apple-orange: #ff9500;
@@ -16,7 +16,7 @@
 
   --page-accent: var(--apple-blue);
   --page-deep: #0051a8;
-  --page-soft: rgba(0, 113, 227, 0.1);
+  --page-soft: rgba(48, 117, 195, 0.1);
   --page-recess: #e9e9ee;
   --page-line: var(--apple-line);
   --page-ink: var(--apple-ink);
@@ -64,7 +64,7 @@
   min-height: 38px;
   padding: 0 15px;
   border-radius: 999px;
-  border: 1px solid rgba(0, 113, 227, 0.18);
+  border: 1px solid rgba(48, 117, 195, 0.18);
   background: rgba(255, 255, 255, 0.92);
   color: var(--apple-blue);
   font: inherit;
@@ -77,7 +77,7 @@
 
 .teaching-page.student-workspace .apple-sync-trigger:hover:not(:disabled) {
   background: #ffffff;
-  border-color: rgba(0, 113, 227, 0.35);
+  border-color: rgba(48, 117, 195, 0.35);
 }
 
 .teaching-page.student-workspace .apple-sync-trigger:active:not(:disabled) {
@@ -177,8 +177,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 113, 227, 0.1);
-  color: #0071e3;
+  background: rgba(48, 117, 195, 0.1);
+  color: #3075c3;
 }
 
 .teaching-page.student-workspace .student-check-in-entry.night-entry .entry-icon {
@@ -414,7 +414,7 @@
 
 .teaching-page.student-workspace .personal-register .register-result-heading .register-export {
   border-radius: 999px;
-  border: 1px solid rgba(0, 113, 227, 0.22);
+  border: 1px solid rgba(48, 117, 195, 0.22);
   background: transparent;
   color: var(--apple-blue);
   min-height: 34px;

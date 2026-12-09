@@ -490,8 +490,8 @@ input {
 input:focus {
   outline: none;
   background: #ffffff;
-  border-color: #0071e3;
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+  border-color: #3075c3;
+  box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.14);
 }
 .account-card p { margin: 0 0 12px; overflow-wrap: anywhere; color: #6e6e73; font-size: 13px; line-height: 1.55; }
 .account-card .form-error, .danger-card > summary .setting-label { color: #d70015; }
@@ -501,14 +501,14 @@ input:focus {
   border: 0;
   border-radius: 10px;
   padding: 0 14px;
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
   font: inherit;
   font-size: 13.5px;
   font-weight: 560;
   cursor: pointer;
 }
-.account-card button:hover:not(:disabled) { background: #0064c9; }
+.account-card button:hover:not(:disabled) { background: #2763a8; }
 .account-card button.secondary {
   background: #f2f2f7;
   color: #1d1d1f;
@@ -518,7 +518,7 @@ input:focus {
 .account-card button.danger:hover:not(:disabled) { background: #b80012; }
 button:disabled { opacity: 0.48; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, .account-link-row:focus-visible, .account-setting > summary:focus-visible {
-  outline: 2px solid #0071e3;
+  outline: 2px solid #3075c3;
   outline-offset: 2px;
 }
 .session-list { list-style: none; margin: 0 0 12px; padding: 0; }
@@ -526,7 +526,7 @@ button:focus-visible, input:focus-visible, .account-link-row:focus-visible, .acc
 .session-list li:last-child { border-bottom: 0; }
 .session-list span, .session-list small { color: #6e6e73; font-size: 12px; font-variant-numeric: tabular-nums; }
 .session-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.session-return { display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 10px; color: #0071e3; font-size: 13.5px; font-weight: 580; text-decoration: none; }
+.session-return { display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 10px; color: #3075c3; font-size: 13.5px; font-weight: 580; text-decoration: none; }
 .session-return[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .account-data-row { justify-content: space-between; }
 @media (max-width: 600px) {

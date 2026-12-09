@@ -106,10 +106,10 @@ async function submit() {
 .feedback-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 500; color: #1d1d1f; }
 .feedback-fields input, .feedback-fields textarea { box-sizing: border-box; width: 100%; padding: 11px 14px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 10px; background: #ffffff; color: #1d1d1f; font: inherit; font-size: 15px; transition: border-color 140ms ease, box-shadow 140ms ease; }
 .feedback-fields textarea { min-height: 148px; resize: vertical; line-height: 1.6; }
-.feedback-fields :is(input,textarea):focus-visible { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14); }
+.feedback-fields :is(input,textarea):focus-visible { outline: none; border-color: #3075c3; box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.14); }
 .feedback-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.06); }
 .feedback-fields small { color: #6e6e73; font-size: 13px; }
-.feedback-fields a { display: inline-flex; align-items: center; color: #0071e3; text-decoration: none; }
+.feedback-fields a { display: inline-flex; align-items: center; color: #3075c3; text-decoration: none; }
 .feedback-fields a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .feedback-options summary { min-height: 40px; align-content: center; cursor: pointer; font-size: 14px; color: #6e6e73; }
 .feedback-options label { margin-block: 14px; }

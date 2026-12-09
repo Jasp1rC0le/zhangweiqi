@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="film-student-bar" aria-hidden="true">
                 <span style="width:52%;background:#34c759"></span>
-                <span style="width:33%;background:#0071e3"></span>
+                <span style="width:33%;background:#3075c3"></span>
                 <span style="width:15%;background:#5856d6"></span>
               </div>
               <div class="film-sample-row"><span><b>程序设计</b><small>考勤 · 第 1—2 节</small></span><span class="film-sample-status is-present">✓ 按时</span></div>

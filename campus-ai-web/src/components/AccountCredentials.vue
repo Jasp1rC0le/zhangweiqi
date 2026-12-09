@@ -143,14 +143,14 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
   padding: 0 16px;
   border: 0;
   border-radius: 10px;
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
   font: inherit;
   font-size: 14px;
   font-weight: 580;
   cursor: pointer;
 }
-.nickname-form button:hover:not(:disabled) { background: #0064c9; }
+.nickname-form button:hover:not(:disabled) { background: #2763a8; }
 .nickname-form button:disabled { opacity: 0.45; cursor: not-allowed; }
 .account-credentials input {
   box-sizing: border-box;
@@ -168,8 +168,8 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
 .account-credentials input:focus {
   outline: none;
   background: #ffffff;
-  border-color: #0071e3;
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+  border-color: #3075c3;
+  box-shadow: 0 0 0 3px rgba(48, 117, 195, 0.14);
 }
 .nickname-form > p { grid-column: 1 / -1; margin: 0; }
 .credentials-password { display: grid; gap: 14px; max-width: 420px; padding: 4px 0 16px; }
@@ -192,7 +192,7 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #0071e3;
+  color: #3075c3;
   box-shadow: none;
   font: inherit;
   font-size: 13px;
@@ -204,14 +204,14 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
   padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: #0071e3;
+  background: #3075c3;
   color: #ffffff;
   font: inherit;
   font-size: 14px;
   font-weight: 580;
   cursor: pointer;
 }
-.credentials-actions .password-submit:not(:disabled):hover { background: #0064c9; }
+.credentials-actions .password-submit:not(:disabled):hover { background: #2763a8; }
 .credentials-actions .password-submit:disabled, .password-field .password-visibility:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -219,8 +219,8 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
 .credentials-error { color: #d70015; font-size: 13px; line-height: 1.5; }
 .credentials-status, .credentials-hint { color: #6e6e73; font-size: 12.5px; line-height: 1.5; }
 .credentials-password .credentials-error, .credentials-password .credentials-hint { margin: 0; }
-.credential-help { display: inline-flex; align-items: center; min-height: 42px; color: #0071e3; font-size: 13px; text-decoration: none; }
+.credential-help { display: inline-flex; align-items: center; min-height: 42px; color: #3075c3; font-size: 13px; text-decoration: none; }
 .credential-help:hover { text-decoration: underline; text-underline-offset: 3px; }
-.account-credentials :is(input, button, a, summary):focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.account-credentials :is(input, button, a, summary):focus-visible { outline: 2px solid #3075c3; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .setting-chevron { transition: none; } }
 </style>

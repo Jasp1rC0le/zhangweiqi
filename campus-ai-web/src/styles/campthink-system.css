@@ -11,9 +11,9 @@
   --apple-secondary: #6e6e73;
   --apple-tertiary: #86868b;
   --apple-line: rgba(0, 0, 0, 0.07);
-  --apple-blue: #0071e3;
-  --apple-blue-hover: #0064c9;
-  --apple-blue-soft: rgba(0, 113, 227, 0.1);
+  --apple-blue: #3075c3;
+  --apple-blue-hover: #2763a8;
+  --apple-blue-soft: rgba(48, 117, 195, 0.1);
   --apple-green: #248a3d;
   --apple-orange: #ff9500;
   --apple-red: #d70015;
@@ -334,7 +334,7 @@ html:root body #app .workspace.workspace.workspace.workspace .er-slots[data-dept
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .er-slots[data-depth-group] > .motion-selection-indicator {
-  border-color: rgba(0, 113, 227, 0.24);
+  border-color: rgba(48, 117, 195, 0.24);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -421,7 +421,7 @@ html:root body #app .workspace.workspace.workspace.workspace .teaching-page .row
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(0, 113, 227, 0.12);
+  background: rgba(48, 117, 195, 0.12);
   color: var(--apple-blue);
   font-weight: 600;
 }
@@ -467,13 +467,13 @@ html:root body #app .workspace.workspace.workspace.workspace .teaching-page .qui
 
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark-revert {
   background: transparent;
-  border: 1px dashed rgba(0, 113, 227, 0.35);
+  border: 1px dashed rgba(48, 117, 195, 0.35);
   color: var(--apple-blue);
   font-size: 12.5px;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .quick-mark-revert:hover:not(:disabled) {
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(48, 117, 195, 0.08);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-draft-buttons {
