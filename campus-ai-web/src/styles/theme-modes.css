@@ -2358,3 +2358,54 @@ html[data-theme='dark'] .admin-page .statistics-error button {
   border: 1px solid rgba(255, 105, 97, 0.42) !important;
   color: #ff6961 !important;
 }
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page.student-workspace .change-inbox {
+  background: #1c1812;
+  border-color: rgba(255, 159, 10, 0.34);
+  color: #f5f5f7;
+}
+
+/* ==========================================================================
+   12. Mobile Sidebar Drawer: Translucent Gradient Veil & Left-Swipe Fade Parity
+   ========================================================================== */
+@media (max-width: 760px) {
+  html:root body #app .workspace.workspace.workspace.workspace.persistent-workspace[data-section] > .sidebar,
+  html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace.persistent-workspace[data-section] > .sidebar,
+  html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace:is([data-section='teaching'], [data-section='zhongde-admin']) > .sidebar {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html:not([data-theme='dark']):root body #app .workspace.workspace.workspace.workspace.persistent-workspace > .mobile-sidebar-mask {
+    background: linear-gradient(
+      90deg,
+      rgba(245, 245, 247, 0.9) 0%,
+      rgba(245, 245, 247, 0.74) 48%,
+      rgba(245, 245, 247, 0.32) 78%,
+      rgba(245, 245, 247, 0) 100%
+    );
+  }
+
+  html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace.persistent-workspace > .mobile-sidebar-mask {
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.88) 0%,
+      rgba(0, 0, 0, 0.72) 48%,
+      rgba(0, 0, 0, 0.3) 78%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+
+  html:root body #app .workspace.workspace.workspace.workspace.persistent-workspace[data-section][data-sidebar-dragging] > :is(.sidebar, .sidebar.mobile-open) {
+    transform: translate3d(calc((var(--drawer-drag-progress) - 1) * 36px), 0, 0);
+    visibility: visible;
+  }
+
+  html:root body #app .workspace.workspace.workspace.workspace.persistent-workspace[data-section][data-sidebar-dragging] > :is(.sidebar, .sidebar.mobile-open, .mobile-sidebar-mask) {
+    opacity: var(--drawer-drag-progress);
+    transition: none;
+  }
+}

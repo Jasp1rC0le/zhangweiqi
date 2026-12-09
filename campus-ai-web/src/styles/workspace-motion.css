@@ -210,10 +210,11 @@ html:root body .workspace .calendar-day-tabs:has(> .motion-selection-indicator[d
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    transform: translate3d(-24px, 0, 0);
+    transform: translate3d(-36px, 0, 0);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    will-change: transform, opacity;
     transition: transform var(--drawer-exit), opacity var(--drawer-exit), visibility 0s linear 290ms;
   }
   html:root body #app .workspace.persistent-workspace[data-section].chat-focused > .sidebar {
@@ -359,11 +360,11 @@ html:root body .workspace .calendar-day-tabs:has(> .motion-selection-indicator[d
   html:root body .workspace.persistent-workspace :is(.sidebar-mask-enter-from, .sidebar-mask-leave-to) { opacity: 0; }
   html:root body .workspace.persistent-workspace .sidebar-mask-leave-from { opacity: var(--drawer-drag-progress, 1); }
   html:root body .workspace.persistent-workspace .sidebar-mask-leave-active { pointer-events: auto; }
-  html:root body #app .workspace.persistent-workspace[data-section][data-sidebar-dragging] > .sidebar {
-    transform: translate3d(calc((var(--drawer-drag-progress) - 1) * 24px), 0, 0);
+  html:root body #app .workspace.persistent-workspace[data-section][data-sidebar-dragging] > :is(.sidebar, .sidebar.mobile-open) {
+    transform: translate3d(calc((var(--drawer-drag-progress) - 1) * 36px), 0, 0);
     visibility: visible;
   }
-  html:root body #app .workspace.persistent-workspace[data-sidebar-dragging] > :is(.sidebar, .mobile-sidebar-mask) {
+  html:root body #app .workspace.persistent-workspace[data-section][data-sidebar-dragging] > :is(.sidebar, .sidebar.mobile-open, .mobile-sidebar-mask) {
     opacity: var(--drawer-drag-progress);
     transition: none;
   }

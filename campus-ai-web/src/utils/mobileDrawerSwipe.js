@@ -1,17 +1,21 @@
 const scrollable = /^(auto|scroll|overlay)$/
 const editor = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], .composer-wrap'
-const control = 'button, a[href], summary, [role="button"]'
 const swipeSlop = 14
 const leftSwipeDistance = 25
+const rightSwipeDistance = 36
 const horizontalRatio = 1.55
 const holdSlop = 8
 const holdDelay = 500
-const previewLimit = .75
+const previewLimit = 0.75
 const previewTravelMs = 240
 
-function hasHorizontalScroll(target, surface, win) {
+function hasHorizontalScroll(target, surface, win, dx) {
   for (let element = target; element && element !== surface; element = element.parentElement) {
-    if (element.scrollWidth > element.clientWidth + 2 && scrollable.test(win.getComputedStyle(element).overflowX)) return true
+    if (element.scrollWidth > element.clientWidth + 2 && scrollable.test(win.getComputedStyle(element).overflowX)) {
+      if (dx > 0 && element.scrollLeft <= 1) continue
+      if (dx < 0 && element.scrollLeft + element.clientWidth >= element.scrollWidth - 1) continue
+      return true
+    }
   }
   return false
 }
@@ -40,25 +44,29 @@ export function installMobileDrawerSwipe(surface, { enabled, isOpen, preview, se
     if (!(target instanceof win.Element) || target.closest(editor) || target.closest('[draggable="true"]')) return
     const { clientX: x, clientY: y, identifier } = event.touches[0]
     const width = win.innerWidth
-    // Keep the browser's edge gestures available.
-    if (x < 18 || x > width - 18) return
+    // Keep Safari's outermost edge-back gesture available while allowing effortless in-page right-swipe.
+    if (x < 16 || x > width - 16) return
     const holdTarget = open ? target.closest('[data-conversation-hold]') : null
     gesture = { target, open, x, y, identifier, distance: 0, progress: 0, width, holdTarget,
-      fromControl: !open && Boolean(target.closest(control)), started: win.performance.now() }
+      started: win.performance.now() }
   }
 
   function lockHorizontal(dx, dy) {
     if (gesture.direction) return true
     if (Math.abs(dx) < swipeSlop || Math.abs(dx) <= dy * horizontalRatio) return false
-    if ((gesture.fromControl && dx > 0) || hasHorizontalScroll(gesture.target, surface, win)
+    // When the drawer is already open, only left swipe fades & closes it; right swipe is a no-op.
+    if (gesture.open && dx > 0) {
+      finish()
+      return false
+    }
+    if (hasHorizontalScroll(gesture.target, surface, win, dx)
       || win.getSelection()?.isCollapsed === false) {
       finish()
       return false
     }
     gesture.direction = Math.sign(dx)
-    gesture.threshold = dx < 0 ? leftSwipeDistance
-      : Math.max(64, Math.min(96, gesture.width * .2))
-    gesture.previewRange = Math.max(84, gesture.threshold * 1.4)
+    gesture.threshold = dx < 0 ? leftSwipeDistance : Math.min(rightSwipeDistance, Math.max(30, gesture.width * 0.1))
+    gesture.previewRange = Math.max(84, gesture.threshold * 1.6)
     return true
   }
 
@@ -84,9 +92,9 @@ export function installMobileDrawerSwipe(surface, { enabled, isOpen, preview, se
     const dx = touch.clientX - gesture.x
     const dy = Math.abs(touch.clientY - gesture.y)
     if (Math.hypot(dx, dy) > holdSlop) gesture.holdTarget = null
-    if (dy >= swipeSlop && dy >= Math.abs(dx)) return finish()
+    if (!gesture.direction && dy >= swipeSlop && dy >= Math.abs(dx)) return finish()
     if (!lockHorizontal(dx, dy)) return
-    gesture.distance = dx * gesture.direction
+    gesture.distance = Math.max(0, dx * gesture.direction)
     if (frame === undefined) frame = win.requestAnimationFrame(paintPreview)
   }
 
