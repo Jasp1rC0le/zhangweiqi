@@ -112,6 +112,14 @@ html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.prima
   box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 0 0 1px rgba(0, 0, 0, .04);
 }
 
+html:root body #app .workspace.workspace.workspace.workspace .primary-navigation .motion-selection-indicator {
+  background: var(--apple-card);
+  background-image: none;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
 html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.primary-navigation) :is(.nav-item:not(.active):hover,.sidebar-action:hover) {
   background: rgba(0, 0, 0, 0.045);
   color: var(--apple-ink);
@@ -156,11 +164,93 @@ html:root body #app .workspace.workspace.workspace.workspace :is(.teaching-butto
   border-color: rgba(0, 0, 0, 0.14);
 }
 
-html:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .account-card, .timetable-card, .night-card, .checkin-card, .roll-call) {
+html:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .timetable-card, .night-card, .checkin-card, .roll-call) {
   background: var(--apple-card);
   border: 1px solid var(--apple-line);
   border-radius: 18px;
   box-shadow: var(--shadow-surface);
+}
+
+/* Account settings: single Apple grouped-inset surface, never nested cards-in-cards. */
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.account-group, .identity-panel) {
+  background: var(--apple-card);
+  background-image: none;
+  border: 1px solid var(--apple-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-surface);
+  overflow: hidden;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group {
+  padding: 0 18px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .account-card {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group > .account-card + .account-card {
+  border-top: 1px solid var(--apple-line);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .nickname-setting {
+  border-bottom: 1px solid var(--apple-line);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-data-row {
+  justify-content: space-between;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group button.secondary {
+  background: #f2f2f7;
+  background-image: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--apple-ink);
+  box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group button.secondary:hover:not(:disabled) {
+  background: #e5e5ea;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch {
+  background: var(--apple-segment-track);
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 8px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button {
+  min-height: 32px;
+  width: auto;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  background-image: none;
+  color: #3a3a3c;
+  font-size: 13px;
+  font-weight: 560;
+  box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button:hover:not([aria-pressed='true']) {
+  background: rgba(0, 0, 0, 0.045);
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button[aria-pressed='true'] {
+  background: #ffffff;
+  color: var(--apple-ink);
+  font-weight: 640;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button.chosen {

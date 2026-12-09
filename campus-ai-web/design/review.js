@@ -36,6 +36,9 @@ import '../src/styles/page-palettes.css'
 import '../src/styles/tactile-feedback.css'
 import '../src/styles/squircle.css'
 import '../src/styles/campthink-system.css'
+import '../src/styles/theme-modes.css'
+import { installControlMotion } from '../src/utils/controlMotion.js'
+import { applyThemeToDocument, installThemeMode } from '../src/utils/themeMode.js'
 import App from '../src/App.vue'
 import http, { adminHttp, userSessionEnded } from '../src/api/http.js'
 import { createSessionSync } from '../src/api/sessionSync.js'
@@ -220,6 +223,10 @@ await router.isReady()
 const qaRoute=new URLSearchParams(window.location.search).get('qaRoute')
 if(['/account','/projects','/admin'].includes(qaRoute))await router.replace(qaRoute)
 app.mount('#app')
+installControlMotion(document)
+const requestedTheme = new URLSearchParams(window.location.search).get('theme')
+if (requestedTheme === 'dark' || requestedTheme === 'light') applyThemeToDocument(requestedTheme)
+else installThemeMode()
 const label = document.createElement('div')
 label.textContent = exitedDemo ? '模拟验收已退出 · 正式账号未受影响' : materialDemo ? '资料验收 · 合成人员与店铺 · 仅本页内存保存，刷新重置' : draftFixture ? '草稿验收 · 假账号 · 独立浏览器暂存 · 不连接后台' : ['projects','canteens','admin','workspace-admin','timetable'].includes(requested) ? '设计验收 · 修改只在本页内存中，刷新即重置' : '设计验收 · 模拟数据 · 不连接后台、不执行写入'
 Object.assign(label.style, { position: 'fixed', left: '10px', bottom: '5px', zIndex: '10000', fontSize: '9px', padding: '4px 8px', background: '#283144', color: '#fff', borderRadius: '4px', pointerEvents: 'none' })

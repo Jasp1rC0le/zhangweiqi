@@ -419,6 +419,7 @@ onMounted(() => {
   padding: 0 18px;
   background: #ffffff;
   min-width: 0;
+  overflow: hidden;
 }
 :global(html:root body .workspace-page .account-page--profile .account-group .account-card) {
   min-width: 0;

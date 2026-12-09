@@ -185,6 +185,45 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   color: #f5f5f7;
 }
 
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .brand,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .brand strong {
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .brand small,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .nav-label,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .sidebar-status {
+  color: #8e8e93;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .brand .camp-mark {
+  --mark-color: #f5f5f7;
+  color: #f5f5f7;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .nav-item,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .conversation-item,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .profile {
+  color: #d1d1d6;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .primary-navigation[data-depth-group] {
+  --selection-surface: #1c1c1e;
+  --selection-ink: #ffffff;
+  --selection-radius: 12px;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .primary-navigation .motion-selection-indicator {
+  background: #1c1c1e;
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme='dark']:root body #app [data-depth-group] > .motion-selection-indicator {
+  background-image: none;
+}
+
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .sidebar .compose-button {
   background: #161618;
   border-color: rgba(255, 255, 255, 0.1);
@@ -226,6 +265,8 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   color: #f5f5f7;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-search input {
+  background: transparent;
+  border: 0;
   color: #f5f5f7;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .history-search kbd {
@@ -329,6 +370,8 @@ html[data-theme='dark']:root body #app .workspace.chat-focused .composer:focus-w
 }
 
 html[data-theme='dark']:root body #app .workspace.chat-focused .composer textarea {
+  background: transparent;
+  border: 0;
   color: #f5f5f7;
   caret-color: #0a84ff;
 }
@@ -473,7 +516,8 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-date-picker summary,
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-graph-week .calendar-week-controls,
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-own-actions :is(button, a) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .calendar-own-actions :is(button, a),
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .unified-calendar :is(.calendar-error button, .calendar-pagination button, .calendar-class-search button, .calendar-date-jump button) {
   background: #141416;
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #f5f5f7;
@@ -702,7 +746,7 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 }
 
 /* Teacher Roll-Call & Admin / Leadership Dark Surfaces */
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .account-card, .timetable-card, .night-card, .checkin-card, .roll-call, .teaching-selection-empty, .teacher-course-picker, .teacher-day-reminders, .teaching-requests, .student-leave-assistant, .attendance-register) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.work-card, .timetable-card, .night-card, .checkin-card, .roll-call, .teaching-selection-empty, .teacher-course-picker, .teacher-day-reminders, .teaching-requests, .student-leave-assistant, .attendance-register) {
   background: #121214;
   border-color: rgba(255, 255, 255, 0.09);
   color: #f5f5f7;
@@ -719,6 +763,32 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call > header p {
   color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page :is(.lesson-choice, .teacher-course-options button, .teacher-day-reminders > button) {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page :is(.lesson-choice, .teacher-course-options button):hover:not(:disabled) {
+  background: #1a1a1d;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page :is(.lesson-choice.selected, .lesson-choice[aria-pressed='true'], .teacher-course-options button[aria-pressed='true']) {
+  background: #10243d;
+  border-color: rgba(10, 132, 255, 0.45);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .lesson-choice :is(time, span:not(.lesson-state), small) {
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .lesson-choice .lesson-state {
+  background: rgba(10, 132, 255, 0.18);
+  color: #64b5ff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-list > li {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
 }
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .teaching-page .roll-call-list > li.is-draft-dirty {
   background: rgba(10, 132, 255, 0.14);
@@ -752,28 +822,83 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 /* ==========================================================================
    6. Account, Admin, Feedback, Check-In & Form Controls — Pure OLED Dark
    ========================================================================== */
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile {
   color: #f5f5f7;
 }
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-intro h1,
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile :is(.setting-label, .account-identity-name, .account-group strong) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-intro h1,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.setting-label, .identity-copy h2, .account-group strong) {
   color: #f5f5f7;
 }
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile :is(.account-settings > h2, .setting-value, .account-group small, .account-group p) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.account-settings > h2, .setting-value, .identity-meta, .identity-role, .account-group small, .account-group p, .account-group label) {
   color: #98989d;
 }
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-group,
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-identity-card {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .danger-card > summary .setting-label {
+  color: #ff453a;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .setting-confirmed {
+  color: #30d158;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .setting-chevron {
+  border-color: #636366;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.account-group, .identity-panel) {
   background: #121214;
   border-color: rgba(255, 255, 255, 0.09);
   color: #f5f5f7;
+  box-shadow: none;
 }
-html[data-theme='dark']:root body #app .workspace-page .account-page--profile .account-group .account-card {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .identity-avatar {
+  background: #242426;
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.identity-admin-link, .identity-actions button) {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile :is(.identity-admin-link, .identity-actions button):hover {
+  background: #2c2c2e;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .account-card {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group > .account-card + .account-card {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .nickname-setting {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group button.secondary {
+  background: #242426;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group button.secondary:hover:not(:disabled) {
+  background: #323236;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch {
+  background: #1c1c1e;
+  --selection-surface: #2c2c2e;
+  --selection-ink: #ffffff;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button {
+  background: transparent;
+  color: #98989d;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button:hover:not([aria-pressed='true']) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .account-page--profile .account-group .theme-mode-switch button[aria-pressed='true'] {
+  background: #2c2c2e;
+  color: #ffffff;
+  box-shadow: none;
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(input, textarea, select, .select-trigger, .date-field) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(input, textarea, select, .select-trigger, .date-field):not(.history-search input):not(.composer textarea) {
   background-color: #1c1c1e;
   border-color: rgba(255, 255, 255, 0.14);
   color: #f5f5f7;
