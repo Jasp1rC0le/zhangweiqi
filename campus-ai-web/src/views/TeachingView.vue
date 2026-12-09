@@ -5,6 +5,7 @@ import StudentLeaveAssistant from '@/components/StudentLeaveAssistant.vue'
 import DateField from '@/components/DateField.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useCourseScheduleStore } from '@/stores/courseSchedule'
 import { useScopedConfirmation } from '@/utils/useScopedConfirmation'
 import { useUnsavedChanges } from '@/utils/useUnsavedChanges'
 import { addDays, chinaDate } from '@/utils/timetable'
@@ -1348,11 +1349,12 @@ async function loadAcademicRecords() {
 }
 function handleAcademicSynced(result) {
   if (result?.records) academic.data = result.records
+  void useCourseScheduleStore().load(true)
   const warnings = Array.isArray(result?.warnings) ? result.warnings.filter(Boolean) : []
   academic.warning = warnings.length > 0
   academic.banner = warnings.length
     ? `同步完成（部分提示：${warnings.join('；')}）`
-    : '已同步最新考试安排与成绩单'
+    : '已同步全部教务数据（课表、考试、成绩与空教室）'
 }
 watch(
   [owner, studentWorkspace],

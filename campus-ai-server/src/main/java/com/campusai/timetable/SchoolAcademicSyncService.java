@@ -3,6 +3,7 @@ package com.campusai.timetable;
 import com.campusai.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,6 +20,7 @@ public class SchoolAcademicSyncService {
     private final SchoolAcademicClient client;private final CourseScheduleService schedules;private final UserMapper users;private final long school;
     private final SchoolAcademicAttendanceBridge attendance;
     private final SchoolAcademicSyncReceipts receipts;
+    @Lazy
     @Autowired(required = false)
     private StudentAcademicRecordsService academicRecords;
     private static final class Job { final String id;final long started=System.currentTimeMillis();volatile String state="RUNNING",phase="LOGIN",message="";volatile int completed,total;Job(String id){this.id=id;} }
@@ -235,6 +237,58 @@ public class SchoolAcademicSyncService {
         }catch(ResponseStatusException failure){if(job!=null){job.state="FAILED";job.message=Objects.toString(failure.getReason(),"同步未保存，请重新连接");}throw failure;}
         catch(RuntimeException failure){if(job!=null){job.state="UNCERTAIN";job.message="保存结果暂未确认，请稍后核对";}throw failure;
         }finally{release(owner);}
+    }
+
+    /**
+     * Best-effort timetable & attendance-identity sync reusing an already-authenticated zdjw session
+     * (e.g. triggered during a unified academic records sync so one login hydrates every surface).
+     */
+    public boolean syncFromAuthenticatedSession(
+            long owner,
+            JsonNode userInfo,
+            String token,
+            String secret,
+            List<String> programs,
+            BooleanSupplier session
+    ) {
+        if (token == null || token.isBlank() || secret == null || secret.isBlank() || programs == null || programs.isEmpty()) {
+            return false;
+        }
+        verify(owner, session);
+        if (!active.add(owner)) return false;
+        if (!capacity.tryAcquire()) {
+            active.remove(owner);
+            return false;
+        }
+        try {
+            long now = System.currentTimeMillis();
+            var login = new SchoolLogin(userInfo, token, secret, List.copyOf(programs));
+            var previous = schedules.get(owner).schedule();
+            int revision = previous == null ? 0 : previous.revision();
+            var terms = programTerms(owner, login, session);
+            if (terms.isEmpty()) return false;
+            var term = terms.get(0).term();
+            var start = terms.stream().map(p -> p.term().start()).min(Comparator.naturalOrder()).orElseThrow();
+            var monday = terms.stream().map(p -> p.term().monday()).min(Comparator.naturalOrder()).orElseThrow();
+            var end = terms.stream().map(p -> p.term().end()).max(Comparator.naturalOrder()).orElseThrow();
+            int weeks = (int) (ChronoUnit.DAYS.between(monday, end) / 7) + 1;
+            if (weeks <= 0 || weeks > 30) return false;
+            var rows = readCourses(owner, login, terms, monday, weeks, session, null, now + 60000);
+            if (rows.isEmpty()) return false;
+            var courses = SchoolAcademicParser.merge(rows);
+            var input = new CourseScheduleService.Input(revision, term.label(), monday, previous == null ? 7 : previous.remindDays(), courses);
+            CourseScheduleService.validate(input);
+            var warnings = new ArrayList<String>();
+            var receiptProfile = readProfile(login, () -> verify(owner, session), warnings, true);
+            verify(owner, session);
+            attendance.commit(owner, input, receiptProfile, school, session);
+            try {
+                attendance.reconcile(owner, input, receiptProfile, school, start, end, session);
+            } catch (RuntimeException ignored) {}
+            return true;
+        } finally {
+            release(owner);
+        }
     }
 
     private List<ProgramTerm> programTerms(long owner, SchoolLogin login, BooleanSupplier session) {

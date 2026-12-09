@@ -98,8 +98,8 @@ onBeforeUnmount(() => {
     <div class="apple-sync-sheet">
       <header class="apple-sync-head">
         <div>
-          <h2 :id="titleId">同步教务数据</h2>
-          <p>直连中德教务，同步考试、成绩、四六级、预警、教材、培养方案与空教室</p>
+          <h2 :id="titleId">一次同步全部教务数据</h2>
+          <p>登录一次教务，自动同步课表、考试安排、历年成绩、培养方案与全校空教室</p>
         </div>
         <button
           type="button"
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
         <p v-if="error" class="apple-sync-error" role="alert">{{ error }}</p>
 
         <p class="apple-sync-privacy">
-          密码仅用于本次直连学校教务系统读取你的个人考试与成绩，系统不会存储或记录你的密码。
+          一次同步后，课表、考勤、考试、成绩与空教室页面均可直接查看，无需重复登录；密码仅用于本次直连，不会被保存。
         </p>
 
         <div class="apple-sync-actions">

@@ -3,6 +3,7 @@ package com.campusai.timetable;
 import com.campusai.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -85,6 +86,13 @@ public class EmptyClassroomService {
     private final Clock clock;
     private final Set<Long> active = ConcurrentHashMap.newKeySet();
     private final Semaphore capacity = new Semaphore(6);
+    @Lazy
+    @Autowired(required = false)
+    private StudentAcademicRecordsService academicRecords;
+    @Lazy
+    @Autowired(required = false)
+    private SchoolAcademicSyncService timetableSync;
+    private static final Duration FRESH_CACHE_WINDOW = Duration.ofMinutes(30);
 
     @Autowired
     public EmptyClassroomService(
@@ -185,10 +193,10 @@ public class EmptyClassroomService {
                 .toList();
 
         String note = "ZDJW_LIVE".equals(dataSource)
-                ? "已接入教务系统实时空教室占用数据"
+                ? "已同步教务实时教室占用数据（同校共享，无需重复登录）"
                 : catalog.isEmpty()
-                    ? "暂无教室排课数据，可点击「同步教务空教室」获取全校实时教室"
-                    : "基于校内已同步排课数据推算，如需实时核验临时借用可点「同步教务空教室」";
+                    ? "暂无教室排课数据，在课表或考勤页同步一次教务后即可自动展示"
+                    : "基于校内已同步排课数据自动推算，无需重复登录教务";
 
         String weekday = WEEKDAY_LABELS[date.getDayOfWeek().getValue()];
         return new EmptyRoomResult(
@@ -244,13 +252,55 @@ public class EmptyClassroomService {
             if (user == null || !user.isObject() || token.isBlank() || secret.isBlank()) {
                 throw invalid("教务登录回执不完整");
             }
-            String program = firstProgram(user);
+            List<String> programs = allPrograms(user);
+            String program = programs.isEmpty() ? "" : programs.get(0);
             LocalDate date = requestedDate != null ? requestedDate : clock.instant().atZone(SCHOOL_ZONE).toLocalDate();
             syncFromAuthenticatedSession(schoolId, token, secret, program, date);
+            // Opportunistically pre-warm next 2 days, personal academic records & timetable on the same login
+            try {
+                syncWindowFromAuthenticatedSession(schoolId, token, secret, program, date.plusDays(1), 2);
+            } catch (RuntimeException ignored) {}
+            if (academicRecords != null && !programs.isEmpty()) {
+                try {
+                    academicRecords.syncFromAuthenticatedSession(userId, token, secret, programs, sessionActive);
+                } catch (RuntimeException ignored) {}
+            }
+            if (timetableSync != null && !programs.isEmpty()) {
+                try {
+                    timetableSync.syncFromAuthenticatedSession(userId, user, token, secret, programs, sessionActive);
+                } catch (RuntimeException ignored) {}
+            }
             return queryForSchool(schoolId, date, startPeriod, endPeriod, buildingFilter);
         } finally {
             active.remove(userId);
             capacity.release();
+        }
+    }
+
+    /**
+     * Best-effort multi-day opportunistic refresh (e.g. today + next 2 days) using an already-authenticated zdjw session.
+     * Skips days that already have a fresh snapshot within {@link #FRESH_CACHE_WINDOW}.
+     */
+    public void syncWindowFromAuthenticatedSession(long schoolId, String token, String secret, String program, LocalDate startDate, int days) {
+        if (token == null || token.isBlank() || secret == null || secret.isBlank() || startDate == null || days <= 0) return;
+        int bounded = Math.min(days, 7);
+        Instant freshCutoff = clock.instant().minus(FRESH_CACHE_WINDOW);
+        for (int i = 0; i < bounded; i++) {
+            LocalDate target = startDate.plusDays(i);
+            var existing = readCachedSnapshot(schoolId, target);
+            if (existing != null && !existing.rooms().isEmpty() && isFresh(existing.syncedAt(), freshCutoff)) {
+                continue;
+            }
+            syncFromAuthenticatedSession(schoolId, token, secret, program, target);
+        }
+    }
+
+    private static boolean isFresh(String syncedAtIso, Instant cutoff) {
+        if (syncedAtIso == null || syncedAtIso.isBlank()) return false;
+        try {
+            return Instant.parse(syncedAtIso).isAfter(cutoff);
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -543,12 +593,16 @@ public class EmptyClassroomService {
         return user.getSchoolId();
     }
 
-    private static String firstProgram(JsonNode user) {
+    private static List<String> allPrograms(JsonNode user) {
+        var list = new ArrayList<String>();
         JsonNode biz = user.get("biz_type_infos");
-        if (biz != null && biz.isArray() && !biz.isEmpty()) {
-            return SchoolAcademicParser.text(biz.get(0), "id");
+        if (biz != null && biz.isArray()) {
+            for (var item : biz) {
+                String id = SchoolAcademicParser.text(item, "id");
+                if (!id.isBlank() && id.length() <= 100 && !list.contains(id)) list.add(id);
+            }
         }
-        return "";
+        return list;
     }
 
     public static BellSlot resolveSlot(Integer startPeriod, Integer endPeriod, LocalTime currentTime) {

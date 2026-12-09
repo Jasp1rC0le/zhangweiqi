@@ -151,7 +151,6 @@ onBeforeUnmount(() => {
         </div>
         <div class="er-actions">
           <button type="button" class="er-btn" :disabled="loading" @click="loadRooms">{{ loading ? '查询中…' : '刷新' }}</button>
-          <button type="button" class="er-btn er-btn-primary" @click="syncError = ''; syncOpen = true">同步教务空教室</button>
         </div>
       </div>
 
@@ -207,10 +206,15 @@ onBeforeUnmount(() => {
             {{ result.dataSource === 'ZDJW_LIVE' ? '教务实时数据' : '校内排课推算' }}
           </span>
         </div>
-        <p class="er-note">{{ result.note }}</p>
+        <div class="er-note-row">
+          <p class="er-note">{{ result.note }}</p>
+          <button type="button" class="er-calibrate-link" @click="syncError = ''; syncOpen = true">
+            {{ result.dataSource === 'ZDJW_LIVE' ? '重新校准实时快照' : '校准教务实时快照' }}
+          </button>
+        </div>
 
         <div v-if="!groupedFreeRooms.length" class="er-card er-state">
-          当前时段暂未查到空闲教室，可切换教学楼或点击「同步教务空教室」获取全校实时数据。
+          当前时段暂未查到空闲教室，可切换教学楼或时段查看。
         </div>
 
         <div v-else class="er-building-list">
@@ -241,9 +245,9 @@ onBeforeUnmount(() => {
       </div>
     </Transition>
 
-    <ElDialog v-model="syncOpen" title="同步教务实时空教室" width="min(420px, calc(100vw - 24px))" append-to-body>
+    <ElDialog v-model="syncOpen" title="校准教务实时数据" width="min(420px, calc(100vw - 24px))" append-to-body>
       <form class="er-sync-form" @submit.prevent="submitLiveSync">
-        <p class="er-sync-hint">使用学校教务账号直连查询全校实时教室占用，密码仅用于当次请求，不保存。</p>
+        <p class="er-sync-hint">在课表或考勤页同步过一次教务后，课表、考试、成绩与全校空教室会自动联动更新，平时无需重复登录。如需立即校准临时教室借用，可在此刷新，密码不保存。</p>
         <label>
           <span>学号</span>
           <input v-model="creds.username" type="text" autocomplete="username" placeholder="教务系统学号" required />
@@ -324,7 +328,13 @@ onBeforeUnmount(() => {
   background: rgba(0, 0, 0, 0.05); color: #6e6e73;
 }
 .er-source-tag[data-live='true'] { background: rgba(52, 199, 89, 0.14); color: #1d7a36; }
-.er-note { margin: -6px 4px 0; font-size: 12.5px; color: #6e6e73; line-height: 1.5; }
+.er-note-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: -6px 4px 0; }
+.er-note { margin: 0; font-size: 12.5px; color: #6e6e73; line-height: 1.5; }
+.er-calibrate-link {
+  padding: 2px 6px; border: 0; border-radius: 6px; background: transparent;
+  color: #3075c3; font: inherit; font-size: 12.5px; font-weight: 560; cursor: pointer;
+}
+.er-calibrate-link:hover { background: rgba(48, 117, 195, 0.08); }
 .er-state { padding: 28px 20px; text-align: center; color: #6e6e73; font-size: 14px; }
 .er-error { color: #c9342a; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .er-building-list { display: flex; flex-direction: column; gap: 12px; }

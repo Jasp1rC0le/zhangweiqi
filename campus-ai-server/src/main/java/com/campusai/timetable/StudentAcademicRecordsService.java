@@ -3,6 +3,7 @@ package com.campusai.timetable;
 import com.campusai.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,8 +37,12 @@ public class StudentAcademicRecordsService {
     private final long school;
     private final Set<Long> active = ConcurrentHashMap.newKeySet();
     private final Semaphore capacity = new Semaphore(8);
+    @Lazy
     @Autowired(required = false)
     private EmptyClassroomService emptyClassrooms;
+    @Lazy
+    @Autowired(required = false)
+    private SchoolAcademicSyncService timetableSync;
 
     @Autowired
     public StudentAcademicRecordsService(
@@ -287,7 +292,14 @@ public class StudentAcademicRecordsService {
             }
             if (programs.isEmpty()) throw invalid("教务业务编号不完整");
             verify(owner, session);
-            return syncFromAuthenticatedSession(owner, token, secret, programs, session);
+            SyncResult recordsResult = syncFromAuthenticatedSession(owner, token, secret, programs, session);
+            // Best-effort: also hydrate personal timetable & attendance identity on the same zdjw login
+            if (timetableSync != null) {
+                try {
+                    timetableSync.syncFromAuthenticatedSession(owner, user, token, secret, programs, session);
+                } catch (RuntimeException ignored) {}
+            }
+            return recordsResult;
         } finally {
             release(owner);
         }
@@ -448,10 +460,10 @@ public class StudentAcademicRecordsService {
             }
         }
 
-        // Best-effort opportunistic refresh of today's live empty-classroom snapshot
+        // Best-effort opportunistic refresh of 3-day live empty-classroom snapshots (today + next 2 days)
         if (emptyClassrooms != null && !programs.isEmpty()) {
             try {
-                emptyClassrooms.syncFromAuthenticatedSession(school, token, secret, programs.get(0), today);
+                emptyClassrooms.syncWindowFromAuthenticatedSession(school, token, secret, programs.get(0), today, 3);
             } catch (RuntimeException ignored) {}
         }
 
