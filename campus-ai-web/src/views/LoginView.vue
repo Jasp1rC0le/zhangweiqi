@@ -133,10 +133,10 @@ function trackFilm() {
 watch([filmActive, reducedMotion], trackFilm)
 const entryMode = ref('standard')
 const heroExamples = [
-  { key: 'standard', label: '校园助手', icon: 'sources', question: '今天有课吗？', output: '今天没课，全天都可以自由安排。' },
-  { key: 'timetable', label: '课表', icon: 'timetable', question: '下一节课在哪里？', output: '14:00 大学英语，D-204 教室。' },
-  { key: 'rooms', label: '空教室', icon: 'timetable', question: '下午 5–6 节 D 座有哪些空教室？', output: 'D-204、D-306、D-315 当前空闲，可在课表页按楼栋筛选。' },
-  { key: 'attendance', label: '考勤', icon: 'attendance', question: '这学期我的考勤和成绩怎么样？', output: '本学期暂无旷课，已同步 14 门成绩与近期考试安排。' },
+  { key: 'standard', label: '校园问答', icon: 'sources', question: '图书馆周末几点闭馆，能借几本书？', output: 'B 座图文信息中心周末正常开放，普通读者借阅上限与续借规则按馆方最新公告执行，并附原始来源链接。' },
+  { key: 'timetable', label: '课表', icon: 'timetable', question: '明天下午有哪些课，在哪间教室？', output: '14:00–15:35 大学英语（D-204）· 15:50–17:25 Python 程序设计（F2-308）。' },
+  { key: 'rooms', label: '空教室', icon: 'timetable', question: '下午 5–6 节 D 座有哪些空闲教室？', output: 'D-204、D-306、D-315 当前空闲，可在课表页一键切换「空教室」按日期、节次与楼栋筛选。' },
+  { key: 'attendance', label: '考勤与成绩', icon: 'attendance', question: '这学期我的考勤、考试和绩点怎么样？', output: '本学期出勤正常、无旷课记录；已同步 14 门成绩单、加权绩点与近期期末考场安排。' },
 ]
 const heroExample = computed(() => heroExamples.find((item) => item.key === entryMode.value) || heroExamples[0])
 const heroDemo = ref()
@@ -184,9 +184,9 @@ watch([authMode, loginVisible], ([mode, visible]) => {
 const contactForm = reactive({ name: '', contact: '', subject: '', message: '' })
 
 const capabilities = [
-  { number: '01', title: '校园助手', route: '/chat', description: '查校内信息、问课表和考勤，直接给答案。' },
-  { number: '02', title: '我的课表', route: '/timetable', description: '同步教务课表，时间、教室和任课教师一目了然。' },
-  { number: '03', title: '教学考勤', route: '/zhongde-attendance', description: '教师课堂点名与课中更正，学生查考勤、考试与成绩。' },
+  { number: '01', title: '校园助手', route: '/chat', description: '结合校内资料与个人教务数据，直给结构化结论与来源。' },
+  { number: '02', title: '课表与空教室', route: '/timetable', description: '一次同步教务，单日/整周课表、空教室与日历导出一步到位。' },
+  { number: '03', title: '四端教学考勤', route: '/zhongde-attendance', description: '课堂签到、晚点名、在线请假审批与考试成绩一处查清。' },
 ]
 
 function resolveErrorMessage(error, fallback) {
@@ -514,13 +514,13 @@ onBeforeUnmount(() => {
           <CampusCinemaScene :active="filmActive" :progress="filmProgress" :reduced="reducedMotion" :compact="mobileAuth"/>
         </div>
         <div class="film-hero-copy">
-          <h1 id="hero-title">课表与考勤<br/>打开就用</h1>
-          <p>问校园，查课表，记考勤</p>
+          <h1 id="hero-title">校园日常<br/>一屏搞定</h1>
+          <p>问校园、查课表与空教室、看成绩、记考勤，打开浏览器直接用。</p>
           <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
         </div>
         <div class="film-hero-foot">
-          <span>校园问答 · 课表与空教室 · 教学考勤</span>
-          <button type="button" class="explore-cue" @click="goToPage(1)"><span>看看功能</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
+          <span>校园问答 · 教务同步 · 四端考勤</span>
+          <button type="button" class="explore-cue" @click="goToPage(1)"><span>了解功能</span><span class="explore-cue-arrow" aria-hidden="true"><ArrowRight/></span></button>
         </div>
       </div>
     </section>
@@ -666,14 +666,14 @@ onBeforeUnmount(() => {
     <span id="chapter-closing" class="story-anchor" aria-hidden="true"></span>
     <section id="closing" class="film-closing" aria-labelledby="closing-title">
       <CampMark class="film-closing-mark" aria-hidden="true"/>
-      <h2 id="closing-title">打开就用<br/>少折腾表格</h2>
-      <p>课表、考试、成绩与课堂考勤，在浏览器里一站处理。</p>
+      <h2 id="closing-title">打开就用<br/>把时间留给正事</h2>
+      <p>校园问答、教务课表、空教室、考试成绩与四端教学考勤，在浏览器里一站完成。</p>
       <button class="film-primary" type="button" @click="openLogin('login',$event)">开始使用 <ArrowRight aria-hidden="true"/></button>
     </section>
     <footer class="film-footer">
       <a class="film-brand" href="/"><CampMark/><span>Campthink</span></a>
       <div><RouterLink to="/privacy">隐私说明</RouterLink><button type="button" @click="openContact">问题反馈</button><a href="mailto:contact@campthinkhub.cn">联系邮箱</a></div>
-      <small>© 2026 Campthink / Campus AI</small>
+      <small>© 2026 Campthink · 天津中德应用技术大学校园助手</small>
     </footer>
     <LegalNotice />
 

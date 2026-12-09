@@ -50,7 +50,7 @@ class KnowledgeSourceSnapshotPersistenceTest {
                 + "category VARCHAR(50), source_department VARCHAR(100), published_at TIMESTAMP, effective_at TIMESTAMP, "
                 + "expires_at TIMESTAMP, reviewed_at TIMESTAMP, review_after TIMESTAMP, review_note VARCHAR(1000))");
         jdbc.execute("CREATE TABLE knowledge_document_versions(document_id BIGINT PRIMARY KEY, root_document_id BIGINT, supersedes_document_id BIGINT)");
-        jdbc.execute("CREATE TABLE knowledge_chunks(id BIGINT PRIMARY KEY, document_id BIGINT, content CLOB)");
+        jdbc.execute("CREATE TABLE knowledge_chunks(id BIGINT PRIMARY KEY, document_id BIGINT, chunk_index INT DEFAULT 0, content CLOB)");
         jdbc.execute("CREATE TABLE knowledge_update_candidates(id BIGINT AUTO_INCREMENT PRIMARY KEY, school_id BIGINT, "
                 + "document_id BIGINT, source_url VARCHAR(1000), detected_title VARCHAR(200), detected_content CLOB, "
                 + "previous_hash CHAR(64), detected_hash CHAR(64), status VARCHAR(20) DEFAULT 'PENDING', "
@@ -93,7 +93,7 @@ class KnowledgeSourceSnapshotPersistenceTest {
         insertDocument(13, 7, "https://www.tsguas.edu.cn/current.html", "另一份来源摘要");
         insertDocument(21, 8, url, "其他学校摘要");
         for (int id : List.of(11, 12, 13, 21))
-            jdbc.update("INSERT INTO knowledge_chunks VALUES(?,?,'合成学位办理事项')", id, id);
+            jdbc.update("INSERT INTO knowledge_chunks(id, document_id, chunk_index, content) VALUES(?,?,0,'合成学位办理事项')", id, id);
         var terms = List.of("学位");
         assertThat(chunks.searchPublishedByTerms(7L, "学位", terms, 10)).hasSize(3);
         reviewed(11, 7, url, "较早的候选正文", "READY", "2026-10-11 13:00:00");

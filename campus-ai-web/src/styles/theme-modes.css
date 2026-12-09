@@ -2409,3 +2409,388 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
     transition: none;
   }
 }
+
+/* ==========================================================================
+   13. Apple Editorial Landing Page Redesign (Purge Legacy Sand/Navy/Seams)
+   ========================================================================== */
+html:root body #app .landing.apple-home.depth-home.is-cinematic {
+  --film-dark: #000000;
+  --film-paper: #f5f5f7;
+  --film-ink: #1d1d1f;
+  --film-muted: #6e6e73;
+  --film-line: rgba(0, 0, 0, 0.08);
+  --film-link: #3075c3;
+  --film-light: #f5f5f7;
+  --film-cool: #a1a1a6;
+  --film-sand: #f5f5f7;
+  --film-sand-light: #ffffff;
+  --film-sand-rim: rgba(255, 255, 255, 0.2);
+  --film-on-sand: #000000;
+  --film-steel-line: rgba(255, 255, 255, 0.16);
+  --film-glass: rgba(255, 255, 255, 0.08);
+  --film-glass-hover: rgba(255, 255, 255, 0.14);
+  --film-brand-light: #f5f5f7;
+  --film-light-edge: rgba(255, 255, 255, 0.1);
+  --film-paper-line: rgba(0, 0, 0, 0.08);
+  --film-arrow: rgba(255, 255, 255, 0.24);
+  --film-plate-edge: rgba(255, 255, 255, 0.1);
+  background: #000000;
+  color: #f5f5f7;
+  -webkit-font-smoothing: antialiased;
+}
+
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav {
+  background: rgba(14, 14, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.72);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand {
+  color: #f5f5f7;
+  font-weight: 660;
+  letter-spacing: -0.035em;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-brand svg {
+  color: #f5f5f7;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links :is(a, button) {
+  color: #a1a1a6;
+  font-weight: 500;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-links :is(a, button):hover {
+  color: #ffffff;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login {
+  background: #3075c3;
+  border: 1px solid #3075c3;
+  border-radius: 999px;
+  color: #ffffff;
+  padding: 9px 18px;
+  gap: 8px;
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 130ms ease;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-nav-login:hover {
+  background: #3a82d4;
+  border-color: #3a82d4;
+}
+
+/* Seamless Obsidian Hero Stage (zero muddy brown glow or horizontal cut) */
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero {
+  background: #000000;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-atmosphere {
+  background:
+    radial-gradient(ellipse 60% 52% at 72% 38%, rgba(48, 117, 195, 0.16), transparent 68%),
+    radial-gradient(ellipse 46% 42% at 24% 24%, rgba(255, 255, 255, 0.04), transparent 72%),
+    linear-gradient(180deg, #050608 0%, #000000 100%);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-atmosphere::after {
+  background: linear-gradient(180deg, transparent 78%, #000000 100%);
+  inset: 0;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy h1 {
+  color: #f5f5f7;
+  font-weight: 680;
+  letter-spacing: -0.042em;
+  line-height: 1.1;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-copy > p {
+  color: #a1a1a6;
+  font-size: 18px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+  max-width: 34ch;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary {
+  background: #f5f5f7;
+  background-image: none;
+  color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 13px 26px;
+  gap: 14px;
+  font-size: 15px;
+  font-weight: 620;
+  box-shadow: none;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-primary:hover {
+  background: #ffffff;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot {
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  color: #8e8e93;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue {
+  color: #d1d1d6;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-hero-foot .explore-cue-arrow {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Section 2: Assistant Interactive Showcase (Light & Dark parity) */
+html:not([data-theme='dark']):root body #app .landing.apple-home.depth-home.is-cinematic .film-assistant {
+  background: #f5f5f7;
+  color: #1d1d1f;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-symbol {
+  color: #3075c3;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-section-symbol {
+  color: #6ab0ff;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-text-link {
+  color: #3075c3;
+  font-weight: 580;
+  gap: 8px;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-text-link {
+  color: #6ab0ff;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .hero-demo .hero-demo-result {
+  font-size: 18px;
+  line-height: 1.68;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button > svg:first-child {
+  color: #3075c3;
+}
+html[data-theme='dark']:root body #app .landing.apple-home.depth-home.is-cinematic .film-entry-line button > svg:first-child {
+  color: #6ab0ff;
+}
+
+/* Section 3: Four-Portal Attendance Architectural Stage (pure obsidian, zero brown/navy slab) */
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance {
+  background: #08080a;
+  color: #f5f5f7;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance .film-section-symbol {
+  color: #6ab0ff;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-heading > p {
+  color: #98989d;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  --selection-surface: #f5f5f7;
+  --selection-ink: #000000;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav[data-depth-group] > .motion-selection-indicator {
+  background-color: #f5f5f7;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button {
+  color: #a1a1a6;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-nav button[aria-pressed='true'] {
+  background: #f5f5f7;
+  color: #000000;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage {
+  background: #121214;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  box-shadow: none;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-attendance-stage::before {
+  display: none;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-copy-inner > p {
+  color: #98989d;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-actions button[aria-expanded] {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0 16px;
+  color: #f5f5f7;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-role-actions button[aria-expanded='true'] {
+  background: #f5f5f7;
+  border-color: #f5f5f7;
+  color: #000000;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow {
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow > div > span {
+  color: #6ab0ff;
+  font-weight: 600;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-workflow p {
+  color: #98989d;
+}
+
+/* Section 4: Closing & Footer */
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing {
+  background: #000000;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing-mark {
+  color: #3075c3;
+  opacity: 0.09;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-closing p {
+  color: #98989d;
+}
+html:root body #app .landing.apple-home.depth-home.is-cinematic .film-footer {
+  background: #000000;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: #8e8e93;
+}
+
+/* ==========================================================================
+   14. Editorial AI Answer Markdown Typography (Light & Dark Parity)
+   ========================================================================== */
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown {
+  color: #1d1d1f;
+  font-size: 15px;
+  line-height: 1.72;
+  letter-spacing: -0.005em;
+  word-break: break-word;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown {
+  color: #f5f5f7;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown p {
+  margin: 0 0 11px;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown > :last-child {
+  margin-bottom: 0;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown :is(h1, h2, h3, h4) {
+  color: inherit;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown h1 { font-size: 19px; margin: 18px 0 10px; }
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown h2 { font-size: 17px; margin: 16px 0 8px; }
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown h3 { font-size: 15.5px; margin: 14px 0 6px; }
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown :is(ul, ol) {
+  margin: 0 0 12px;
+  padding-left: 1.35em;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown li {
+  margin-bottom: 6px;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown strong {
+  font-weight: 640;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown blockquote {
+  margin: 12px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 2.5px solid rgba(0, 0, 0, 0.16);
+  color: #48484a;
+  background: transparent;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown blockquote {
+  border-left-color: rgba(255, 255, 255, 0.22);
+  color: #a1a1a6;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.055);
+  color: #1d1d1f;
+  font-size: 0.88em;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown pre {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  color: #1d1d1f;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown pre {
+  background: #121214;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f5f5f7;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown table {
+  display: table;
+  width: 100%;
+  max-width: 100%;
+  margin: 14px 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  html:root body #app .workspace.workspace.workspace.workspace .answer-markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown table {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #121214;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown th {
+  padding: 9px 13px;
+  background: #f5f5f7;
+  color: #48484a;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown th {
+  background: #1c1c1e;
+  color: #d1d1d6;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown td {
+  padding: 9px 13px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+  vertical-align: top;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown td {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+  color: #e5e5ea;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown tr:last-child td {
+  border-bottom: 0;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown .inline-answer-citation {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(48, 117, 195, 0.1);
+  color: #3075c3;
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 1.55;
+  vertical-align: 1px;
+  text-decoration: none;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown .inline-answer-citation {
+  background: rgba(106, 176, 255, 0.16);
+  color: #6ab0ff;
+}
+html:root body #app .workspace.workspace.workspace.workspace .answer-markdown a {
+  color: #3075c3;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .answer-markdown a {
+  color: #6ab0ff;
+}

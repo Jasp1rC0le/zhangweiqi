@@ -64,7 +64,7 @@ test('example modes remain interactive and non-live explanations stay accessible
 test('landing exposes the hero without a timed overlay and retains the dialog transition', () => {
   for (const name of ['goToPage', 'trackFilm', 'finishLoginClose']) assert.ok(ast.program.body.some(node => node.type === 'FunctionDeclaration' && node.id.name === name))
   assert.doesNotMatch(descriptor.template.content, /intro-curtain|PREPARING YOUR CAMPUS/)
-  assert.match(descriptor.template.content, /问校园，查课表，记考勤<\/p>/)
+  assert.match(descriptor.template.content, /问校园、查课表与空教室、看成绩、记考勤，打开浏览器直接用。<\/p>/)
   const headings = [...descriptor.template.content.matchAll(/<h[1-4]\b[^>]*>(.*?)<\/h[1-4]>/gs)]
   assert.ok(headings.length > 8)
   assert.ok(headings.every(([, title]) => !title.includes('。')))

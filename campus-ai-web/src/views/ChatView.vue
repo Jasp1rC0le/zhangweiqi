@@ -68,7 +68,6 @@ import { isAdministrator } from '@/utils/adminAccess.js'
 import AnswerSources from '@/components/AnswerSources.vue'
 import ChatAnswerText from '@/components/ChatAnswerText.vue'
 import SourceOnlyAnswer from '@/components/SourceOnlyAnswer.vue'
-import { quotaPresentation } from '@/utils/quotaPresentation.js'
 import { resolveChatAction } from '@/utils/chatActions'
 import { containsAcademicCredential, containsCheckInCredential, resolveChatTeachingCommand } from '@/utils/chatTeachingCommands'
 import { checkInLessonId, studentAttendanceUrl } from '@/utils/checkInLink'
@@ -549,7 +548,6 @@ const feedbackSavingIds = ref([])
 const feedbackDrafts = reactive({})
 const modelOptions = ref([])
 const dailyQuota = ref(null)
-const quotaDisplay = computed(() => quotaPresentation(dailyQuota.value))
 function savePreferredModel(model) {
   try { localStorage.setItem('preferredModel', model) } catch { /* Preference is optional. */ }
 }
@@ -2732,11 +2730,7 @@ onBeforeUnmount(() => {
               <div v-if="selectedModelKey !== 'standard' && activeConversationId" class="chat-mode-options">
                 <button v-for="workspace in workspaceOptions" :key="workspace.key" type="button" :disabled="sending || loadingMessages || switchingWorkspace" :aria-pressed="workspace.key === selectedModelKey" @click="closeChatTools(); chooseWorkspace(workspace)"><WorkspaceIcon :mode="workspace.key" /><span>{{ workspace.label }}<small>{{ workspace.model?.configured === false || !workspace.model ? '暂未配置' : workspace.provider }}</small></span></button>
               </div>
-              <details class="chat-draft-settings"><summary>草稿设置</summary><ChatDraftRecovery :state="chatDraftRecoveryState" :busy="!draftsReady || pendingDrafts.length > 0 || sending || switchingWorkspace || loadingMessages || Boolean(deletingConversationId)" @toggle="toggleDraftRecovery" /></details>
-              <label v-if="!messages.length" class="chat-example-setting">
-                <input v-model="showHomeExample" type="checkbox" /> 显示推荐问题
-              </label>
-              <p v-if="quotaDisplay" :title="quotaDisplay.hint">{{ quotaDisplay.label }}</p>
+              <details class="chat-draft-settings"><summary>草稿恢复</summary><ChatDraftRecovery :state="chatDraftRecoveryState" :busy="!draftsReady || pendingDrafts.length > 0 || sending || switchingWorkspace || loadingMessages || Boolean(deletingConversationId)" @toggle="toggleDraftRecovery" /></details>
             </section>
           </details>
           <span id="chat-composer-help" class="composer-key-hint">{{ mobileLayout ? '换行继续写' : 'Enter 发送 · Shift + Enter 换行' }}</span>

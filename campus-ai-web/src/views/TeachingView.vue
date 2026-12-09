@@ -1709,7 +1709,7 @@ onBeforeUnmount(() => {
         />
         <div v-else-if="studentWorkspace && studentSection === 'leave'" key="student-leave" class="apple-leave-stage">
           <div class="apple-leave-switch" role="group" aria-label="请假功能切换">
-            <button type="button" :aria-pressed="studentLeaveTab === 'apply'" :disabled="busy" @click="changeStudentLeaveTab('apply')">按天请假</button>
+            <button type="button" :aria-pressed="studentLeaveTab === 'apply'" :disabled="busy" @click="changeStudentLeaveTab('apply')">发起请假</button>
             <button type="button" :aria-pressed="studentLeaveTab === 'requests'" :disabled="busy" @click="changeStudentLeaveTab('requests')">申请进度</button>
           </div>
           <Transition name="apple-stage-fade" mode="out-in">

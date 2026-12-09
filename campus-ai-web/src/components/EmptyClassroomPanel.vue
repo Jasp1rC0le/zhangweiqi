@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
 
       <div v-if="result?.buildings?.length" class="er-buildings" role="group" aria-label="筛选教学楼">
         <button type="button" class="er-chip" :aria-pressed="building === ''" @click="chooseBuilding('')">
-          全部 <span>{{ result.buildings.reduce((s, b) => s + b.freeCount, 0) }}</span>
+          全部 <span>{{ result.buildings.reduce((s, b) => s + (Number(b.freeCount) || 0), 0) }}</span>
         </button>
         <button
           v-for="b in result.buildings"
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
           :aria-pressed="building === b.name"
           @click="chooseBuilding(b.name)"
         >
-          {{ b.name }} <span>{{ b.freeCount }}</span>
+          {{ b.name }} <span>{{ Number(b.freeCount) || 0 }}</span>
         </button>
       </div>
     </div>

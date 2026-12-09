@@ -29,7 +29,7 @@ class KnowledgeFreshnessReadPersistenceTest {
                 + ";MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         jdbc = new JdbcTemplate(source);
         jdbc.execute("create table knowledge_documents(id bigint primary key,school_id bigint,status varchar(20),title varchar(100),category varchar(100),source_department varchar(100),source_url varchar(200),published_at timestamp,effective_at timestamp,expires_at timestamp,reviewed_at timestamp,review_after timestamp,review_note varchar(1000))");
-        jdbc.execute("create table knowledge_chunks(id bigint primary key,document_id bigint,content varchar(2000))");
+        jdbc.execute("create table knowledge_chunks(id bigint primary key,document_id bigint,chunk_index int default 0,content varchar(2000))");
         jdbc.execute("create table ai_messages(id bigint primary key,conversation_id bigint)");
         jdbc.execute("create table ai_message_citations(message_id bigint,chunk_id bigint,citation_index int)");
         var config = new Configuration(new Environment("test", new JdbcTransactionFactory(), source));
@@ -50,7 +50,7 @@ class KnowledgeFreshnessReadPersistenceTest {
         jdbc.update("insert into knowledge_documents values(?,?,?,?,?,?,?,?,?,?,?,?,?)", id, school, status,
                 "图书馆服务指南", "图书馆", "图书馆", "https://school.example/library/" + id,
                 past, effective, expiry, reviewed ? past : null, past.plusDays(1), "缓存原文核读，非原站当前字节");
-        jdbc.update("insert into knowledge_chunks values(?,?,?)", id, id, "图书馆开放时间08:00—22:00");
+        jdbc.update("insert into knowledge_chunks(id,document_id,chunk_index,content) values(?,?,0,?)", id, id, "图书馆开放时间08:00—22:00");
     }
 
     @Test void overdueReviewIsSearchableButExpiredFutureArchivedAndOtherSchoolAreExcluded() {
