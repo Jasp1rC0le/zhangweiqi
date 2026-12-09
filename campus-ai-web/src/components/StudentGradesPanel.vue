@@ -42,15 +42,21 @@ const showTrend = computed(() => selectedSemester.value === 'ALL' && semesterTre
 const trendPoints = computed(() => {
   const items = semesterTrend.value
   if (items.length < 2) return { points: [], polyline: '' }
-  const left = 26
-  const right = 294
-  const top = 16
-  const bottom = 60
+  const left = 6
+  const right = 94
+  const top = 14
+  const bottom = 52
   const span = right - left
   const points = items.map((item, idx) => {
-    const x = left + (span * idx) / (items.length - 1)
+    const pct = left + (span * idx) / (items.length - 1)
     const y = bottom - item.ratio * (bottom - top)
-    return { ...item, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 }
+    return {
+      ...item,
+      x: Math.round(pct * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      pct: Math.round(pct * 10) / 10,
+      topPct: Math.round((y / 64) * 1000) / 10,
+    }
   })
   return {
     points,
@@ -156,17 +162,35 @@ function toggleCourse(key, hasDetails) {
             <span>学期绩点走势</span>
             <small>近 {{ semesterTrend.length }} 个学期</small>
           </div>
-          <svg class="apple-trend-svg" viewBox="0 0 320 82" preserveAspectRatio="none" role="img" :aria-label="semesterTrend.map(s => `${s.label} 绩点${s.gpText}`).join('，')">
-            <line x1="20" y1="16" x2="300" y2="16" class="apple-trend-grid" />
-            <line x1="20" y1="38" x2="300" y2="38" class="apple-trend-grid" />
-            <line x1="20" y1="60" x2="300" y2="60" class="apple-trend-grid" />
-            <polyline :points="trendPoints.polyline" class="apple-trend-line" />
-            <g v-for="pt in trendPoints.points" :key="pt.id">
-              <circle :cx="pt.x" :cy="pt.y" r="3.5" class="apple-trend-dot" />
-              <text :x="pt.x" :y="Math.max(11, pt.y - 7)" text-anchor="middle" class="apple-trend-val">{{ pt.gpText }}</text>
-              <text :x="pt.x" y="76" text-anchor="middle" class="apple-trend-term">{{ pt.label }}</text>
-            </g>
-          </svg>
+          <div class="apple-trend-chart" role="img" :aria-label="semesterTrend.map(s => `${s.label} 绩点${s.gpText}`).join('，')">
+            <div class="apple-trend-canvas">
+              <div class="apple-trend-plot">
+                <svg class="apple-trend-svg" viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" y1="14" x2="100" y2="14" class="apple-trend-grid" vector-effect="non-scaling-stroke" />
+                  <line x1="0" y1="33" x2="100" y2="33" class="apple-trend-grid" vector-effect="non-scaling-stroke" />
+                  <line x1="0" y1="52" x2="100" y2="52" class="apple-trend-grid" vector-effect="non-scaling-stroke" />
+                  <polyline :points="trendPoints.polyline" class="apple-trend-line" vector-effect="non-scaling-stroke" />
+                </svg>
+                <div
+                  v-for="pt in trendPoints.points"
+                  :key="pt.id"
+                  class="apple-trend-node"
+                  :style="{ left: `${pt.pct}%`, top: `${pt.topPct}%` }"
+                >
+                  <span class="apple-trend-val">{{ pt.gpText }}</span>
+                  <i class="apple-trend-dot" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+            <div class="apple-trend-axis">
+              <span
+                v-for="pt in trendPoints.points"
+                :key="`axis-${pt.id}`"
+                class="apple-trend-term"
+                :style="{ left: `${pt.pct}%` }"
+              >{{ pt.label }}</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -526,10 +550,22 @@ function toggleCourse(key, hasDetails) {
   color: #86868b;
   font-variant-numeric: tabular-nums;
 }
+.apple-trend-chart {
+  display: grid;
+  gap: 6px;
+}
+.apple-trend-canvas {
+  padding-top: 14px;
+}
+.apple-trend-plot {
+  position: relative;
+  height: 64px;
+}
 .apple-trend-svg {
   width: 100%;
-  height: 82px;
+  height: 100%;
   display: block;
+  overflow: visible;
 }
 .apple-trend-grid {
   stroke: rgba(0, 0, 0, 0.06);
@@ -538,24 +574,46 @@ function toggleCourse(key, hasDetails) {
 .apple-trend-line {
   fill: none;
   stroke: #3075c3;
-  stroke-width: 2.2;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.apple-trend-dot {
-  fill: #ffffff;
-  stroke: #3075c3;
-  stroke-width: 2.2;
+.apple-trend-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
 }
 .apple-trend-val {
-  font-size: 10px;
+  position: absolute;
+  bottom: 10px;
+  font-size: 11.5px;
   font-weight: 650;
-  fill: #1d1d1f;
+  color: #1d1d1f;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.apple-trend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #3075c3;
+  box-sizing: border-box;
+}
+.apple-trend-axis {
+  position: relative;
+  height: 18px;
+}
 .apple-trend-term {
-  font-size: 9.5px;
-  fill: #86868b;
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #86868b;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .apple-semesters-stage {
@@ -601,10 +659,12 @@ function toggleCourse(key, hasDetails) {
   border-bottom: 0;
 }
 .apple-grade-row {
-  width: 100%;
-  min-height: 62px;
-  padding: 13px 0;
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  min-height: 60px;
+  padding: 12px 8px;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   display: flex;
   align-items: center;
@@ -614,9 +674,13 @@ function toggleCourse(key, hasDetails) {
   font: inherit;
   color: inherit;
   cursor: default;
+  transition: background-color 140ms ease;
 }
 .apple-grade-row.expandable {
   cursor: pointer;
+}
+.apple-grade-row.expandable:hover {
+  background: rgba(0, 0, 0, 0.028);
 }
 .apple-course-info {
   min-width: 0;

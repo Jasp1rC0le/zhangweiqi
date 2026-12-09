@@ -143,11 +143,36 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
 </template>
 <style scoped>
 .timetable-academic-profile{font-size:13px;line-height:1.6;color:var(--assistant-muted);margin:0 0 12px;overflow-wrap:anywhere}.timetable-academic-profile span{display:inline-block;margin-right:10px;font-weight:600;color:var(--assistant-accent)}
-.timetable-direct{max-width:1120px;margin-inline:auto}.timetable-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 16px}.timetable-title-group{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.timetable-mode-switch{display:inline-flex;padding:3px;border-radius:10px;background:rgba(0,0,0,.055);gap:2px}.timetable-mode-switch button{min-height:32px;padding:4px 14px;border:0;border-radius:8px;background:transparent;color:#6e6e73;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}.timetable-mode-switch button[aria-pressed='true']{background:#fff;color:#1d1d1f;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}.timetable-heading h1{font-size:26px;font-weight:600;letter-spacing:-.025em;line-height:1.25;margin:6px 0 0}.timetable-heading-actions{display:flex;align-items:flex-start;gap:6px;min-width:0}.timetable-more,.timetable-return{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--assistant-ink,#29323c);font:inherit;cursor:pointer}.timetable-more svg{width:20px;height:20px}.timetable-return{font-size:14px;color:var(--assistant-accent)}.timetable-teacher-action{display:flex;justify-content:flex-end;margin-top:12px}.timetable-teacher-action button{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--assistant-accent,#087f7b);font:inherit;font-size:14px;cursor:pointer}.timetable-direct button:focus-visible{outline:2px solid var(--assistant-accent,#087f7b);outline-offset:3px}.timetable-direct button:disabled{opacity:.55;cursor:default}.timetable-edit-surface{min-width:0}.timetable-legacy{margin-top:18px;font-size:14px}.timetable-heading h1:focus{outline:none}.timetable-heading h1{flex-shrink:0;white-space:nowrap}
-.timetable-import-entry{min-height:44px;padding:8px 14px;border-radius:12px;white-space:nowrap}
-.timetable-heading-actions :deep(.calendar-import-compact){flex-basis:auto;padding:0}
-.timetable-heading-actions :deep(.calendar-import-primary){white-space:normal;overflow-wrap:anywhere}
-@media(max-width:600px){.timetable-heading{margin-bottom:10px;gap:8px}.timetable-heading h1{font-size:22px;margin-top:8px}.timetable-heading-actions{gap:2px}.timetable-direct{padding-inline:0}}
+.timetable-direct{max-width:1080px;margin-inline:auto}
+.timetable-heading{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;margin:0 0 18px;flex-wrap:wrap}
+.timetable-title-group{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0}
+.timetable-mode-switch{display:inline-flex;align-items:center;padding:3px;border-radius:10px;background:rgba(0,0,0,.055);gap:2px}
+.timetable-mode-switch button{min-height:32px;height:32px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#6e6e73;font:inherit;font-size:13.5px;font-weight:560;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}
+.timetable-mode-switch button[aria-pressed='true']{background:#fff;color:#1d1d1f;font-weight:640;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.timetable-heading h1{font-size:clamp(24px,3vw,28px);font-weight:700;letter-spacing:-.028em;line-height:1.15;margin:0;flex-shrink:0;white-space:nowrap}
+.timetable-heading h1:focus{outline:none}
+.timetable-heading-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.timetable-more{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border:1px solid rgba(0,0,0,.08);border-radius:10px;background:#fff;color:#3a3a3c;font:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.025);transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease}
+.timetable-more:hover:not(:disabled){background:#f2f2f7;border-color:rgba(0,0,0,.12);color:#1d1d1f}
+.timetable-more svg{width:18px;height:18px}
+.timetable-return{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid rgba(0,0,0,.08);border-radius:10px;background:#fff;color:var(--assistant-accent,#3075c3);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.timetable-teacher-action{display:flex;justify-content:flex-end;margin-top:10px}
+.timetable-teacher-action button{min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--assistant-accent,#3075c3);font:inherit;font-size:13px;font-weight:560;cursor:pointer;transition:background-color 140ms ease}
+.timetable-teacher-action button:hover:not(:disabled){background:rgba(48,117,195,.08)}
+.timetable-direct button:focus-visible{outline:2px solid var(--assistant-accent,#3075c3);outline-offset:2px}
+.timetable-direct button:disabled{opacity:.55;cursor:default}
+.timetable-edit-surface{min-width:0}
+.timetable-legacy{margin-top:18px;font-size:14px}
+.timetable-import-entry{min-height:38px;height:38px;padding:0 15px;border-radius:10px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.timetable-heading-actions :deep(.calendar-import-compact){flex-basis:auto;padding:0;align-items:flex-end}
+.timetable-heading-actions :deep(.calendar-import-primary){min-height:38px;height:38px;padding:0 15px;border-radius:10px;font-size:13.5px;font-weight:600;white-space:nowrap}
+@media(max-width:600px){
+  .timetable-heading{margin-bottom:14px;gap:10px}
+  .timetable-title-group{gap:10px}
+  .timetable-heading h1{font-size:22px}
+  .timetable-heading-actions{gap:6px}
+  .timetable-direct{padding-inline:0}
+}
 </style>
 
 <style scoped>

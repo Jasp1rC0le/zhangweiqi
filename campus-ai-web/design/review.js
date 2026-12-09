@@ -129,6 +129,86 @@ const adapter = async (config) => {
     if(new URLSearchParams(window.location.search).has('visionFailure'))throw{response:{status:503,data:{message:'模拟识别失败，请保留图片后重试'}},config}
     return{data:{version:2,provider:'local-ocr',engine:'synthetic-local',external:false,semester:'2026秋（合成课表）',firstMonday:'2026-09-07',week:9,warnings:[],rows:[{name:'合成课程A',teacher:'',weekday:1,startPeriod:1,endPeriod:2,weeks:[9],room:'合成教室A'},{name:'合成课程B川',teacher:'',weekday:3,startTime:'14:00',endTime:'15:35',weeks:[9],room:'',reviewNote:'名称中的符号需对照原图核对'}]},status:200,statusText:'OK',headers:{},config}
   }
+  if (config.url === '/api/academic/records') {
+    const syncedAt = '2026-12-09T20:15:00+08:00'
+    return {
+      data: {
+        exams: {
+          semesterName: '2026-2027学年第一学期',
+          syncedAt,
+          items: [
+            { courseName: '计算机原理与组成', date: '2026-12-16', timeRange: '09:00–11:00', place: 'D座 304 教室', examType: '闭卷笔试' },
+            { courseName: '大学英语 III（专业认知）', date: '2026-12-21', timeRange: '14:00–16:00', place: 'B座 201 阶梯教室', examType: '闭卷笔试' },
+            { courseName: '数据结构与算法设计', date: '2026-12-25', timeRange: '09:00–11:00', place: 'E座 108 机房', examType: '上机考核' },
+          ],
+        },
+        grades: {
+          totalGp: '3.68',
+          totalCredits: '42.5',
+          syncedAt,
+          semesters: [
+            {
+              id: '2025-2026-2',
+              semesterName: '2025-2026学年第二学期',
+              semesterGp: '3.82',
+              semesterCredits: '22.0',
+              courses: [
+                { id: 'c1', courseName: '高等数学（下）', credits: '5.0', gp: '4.0', scoreText: '93', passed: true, details: [{ type: '平时成绩', scoreText: '96' }, { type: '期末成绩', scoreText: '91' }] },
+                { id: 'c2', courseName: '面向对象程序设计', credits: '4.0', gp: '3.9', scoreText: '91', passed: true, details: [{ type: '平时成绩', scoreText: '92' }, { type: '实验成绩', scoreText: '95' }, { type: '期末成绩', scoreText: '88' }] },
+                { id: 'c3', courseName: '离散数学', credits: '3.5', gp: '3.6', scoreText: '86', passed: true, details: [{ type: '平时成绩', scoreText: '88' }, { type: '期末成绩', scoreText: '85' }] },
+                { id: 'c4', courseName: '大学物理（上）', credits: '3.0', gp: '3.4', scoreText: '82', passed: true },
+              ],
+            },
+            {
+              id: '2025-2026-1',
+              semesterName: '2025-2026学年第一学期',
+              semesterGp: '3.52',
+              semesterCredits: '20.5',
+              courses: [
+                { id: 'c5', courseName: '高等数学（上）', credits: '5.0', gp: '3.7', scoreText: '88', passed: true, details: [{ type: '平时成绩', scoreText: '90' }, { type: '期末成绩', scoreText: '87' }] },
+                { id: 'c6', courseName: 'C 语言程序设计', credits: '4.0', gp: '3.8', scoreText: '90', passed: true },
+              ],
+            },
+          ],
+        },
+        extras: { syncedAt, earlyWarnings: [], otherExamGrades: [], otherExamSignups: [], unscheduledCourses: [], textbooks: [] },
+      },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    }
+  }
+  if (config.url === '/api/timetable/empty-rooms') {
+    return {
+      data: {
+        date: chinaDate(),
+        weekdayLabel: '周三',
+        startPeriod: 5,
+        endPeriod: 6,
+        periodLabel: '第 5–6 节',
+        timeRange: '14:00–15:35',
+        dataSource: 'ZDJW_LIVE',
+        note: '基于教务实时排课快照，可直接前往自习。',
+        buildings: [
+          { name: 'D座教学楼', freeCount: 6 },
+          { name: 'B座教学楼', freeCount: 4 },
+        ],
+        freeRooms: [
+          { building: 'D座教学楼', room: 'D-201', seats: 60 },
+          { building: 'D座教学楼', room: 'D-205', seats: 80 },
+          { building: 'D座教学楼', room: 'D-302', seats: 60 },
+          { building: 'D座教学楼', room: 'D-308', seats: 120 },
+          { building: 'B座教学楼', room: 'B-104', seats: 90 },
+          { building: 'B座教学楼', room: 'B-206', seats: 60 },
+        ],
+      },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    }
+  }
   if(privateMaterialFixture){const response=await privateMaterialFixture(config);if(response)return response}
   if (materialFixture) { const response = await materialFixture.adapter(config); if (response) return response }
   if (analyticsFixture) { const response = analyticsFixture.adapter(config); if (response) return response }
@@ -188,10 +268,15 @@ const admin = useAdminAuthStore(pinia)
 admin.loadCurrentUser = async () => { await fixtureAuth.loadCurrentUser(); return admin.user }
 const pages = { login: LoginView, exit: ReviewExit, admin: AdminView, projects: ProjectStudioView, account: AccountView, safety: SafetyFixture }
 const workspaceFixture=['workspace','study','instruments','workspace-admin','feedback','reviews','timetable','teaching'].includes(requested)
+const initialQuery = {}
+for (const key of ['display', 'tool', 'view', 'date']) {
+  const val = new URLSearchParams(window.location.search).get(key)
+  if (val) initialQuery[key] = val
+}
 const router = createRouter({
   history: createMemoryHistory(),
   routes: workspaceFixture ? [
-    {path:'/',redirect:requested==='workspace-admin'?'/admin':requested==='workspace'?'/chat':`/${requested}`},
+    {path:'/',redirect:{path:requested==='workspace-admin'?'/admin':requested==='workspace'?'/chat':`/${requested}`,query:initialQuery}},
     {path:'/connection-error',name:'connection-error',component:ConnectionIssueView},
     {path:'/chat',name:'workspace',component:ChatView,meta:{requiresAuth:true},children:[
       {path:'',name:'chat',component:{render:()=>null}},

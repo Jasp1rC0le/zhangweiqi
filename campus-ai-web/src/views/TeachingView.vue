@@ -1359,7 +1359,7 @@ watch(
   ([principal, active]) => {
     if (principal && active && !academic.data && !academic.loading) void loadAcademicRecords()
   },
-  { flush: 'post' },
+  { flush: 'post', immediate: true },
 )
 async function returnToAttendanceRecords(event) {
   const panel = studentWorkspace.value && registerPanel.value

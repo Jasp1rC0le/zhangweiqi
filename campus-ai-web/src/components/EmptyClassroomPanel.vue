@@ -294,8 +294,8 @@ onBeforeUnmount(() => {
 .er-btn-primary:hover:not(:disabled) { background: #2763a8; border-color: #2763a8; }
 .er-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .er-date-input {
-  min-height: 36px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(0, 0, 0, 0.12);
-  background: #ffffff; color: #1d1d1f; font: inherit; font-size: 13.5px;
+  width: 164px; flex: none; min-height: 38px; padding: 0; border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.09); background: #ffffff; color: #1d1d1f; font: inherit; font-size: 13.5px;
 }
 .er-slots {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 4px;

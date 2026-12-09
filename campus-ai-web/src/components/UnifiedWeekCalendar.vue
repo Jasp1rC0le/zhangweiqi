@@ -452,20 +452,16 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section ref="calendarRoot" class="unified-calendar">
-    <div v-if="owner" class="calendar-view-bar">
-      <div class="calendar-view-switch" role="group" aria-label="课表视图">
-        <button type="button" :aria-pressed="!showWeek" @click="setDisplay(false)">单日课表</button>
-        <button type="button" :aria-pressed="showWeek" @click="setDisplay(true)">整周课表</button>
-      </div>
-    </div>
     <div v-if="owner" class="calendar-graph-toolbar">
       <div class="calendar-graph-week">
         <div class="calendar-period-controls">
           <details ref="datePicker" class="calendar-date-picker">
             <summary ref="datePickerTrigger" :aria-label="`选择课表日期，当前展示${showWeek ? visibleMonday + '所在周' : visibleSelectedDay}`">
-              <span class="calendar-date-caption">选日期 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span>
-              <span v-if="showWeek">{{ visibleMonday.slice(5).replace('-', '/') }}—{{ addDays(visibleMonday, 6).slice(5).replace('-', '/') }}</span>
-              <span v-else>{{ selectedDayLabel }}</span>
+              <svg class="calendar-date-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M6.5 2.75v3m7-3v3M3 8.5h14"/></svg>
+              <span class="calendar-date-caption">选日期</span>
+              <span v-if="showWeek" class="calendar-date-value">{{ visibleMonday.slice(5).replace('-', '/') }} — {{ addDays(visibleMonday, 6).slice(5).replace('-', '/') }}</span>
+              <span v-else class="calendar-date-value">{{ selectedDayLabel }}</span>
+              <svg class="calendar-date-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>
               <span class="calendar-read-indicator" :class="{ active: state.loading }" aria-hidden="true"></span>
             </summary>
             <form class="calendar-date-jump" novalidate @submit.prevent="jumpDate">
@@ -481,16 +477,22 @@ onBeforeUnmount(() => {
             <button type="button" :disabled="navigationUnavailable||!periodStepAllowed(1)" :aria-label="showWeek ? '下一周' : '后一天'" @click="stepPeriod(1)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
           </nav>
         </div>
-    <nav v-if="['TEACHER','COUNSELOR','SECRETARY'].includes(state.week?.view)" class="calendar-own-actions" aria-label="考勤工作台">
-      <button type="button" :disabled="recordUnavailable" @click="router.push({path:'/zhongde-attendance',query:{view:state.week.view,from:state.week.monday,to:state.week.sunday,return:'timetable',...returnContext}})">{{state.week.view==='COUNSELOR'?'请假审批':state.week.view==='TEACHER'?'点名与请假':'考勤汇总'}}</button>
-    </nav>
-    <aside v-if="needsIdentity" class="calendar-academic-proof" aria-label="连接教务">
-      <div><p>用教务课表更新本学期安排，系统会自动匹配学籍。</p><button type="button" :disabled="unavailable" @click="emit('connect-academic')">连接教务</button></div>
-    </aside>
-    <nav v-if="state.week?.view==='STUDENT'" class="calendar-own-actions" aria-label="请假与本人考勤">
-      <button type="button" :disabled="recordUnavailable||scopeState.loading" @click="requestLeave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8m-8 0v3h8V4M7 5H5v16h14V5h-3M8 12h8m-8 4h5"/></svg>请假</button>
-      <RouterLink v-if="ownAttendanceDestination" :to="ownAttendanceDestination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v18h14V3h-3M8 3h8v4H8zM8 14l3 3 5-6"/></svg>本学期考勤</RouterLink>
-    </nav>
+        <div class="calendar-toolbar-trailing">
+          <div class="calendar-view-switch" role="group" aria-label="课表视图">
+            <button type="button" aria-label="单日课表" :aria-pressed="!showWeek" @click="setDisplay(false)">单日</button>
+            <button type="button" aria-label="整周课表" :aria-pressed="showWeek" @click="setDisplay(true)">整周</button>
+          </div>
+          <nav v-if="['TEACHER','COUNSELOR','SECRETARY'].includes(state.week?.view)" class="calendar-own-actions" aria-label="考勤工作台">
+            <button type="button" :disabled="recordUnavailable" @click="router.push({path:'/zhongde-attendance',query:{view:state.week.view,from:state.week.monday,to:state.week.sunday,return:'timetable',...returnContext}})">{{state.week.view==='COUNSELOR'?'请假审批':state.week.view==='TEACHER'?'点名与请假':'考勤汇总'}}</button>
+          </nav>
+          <nav v-if="state.week?.view==='STUDENT'" class="calendar-own-actions" aria-label="请假与本人考勤">
+            <button type="button" :disabled="recordUnavailable||scopeState.loading" @click="requestLeave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8m-8 0v3h8V4M7 5H5v16h14V5h-3M8 12h8m-8 4h5"/></svg>请假</button>
+            <RouterLink v-if="ownAttendanceDestination" :to="ownAttendanceDestination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v18h14V3h-3M8 3h8v4H8zM8 14l3 3 5-6"/></svg>本学期考勤</RouterLink>
+          </nav>
+        </div>
+        <aside v-if="needsIdentity" class="calendar-academic-proof" aria-label="连接教务">
+          <div><p>用教务课表更新本学期安排，系统会自动匹配学籍。</p><button type="button" :disabled="unavailable" @click="emit('connect-academic')">连接教务</button></div>
+        </aside>
       </div>
       <div v-if="scopeState.data" class="calendar-graph-filters">
         <label v-if="scopeState.data.scopes.views.length>1">范围<SelectField v-model="view" aria-label="查看范围" :disabled="unavailable||scopeState.loading" @change="changeView"><option v-for="v in scopeState.data.scopes.views" :key="v" :value="v">{{ labels[v] }}</option></SelectField></label>
@@ -529,15 +531,22 @@ onBeforeUnmount(() => {
 .calendar-academic-proof>div button{min-height:44px;padding:8px 12px;border:1px solid var(--assistant-line,#d6c9b7);border-radius:10px;color:var(--assistant-accent,#725536);background:var(--assistant-surface,#fff);font:inherit;font-size:14px;cursor:pointer}
 .calendar-academic-proof>div button:disabled{opacity:.55;cursor:default}
 .calendar-academic-proof>div button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.calendar-own-actions{display:flex;align-items:center;gap:8px;margin:0}.calendar-own-actions :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:0;border-radius:12px;background:var(--surface-sheen-field),#fff9;color:var(--assistant-ink,#263645);font:inherit;font-size:14px;font-weight:550;box-shadow:var(--shadow-field);text-decoration:none;cursor:pointer;transition:background-color 150ms ease,transform 150ms ease}.calendar-own-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.calendar-own-actions :is(button,a):hover:not(:disabled){background-color:var(--assistant-soft)}.calendar-own-actions button:active:not(:disabled){transform:scale(.96)}.calendar-own-actions :is(button,a):focus-visible{outline:2px solid var(--assistant-accent);outline-offset:3px}.calendar-own-actions button:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.calendar-own-actions button{transition:none}.calendar-own-actions button:active:not(:disabled){transform:none}}
+.calendar-own-actions{display:flex;align-items:center;gap:8px;margin:0}
+.calendar-own-actions :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;height:40px;padding:0 13px;border:1px solid rgba(0,0,0,.08);border-radius:11px;background:#fff;color:var(--assistant-ink,#1d1d1f);font:inherit;font-size:13.5px;font-weight:560;box-shadow:0 1px 2px rgba(0,0,0,.025);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 140ms ease,border-color 140ms ease,transform 140ms ease}
+.calendar-own-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.calendar-own-actions :is(button,a):hover:not(:disabled){background-color:#f2f2f7;border-color:rgba(0,0,0,.12)}
+.calendar-own-actions button:active:not(:disabled){transform:scale(.97)}
+.calendar-own-actions :is(button,a):focus-visible{outline:2px solid var(--assistant-accent,#3075c3);outline-offset:2px}
+.calendar-own-actions button:disabled{opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.calendar-own-actions button{transition:none}.calendar-own-actions button:active:not(:disabled){transform:none}}
 .calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}.calendar-toolbar .calendar-controls{flex:1;min-width:0;margin:0}.calendar-toolbar .calendar-date-jump{margin:0;flex:none;gap:8px}.calendar-toolbar .calendar-date-jump>label{font-size:0}.calendar-toolbar .calendar-date-jump :deep(.date-field){width:180px}.calendar-quiet-hint{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.calendar-reading-notes{margin-top:24px;color:var(--assistant-muted);font-size:13px}.calendar-reading-notes summary{min-height:44px;align-content:center;cursor:pointer}.calendar-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:30vh;text-align:center}.calendar-empty .navigation-icon{width:38px;height:38px;color:var(--assistant-accent)}.calendar-empty h2{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:0;color:var(--assistant-ink)}.calendar-empty p{font-size:14px;margin:0;color:var(--assistant-muted)}
 @media(max-width:760px){.calendar-toolbar{align-items:stretch;gap:14px}.calendar-toolbar .calendar-controls{flex-basis:100%}.calendar-toolbar .calendar-date-jump{width:100%}.calendar-toolbar .calendar-date-jump>label{flex:1}.calendar-toolbar .calendar-date-jump :deep(.date-field){width:100%}.calendar-empty{min-height:25vh}.calendar-empty h2{font-size:20px}}
 
 .leadership-records-heading { margin: 30px 0 16px; font-size: 20px; font-weight: 600; letter-spacing: -.025em; }
 .unified-calendar {
-  --calendar-switch-button-height: max(44px, 2.75rem);
-  --calendar-view-bar-height: calc(var(--calendar-switch-button-height) + 14px);
-  color: var(--assistant-ink, #29323c);
+  --calendar-switch-button-height: 34px;
+  --calendar-view-bar-height: 0px;
+  color: var(--assistant-ink, #1d1d1f);
   font-size: 16px;
   line-height: 1.65;
 }
@@ -963,40 +972,56 @@ summary {
 </style>
 
 <style scoped>
-.calendar-graph-toolbar{margin:0 0 10px}.calendar-graph-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.calendar-graph-filters:empty{display:none}.calendar-graph-filters label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:var(--assistant-muted)}.calendar-graph-filters select{min-height:44px;max-width:230px;font-size:14px}
-.calendar-graph-week{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:6px}
-.calendar-view-bar{position:sticky;inset-block-start:0;z-index:3;padding-block:4px;background:var(--page-paper,var(--assistant-bg,#faf7f5))}
-.calendar-view-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:max-content;max-width:100%;gap:2px;padding:3px;border-radius:13px;background:var(--assistant-panel,#f2ede8)}
-.calendar-view-switch button{min-height:var(--calendar-switch-button-height);padding:6px 12px;border:0;border-radius:10px;background:transparent;color:var(--assistant-ink,#29323c);font-size:.875rem;font-weight:600;line-height:1.4;white-space:nowrap;touch-action:manipulation;cursor:pointer;transition:background-color 120ms ease-out,transform 120ms ease-out}
-.calendar-view-switch button[aria-pressed='true']{background:var(--page-deep,#263645);color:#fff}
-.calendar-view-switch button:active:not(:disabled){transform:scale(.96)}
+.calendar-graph-toolbar{margin:0 0 14px}
+.calendar-graph-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.calendar-graph-filters:empty{display:none}
+.calendar-graph-filters label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:var(--assistant-muted)}
+.calendar-graph-filters select{min-height:40px;max-width:230px;font-size:13.5px}
+.calendar-graph-week{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px}
 .calendar-period-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
-.calendar-graph-week .calendar-week-controls{display:flex;flex:none;gap:2px;padding:3px;margin-left:0;border-radius:14px;background:var(--assistant-surface);box-shadow:var(--shadow-field)}
-.calendar-graph-week .calendar-week-controls button,.calendar-date-picker summary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;font-size:13px;border:0;border-radius:11px;background:transparent;color:var(--assistant-ink);cursor:pointer}
-.calendar-graph-week .calendar-week-controls .calendar-period-shortcut{padding-inline:8px;font-weight:600}
-.calendar-graph-week .calendar-week-controls button:hover:not(:disabled){background:var(--assistant-soft)}
-.calendar-graph-week .calendar-week-controls svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none}
-.calendar-date-picker{min-width:0}
-@media(max-width:700px){.calendar-own-actions{order:3;flex-basis:100%;gap:8px}.calendar-own-actions :is(button,a){flex:1;padding:8px 12px}.calendar-graph-week .calendar-week-controls{margin-left:auto}.calendar-graph-week .calendar-week-controls button{min-width:44px}.calendar-graph-week{gap:8px}}
-@media(max-width:430px){.calendar-view-switch{box-sizing:border-box;width:100%}.calendar-period-controls{flex-basis:100%}}
-.calendar-date-picker summary{position:relative;min-width:44px;min-height:50px;flex-direction:column;align-items:flex-start;gap:3px;padding:7px 10px;list-style:none;font-size:14px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;box-sizing:border-box;white-space:nowrap;background:var(--assistant-surface);border:1px solid var(--assistant-line)}
-.calendar-date-caption{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--assistant-muted,#5d6876)}
-.calendar-date-caption svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.calendar-toolbar-trailing{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+.calendar-view-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:max-content;max-width:100%;gap:2px;padding:3px;height:40px;box-sizing:border-box;border-radius:11px;background:rgba(0,0,0,.055)}
+.calendar-view-switch button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;height:34px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#6e6e73;font-size:13.5px;font-weight:560;line-height:1;white-space:nowrap;touch-action:manipulation;cursor:pointer;transition:background-color 140ms ease,color 140ms ease,transform 120ms ease}
+.calendar-view-switch button[aria-pressed='true']{background:#fff;color:#1d1d1f;font-weight:640;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.calendar-view-switch button:active:not(:disabled){transform:scale(.97)}
+.calendar-graph-week .calendar-week-controls{display:inline-flex;align-items:center;flex:none;gap:2px;height:40px;box-sizing:border-box;padding:3px;margin-left:0;border-radius:11px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.025)}
+.calendar-graph-week .calendar-week-controls button{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:32px;height:32px;padding:0 9px;font-size:13px;border:0;border-radius:8px;background:transparent;color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 120ms ease,transform 120ms ease}
+.calendar-graph-week .calendar-week-controls .calendar-period-shortcut{padding-inline:10px;font-weight:600}
+.calendar-graph-week .calendar-week-controls button:hover:not(:disabled){background:rgba(0,0,0,.05)}
+.calendar-graph-week .calendar-week-controls svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.calendar-date-picker{min-width:0;position:relative}
+.calendar-date-picker summary{position:relative;display:inline-flex;align-items:center;gap:7px;min-width:44px;min-height:40px;height:40px;padding:0 12px;list-style:none;font-size:13.5px;font-weight:620;line-height:1;font-variant-numeric:tabular-nums;box-sizing:border-box;white-space:nowrap;border-radius:11px;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.025);color:var(--assistant-ink,#1d1d1f);cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease}
+.calendar-date-caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.calendar-date-icon{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.68}
+.calendar-date-value{letter-spacing:-.01em}
+.calendar-date-caret{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.55;transition:transform 160ms ease}
+.calendar-date-picker[open] .calendar-date-caret{transform:rotate(180deg)}
 .calendar-date-picker .calendar-read-indicator{position:absolute;top:5px;right:5px;margin-left:0}
-.calendar-date-picker summary:hover{background:var(--assistant-soft,var(--assistant-surface))}
+.calendar-date-picker summary:hover{background:#f2f2f7;border-color:rgba(0,0,0,.12)}
 .calendar-date-picker summary::-webkit-details-marker{display:none}
-.calendar-date-picker[open]{flex:1}
-.calendar-date-picker[open] summary{background:var(--assistant-surface)}
+.calendar-date-picker[open]{flex:0 1 auto}
+.calendar-date-picker[open] summary{background:#fff;border-color:rgba(48,117,195,.35)}
 .calendar-date-picker[open] .calendar-date-jump{margin-top:10px}
-.calendar-date-picker .calendar-date-hint{font-size:12px;max-width:35ch}
+.calendar-date-picker .calendar-date-hint{font-size:12px;max-width:35ch;margin:6px 0 0}
+.calendar-academic-proof{flex-basis:100%}
 .unified-calendar .calendar-pagination{margin:8px 0;font-size:12px}
-.calendar-graph-toolbar button:focus-visible,.calendar-date-picker summary:focus-visible,.calendar-view-switch button:focus-visible{outline:2px solid var(--assistant-accent);outline-offset:-2px}
-.calendar-view-switch button[aria-pressed='true']:focus-visible{outline-color:currentColor}
+.calendar-graph-toolbar button:focus-visible,.calendar-date-picker summary:focus-visible,.calendar-view-switch button:focus-visible{outline:2px solid var(--assistant-accent,#3075c3);outline-offset:-2px}
+@media(max-width:760px){
+  .calendar-graph-week{gap:8px}
+  .calendar-period-controls{width:100%;justify-content:space-between}
+  .calendar-toolbar-trailing{width:100%;margin-left:0;justify-content:space-between}
+  .calendar-own-actions{flex:1;justify-content:flex-end}
+}
+@media(max-width:480px){
+  .calendar-toolbar-trailing{gap:8px}
+  .calendar-view-switch{flex:none}
+  .calendar-own-actions{flex:1 1 auto}
+  .calendar-own-actions :is(button,a){flex:1;padding-inline:10px;font-size:13px}
+}
 @media(max-width:360px){
   .calendar-period-controls{column-gap:4px}
-  .calendar-date-picker summary{padding-inline:5px;font-size:13px}
+  .calendar-date-picker summary{padding-inline:9px;font-size:12.5px}
 }
-@media(forced-colors:active){.calendar-graph-week .calendar-week-controls{background:Canvas;border:1px solid CanvasText;box-shadow:none}}
-@media(forced-colors:active){.calendar-view-switch{outline:1px solid CanvasText;outline-offset:-1px}.calendar-view-switch button[aria-pressed='true']{forced-color-adjust:none;background:Highlight;color:HighlightText}}
-@media(prefers-reduced-motion:reduce){.calendar-view-switch button{transition:none}.calendar-view-switch button:active:not(:disabled){transform:none}}
+@media(forced-colors:active){.calendar-graph-week .calendar-week-controls{background:Canvas;border:1px solid CanvasText;box-shadow:none}.calendar-view-switch{outline:1px solid CanvasText;outline-offset:-1px}.calendar-view-switch button[aria-pressed='true']{forced-color-adjust:none;background:Highlight;color:HighlightText}}
+@media(prefers-reduced-motion:reduce){.calendar-view-switch button,.calendar-date-caret{transition:none}.calendar-view-switch button:active:not(:disabled){transform:none}}
 </style>

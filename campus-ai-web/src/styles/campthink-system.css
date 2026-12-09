@@ -253,6 +253,33 @@ html:root body #app .workspace.workspace.workspace.workspace .account-page--prof
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
+/* Apple Calendar Timetable Surface & Controls (override legacy warm-unified.css) */
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable {
+  --schedule-surface: #ffffff;
+  --schedule-rule: rgba(0, 0, 0, 0.06);
+  --schedule-muted: #86868b;
+  --schedule-selected: var(--apple-blue);
+  --schedule-on-selected: #ffffff;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 8px 24px -12px rgba(0, 0, 0, 0.06);
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button b {
+  color: #86868b;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button span {
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button.today:not(.chosen) b,
+html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button.today:not(.chosen) span {
+  color: var(--apple-blue);
+}
+
 html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .visual-days button.chosen {
   background: var(--apple-blue);
   background-image: none;
@@ -265,12 +292,12 @@ html:root body #app .workspace.workspace.workspace.workspace .visual-timetable .
 html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] {
   --selection-surface: var(--apple-blue);
   --selection-ink: #ffffff;
-  --selection-radius: 12px;
+  --selection-radius: 13px;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] > .motion-selection-indicator {
   border: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-depth-group] > button.chosen b,
@@ -280,15 +307,15 @@ html:root body #app .workspace.workspace.workspace.workspace .visual-days[data-d
 
 html:root body #app .workspace.workspace.workspace.workspace .calendar-view-switch[data-depth-group] {
   background: var(--apple-segment-track);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 3px;
   --selection-surface: #ffffff;
   --selection-ink: var(--apple-ink);
-  --selection-radius: 9px;
+  --selection-radius: 8px;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .calendar-view-switch[data-depth-group] > button[aria-pressed='true'] {
-  font-weight: 650;
+  font-weight: 640;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .timetable-mode-switch[data-depth-group] {
@@ -297,10 +324,93 @@ html:root body #app .workspace.workspace.workspace.workspace .timetable-mode-swi
   --selection-radius: 8px;
 }
 
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control {
+  background: var(--apple-segment-track);
+  border-radius: 13px;
+  padding: 3px;
+  gap: 3px;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button {
+  min-height: 40px;
+  height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: #3a3a3c;
+  font-size: 14px;
+  font-weight: 560;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button:hover:not([aria-pressed='true']):not(:disabled) {
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button[aria-pressed='true'] {
+  background: #ffffff;
+  color: var(--apple-ink);
+  font-weight: 640;
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control[data-depth-group] > button[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button svg {
+  color: currentColor;
+  opacity: 0.72;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button[aria-pressed='true'] svg {
+  color: var(--apple-blue);
+  opacity: 1;
+}
+
 html:root body #app .workspace.workspace.workspace.workspace .apple-segmented-control[data-depth-group] {
   --selection-surface: #ffffff;
   --selection-ink: var(--apple-ink);
   --selection-radius: 10px;
+}
+
+/* Empty Classrooms DateField: keep inline and crisp Apple border instead of legacy brown full-width control */
+html:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-date-group .date-field {
+  --control-line: rgba(0, 0, 0, 0.09);
+  --control-face: #ffffff;
+  --control-ink: var(--apple-ink);
+  --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+  --control-sheen: none;
+  width: 164px;
+  min-width: 152px;
+  flex: none;
+  min-height: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 10px;
+  background: #ffffff;
+  background-image: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+  color: var(--apple-ink);
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-date-group .date-field > input {
+  min-height: 36px;
+  padding: 6px 4px 6px 11px !important;
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .empty-rooms-wrap .er-date-group .date-field > .date-trigger {
+  min-height: 36px;
+  height: 36px;
+  min-width: 34px;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace .apple-leave-switch[data-depth-group] {

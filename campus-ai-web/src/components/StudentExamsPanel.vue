@@ -33,12 +33,12 @@ const gradeOverview = computed(() => computeGradeSummary(props.grades, 'ALL'))
 const gradeDist = computed(() => computeGradeDistribution(gradeOverview.value.courses, gradeOverview.value.gp))
 const ringCircumference = 2 * Math.PI * 29
 const ringOffset = computed(() => {
-  const ratio = gradeDist.value.gpaValue !== null ? gradeDist.value.gpaRatio : gradeDist.value.passRate / 100
-  return ringCircumference * (1 - Math.max(0.04, Math.min(1, ratio)))
+  const ratio = Number.isFinite(gradeDist.value.passRate) ? gradeDist.value.passRate / 100 : 0
+  return ringCircumference * (1 - Math.max(0, Math.min(1, ratio)))
 })
 const ringTone = computed(() => {
   if (gradeDist.value.failedCourses > 0) return 'warn'
-  if (gradeDist.value.gpaRatio >= 0.85) return 'high'
+  if (gradeDist.value.passRate >= 100 && gradeDist.value.totalCourses > 0) return 'high'
   return 'normal'
 })
 const recentCourses = computed(() => gradeOverview.value.courses.slice(0, 4))
@@ -84,9 +84,27 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
             <span class="apple-countdown" :data-tone="nextExam.countdown.tone">{{ nextExam.countdown.label }}</span>
           </div>
           <h3>{{ nextExam.courseName }}</h3>
-          <div class="apple-next-meta">
-            <span>{{ nextExam.dateLabel }} · {{ nextExam.timeRange }}</span>
-            <span v-if="nextExam.place">{{ nextExam.place }}</span>
+          <div class="apple-next-meta-grid" :class="{ 'is-single': !nextExam.place }">
+            <div class="apple-next-meta-tile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <div>
+                <small>考试时间</small>
+                <strong>{{ nextExam.dateLabel }} · {{ nextExam.timeRange }}</strong>
+              </div>
+            </div>
+            <div v-if="nextExam.place" class="apple-next-meta-tile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <div>
+                <small>考场地点</small>
+                <strong>{{ nextExam.place }}</strong>
+              </div>
+            </div>
           </div>
           <div v-if="nextExam.examType" class="apple-next-tags">
             <span class="apple-tag">{{ nextExam.examType }}</span>
@@ -339,14 +357,52 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   color: #1d1d1f;
   line-height: 1.3;
 }
-.apple-next-meta {
+.apple-next-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.apple-next-meta-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.apple-next-meta-tile {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 10px;
-  font-size: 14px;
-  color: #3a3a3c;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  min-width: 0;
+}
+.apple-next-meta-tile svg {
+  flex: none;
+  margin-top: 2px;
+  color: #3075c3;
+}
+.apple-next-meta-tile div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.apple-next-meta-tile small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #86868b;
+}
+.apple-next-meta-tile strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1d1d1f;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .apple-next-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .apple-next-tags {
   margin-top: 12px;
@@ -593,7 +649,7 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .apple-gpa-ring[data-tone='high'] .apple-ring-fill {
-  stroke: #34c759;
+  stroke: #248a3d;
 }
 .apple-gpa-ring[data-tone='warn'] .apple-ring-fill {
   stroke: #ff9500;
