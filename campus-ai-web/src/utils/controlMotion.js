@@ -13,6 +13,7 @@ export const controlMotionGroups = [
   { selector: '.timetable-mode-switch' },
   { selector: '.apple-segmented-control', scope: '.student-workspace', content: '.attendance-register' },
   { selector: '.apple-leave-switch' },
+  { selector: '.apple-companion-scope' },
   { selector: '.apple-term-pills' },
   { selector: '.register-tabs', scope: '.attendance-register', content: '.personal-records, .register-table, .register-summary' },
   { selector: '.roll-call-filters', scope: '.roll-call', content: '.roll-call-list, .roll-call-filter-empty' },

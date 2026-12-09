@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily 07:00 Asia/Shanghai safe GitHub auto-sync for Campthink.
+# Daily 06:30 Asia/Shanghai safe GitHub auto-sync for Campthink.
 # Usage:
 #   bash scripts/daily-github-sync.sh            # commit & push today's safe changes
 #   bash scripts/daily-github-sync.sh --dry-run  # inspect what would be committed/pushed

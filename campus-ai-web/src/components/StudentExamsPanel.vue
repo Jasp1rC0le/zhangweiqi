@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { chinaDate } from '@/utils/timetable'
 import {
   computeGradeDistribution,
@@ -7,6 +7,7 @@ import {
   formatAcademicSyncTime,
   gradeScoreTone,
   partitionExams,
+  resolveGradeScopes,
 } from '@/utils/studentAcademic'
 
 const props = defineProps({
@@ -29,20 +30,67 @@ const finishedExams = computed(() => partitioned.value.finished)
 const hasSynced = computed(() => Boolean(props.exams?.syncedAt))
 const syncLabel = computed(() => formatAcademicSyncTime(props.exams?.syncedAt))
 
-const gradeOverview = computed(() => computeGradeSummary(props.grades, 'ALL'))
+const gradeScopes = computed(() =>
+  resolveGradeScopes(props.grades, {
+    currentSemesterName: props.exams?.semesterName || '',
+    todayStr: today.value,
+  }),
+)
+const selectedGradeScope = ref('')
+watch(
+  gradeScopes,
+  (scopes) => {
+    const validIds = scopes.companionOptions.map((item) => item.id)
+    if (!selectedGradeScope.value || !validIds.includes(selectedGradeScope.value)) {
+      selectedGradeScope.value = scopes.defaultScopeId
+    }
+  },
+  { immediate: true },
+)
+const activeScopeOption = computed(
+  () =>
+    gradeScopes.value.companionOptions.find((item) => item.id === selectedGradeScope.value) ||
+    gradeScopes.value.companionOptions[0] ||
+    null,
+)
+const gradeOverview = computed(() => computeGradeSummary(props.grades, selectedGradeScope.value || 'ALL'))
 const gradeDist = computed(() => computeGradeDistribution(gradeOverview.value.courses, gradeOverview.value.gp))
 const ringCircumference = 2 * Math.PI * 29
+const isFullRing = computed(() => gradeDist.value.totalCourses > 0 && gradeDist.value.passRate >= 100)
 const ringOffset = computed(() => {
+  if (gradeDist.value.totalCourses === 0) return ringCircumference
+  if (isFullRing.value) return 0
   const ratio = Number.isFinite(gradeDist.value.passRate) ? gradeDist.value.passRate / 100 : 0
   return ringCircumference * (1 - Math.max(0, Math.min(1, ratio)))
 })
 const ringTone = computed(() => {
+  if (gradeDist.value.totalCourses === 0) return 'idle'
   if (gradeDist.value.failedCourses > 0) return 'warn'
-  if (gradeDist.value.passRate >= 100 && gradeDist.value.totalCourses > 0) return 'high'
+  if (gradeDist.value.passRate >= 100) return 'high'
   return 'normal'
 })
+const gpaHeadingLabel = computed(() => {
+  const kind = activeScopeOption.value?.kind
+  if (kind === 'current') return '本学期绩点 (GPA)'
+  if (kind === 'previous') return '上学期绩点 (GPA)'
+  return '总平均绩点 (GPA)'
+})
+const gpaSubLabel = computed(() => {
+  const opt = activeScopeOption.value
+  if (gradeOverview.value.unpublished) {
+    return `${opt?.fullName || '本学期'} · 暂未出成绩`
+  }
+  const passText =
+    gradeDist.value.failedCourses === 0
+      ? '全部通过'
+      : `${gradeDist.value.failedCourses} 门待重修`
+  if (opt?.kind === 'previous' && !gradeScopes.value.currentSemester.hasGrades) {
+    return `本学期未出分 · 共 ${gradeDist.value.totalCourses} 门 · ${passText}`
+  }
+  return `共 ${gradeDist.value.totalCourses} 门 · ${passText}`
+})
 const recentCourses = computed(() => gradeOverview.value.courses.slice(0, 4))
-const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOverview.value.totalCourses > 0)
+const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && (props.grades?.semesters?.length > 0 || Boolean(props.grades?.totalGp)))
 </script>
 
 <template>
@@ -199,34 +247,58 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
           <button type="button" class="apple-text-action" @click="emit('open-grades')">完整成绩单 ›</button>
         </div>
 
+        <div
+          v-if="gradeScopes.companionOptions.length > 1"
+          class="apple-companion-scope"
+          role="group"
+          aria-label="切换绩点统计范围"
+        >
+          <button
+            v-for="opt in gradeScopes.companionOptions"
+            :key="opt.id"
+            type="button"
+            :aria-pressed="selectedGradeScope === opt.id"
+            @click="selectedGradeScope = opt.id"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+
         <div class="apple-companion-hero">
           <div class="apple-companion-gpa">
             <strong>{{ gradeOverview.gp }}</strong>
-            <span>平均绩点 (GPA)</span>
-            <small class="apple-companion-sub">
-              共 {{ gradeDist.totalCourses }} 门<template v-if="gradeDist.failedCourses === 0"> · 全部通过</template><template v-else> · {{ gradeDist.failedCourses }} 门待重修</template>
-            </small>
+            <span>{{ gpaHeadingLabel }}</span>
+            <small class="apple-companion-sub">{{ gpaSubLabel }}</small>
           </div>
-          <div class="apple-gpa-ring" :data-tone="ringTone" :aria-label="`通过率 ${gradeDist.passRate}%`">
+          <div
+            class="apple-gpa-ring"
+            :data-tone="ringTone"
+            :aria-label="gradeDist.totalCourses > 0 ? `通过率 ${gradeDist.passRate}%` : '暂未出分'"
+          >
             <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
               <circle class="apple-ring-track" cx="36" cy="36" r="29" />
               <circle
+                v-if="gradeDist.totalCourses > 0"
                 class="apple-ring-fill"
                 cx="36"
                 cy="36"
                 r="29"
-                :stroke-dasharray="ringCircumference"
-                :stroke-dashoffset="ringOffset"
+                :stroke-dasharray="isFullRing ? undefined : ringCircumference"
+                :stroke-dashoffset="isFullRing ? undefined : ringOffset"
               />
             </svg>
             <div class="apple-ring-label">
-              <b>{{ gradeDist.passRate }}%</b>
-              <span>通过率</span>
+              <b>{{ gradeDist.totalCourses > 0 ? `${gradeDist.passRate}%` : '—' }}</b>
+              <span>{{ gradeDist.totalCourses > 0 ? '通过率' : '待出分' }}</span>
             </div>
           </div>
         </div>
 
-        <dl class="apple-companion-stats">
+        <p v-if="gradeOverview.unpublished" class="apple-companion-empty-note">
+          {{ activeScopeOption?.fullName || '本学期' }}暂未发布课程成绩，出分后点击“更新同步”即可查看。
+        </p>
+
+        <dl v-else class="apple-companion-stats">
           <div>
             <dt>加权均分</dt>
             <dd>{{ gradeOverview.avgScore }}</dd>
@@ -592,6 +664,46 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
+  color: #6e6e73;
+}
+.apple-companion-scope {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-top: 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f2f2f7;
+}
+.apple-companion-scope button {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.apple-companion-scope button[aria-pressed='true'] {
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 640;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.apple-companion-empty-note {
+  margin: 14px 0 0;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: #f5f5f7;
+  font-size: 12.5px;
+  line-height: 1.55;
   color: #6e6e73;
 }
 .apple-companion-hero {

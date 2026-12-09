@@ -1,16 +1,19 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { chinaDate } from '@/utils/timetable'
 import {
   computeGradeDistribution,
   computeGradeSummary,
   computeSemesterGpaTrend,
   formatAcademicSyncTime,
   gradeScoreTone,
+  resolveGradeScopes,
 } from '@/utils/studentAcademic'
 
 const props = defineProps({
   grades: { type: Object, default: null },
   extras: { type: Object, default: null },
+  currentSemesterName: { type: String, default: '' },
   loading: Boolean,
   error: { type: String, default: '' },
 })
@@ -20,22 +23,53 @@ const studyPlan = computed(() => props.extras?.studyPlan || null)
 const textbooks = computed(() => props.extras?.textbooks || [])
 const hasExtrasSynced = computed(() => Boolean(props.extras?.syncedAt))
 
-const selectedSemester = ref('ALL')
+const selectedSemester = ref('')
 const expandedCourseKey = ref('')
 
 const semesters = computed(() =>
   Array.isArray(props.grades?.semesters) ? props.grades.semesters : [],
 )
+const gradeScopes = computed(() =>
+  resolveGradeScopes(props.grades, {
+    currentSemesterName: props.currentSemesterName,
+    todayStr: chinaDate(),
+  }),
+)
 const hasSynced = computed(() => Boolean(props.grades?.syncedAt))
 const syncLabel = computed(() => formatAcademicSyncTime(props.grades?.syncedAt))
 
-watch(semesters, (list) => {
-  if (selectedSemester.value !== 'ALL' && !list.some((s) => s.id === selectedSemester.value)) {
-    selectedSemester.value = 'ALL'
-  }
-})
+watch(
+  gradeScopes,
+  (scopes) => {
+    const validIds = scopes.termPills.map((item) => item.id)
+    if (!selectedSemester.value || !validIds.includes(selectedSemester.value)) {
+      selectedSemester.value = scopes.defaultScopeId
+    }
+  },
+  { immediate: true },
+)
 
-const summary = computed(() => computeGradeSummary(props.grades, selectedSemester.value))
+const activeTermPill = computed(
+  () =>
+    gradeScopes.value.termPills.find((item) => item.id === selectedSemester.value) ||
+    gradeScopes.value.termPills[0] ||
+    null,
+)
+const gpMetricLabel = computed(() => {
+  if (activeTermPill.value?.isCurrent) return '本学期绩点'
+  if (activeTermPill.value?.isPrevious) return '上学期绩点'
+  if (activeTermPill.value?.isAll) return '总平均绩点'
+  return '学期绩点'
+})
+const fallbackPreviousNotice = computed(
+  () =>
+    Boolean(
+      activeTermPill.value?.isPrevious &&
+      !gradeScopes.value.currentSemester.hasGrades,
+    ),
+)
+
+const summary = computed(() => computeGradeSummary(props.grades, selectedSemester.value || 'ALL'))
 const distribution = computed(() => computeGradeDistribution(summary.value.courses, summary.value.gp))
 const semesterTrend = computed(() => computeSemesterGpaTrend(semesters.value))
 const showTrend = computed(() => selectedSemester.value === 'ALL' && semesterTrend.value.length >= 2)
@@ -96,22 +130,14 @@ function toggleCourse(key, hasDetails) {
       <div class="apple-grades-toolbar">
         <div class="apple-term-pills" role="tablist" aria-label="按学期筛选成绩">
           <button
+            v-for="pill in gradeScopes.termPills"
+            :key="pill.id"
             type="button"
             role="tab"
-            :aria-selected="selectedSemester === 'ALL'"
-            @click="selectedSemester = 'ALL'"
+            :aria-selected="selectedSemester === pill.id"
+            @click="selectedSemester = pill.id"
           >
-            全部学期
-          </button>
-          <button
-            v-for="sem in semesters"
-            :key="sem.id"
-            type="button"
-            role="tab"
-            :aria-selected="selectedSemester === sem.id"
-            @click="selectedSemester = sem.id"
-          >
-            {{ sem.semesterName }}
+            {{ pill.label }}
           </button>
         </div>
         <div class="apple-sync-right">
@@ -120,10 +146,14 @@ function toggleCourse(key, hasDetails) {
         </div>
       </div>
 
+      <p v-if="fallbackPreviousNotice" class="apple-scope-hint" role="status">
+        {{ gradeScopes.currentSemester.semesterName }}暂未出成绩，已优先展示上学期绩点；可随时切换查看本学期或全部学期。
+      </p>
+
       <div class="apple-card apple-grade-summary-card">
         <dl class="apple-grade-metrics" aria-label="成绩总览">
           <div>
-            <dt>平均绩点</dt>
+            <dt>{{ gpMetricLabel }}</dt>
             <dd>{{ summary.gp }}</dd>
           </div>
           <div>
@@ -196,8 +226,23 @@ function toggleCourse(key, hasDetails) {
 
       <Transition name="apple-stage-fade" mode="out-in">
         <div v-if="!summary.semesters.length || !summary.totalCourses" key="empty" class="apple-card apple-state-card">
-          <h3>暂未查询到成绩记录</h3>
-          <p class="apple-muted">如果学校刚公布成绩，可点击右上角“同步教务”重新获取。</p>
+          <h3>{{ activeTermPill?.isCurrent ? `${activeTermPill.fullName}暂未出成绩` : '暂未查询到成绩记录' }}</h3>
+          <p class="apple-muted">
+            {{
+              activeTermPill?.isCurrent
+                ? '本学期成绩公布后，点击右上角“更新”同步教务即可查看本学期绩点与明细。'
+                : '如果学校刚公布成绩，可点击右上角“更新”重新获取。'
+            }}
+          </p>
+          <div v-if="activeTermPill?.isCurrent && gradeScopes.previousSemester?.hasGrades" class="apple-empty-actions">
+            <button
+              type="button"
+              class="apple-secondary-pill"
+              @click="selectedSemester = gradeScopes.previousSemester.id"
+            >
+              查看上学期成绩
+            </button>
+          </div>
         </div>
 
         <div v-else :key="selectedSemester" class="apple-semesters-stage">
@@ -379,6 +424,32 @@ function toggleCourse(key, hasDetails) {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+.apple-scope-hint {
+  margin: -6px 4px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6e6e73;
+}
+.apple-empty-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+.apple-secondary-pill {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.apple-secondary-pill:hover {
+  background: #eaeaef;
 }
 .apple-term-pills {
   display: flex;

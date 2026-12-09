@@ -1699,6 +1699,7 @@ onBeforeUnmount(() => {
           key="student-grades"
           :grades="academic.data?.grades"
           :extras="academic.data?.extras"
+          :current-semester-name="academic.data?.exams?.semesterName || ''"
           :loading="academic.loading"
           :error="academic.error"
           @sync="academicSyncOpen = true"

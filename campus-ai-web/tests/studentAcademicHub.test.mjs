@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript, compileTemplate } from 'vue/compiler-sfc'
 import {
+  CURRENT_SEMESTER_PLACEHOLDER_ID,
   computeGradeDistribution,
   computeGradeSummary,
   computeSemesterGpaTrend,
@@ -10,6 +11,7 @@ import {
   formatExamDate,
   gradeScoreTone,
   partitionExams,
+  resolveGradeScopes,
 } from '../src/utils/studentAcademic.js'
 
 test('formatExamDate and formatExamCountdown produce expected Chinese labels and tones', () => {
@@ -91,6 +93,66 @@ test('computeGradeSummary calculates credit-weighted average and filters by seme
 
   const trend = computeSemesterGpaTrend(snapshot.semesters)
   assert.deepEqual(trend.map((t) => [t.label, t.gp]), [['24-25下', 3.5], ['25-26上', 3.9]])
+})
+
+test('resolveGradeScopes prioritizes current semester and falls back to previous while keeping current selectable', () => {
+  const snapshotWithoutCurrent = {
+    totalGp: '3.68',
+    totalCredits: '42.5',
+    semesters: [
+      {
+        id: '2025-2026-2',
+        semesterName: '2025-2026学年第二学期',
+        semesterGp: '3.82',
+        semesterCredits: '22.0',
+        courses: [{ id: 'c1', courseName: '高数下', credits: '5.0', gp: '4.0', scoreText: '93', passed: true }],
+      },
+      {
+        id: '2025-2026-1',
+        semesterName: '2025-2026学年第一学期',
+        semesterGp: '3.52',
+        semesterCredits: '20.5',
+        courses: [{ id: 'c2', courseName: '高数上', credits: '5.0', gp: '3.7', scoreText: '88', passed: true }],
+      },
+    ],
+  }
+
+  const fallback = resolveGradeScopes(snapshotWithoutCurrent, {
+    currentSemesterName: '2026-2027学年第一学期',
+    todayStr: '2026-12-09',
+  })
+  assert.equal(fallback.currentSemester.id, CURRENT_SEMESTER_PLACEHOLDER_ID)
+  assert.equal(fallback.currentSemester.hasGrades, false)
+  assert.equal(fallback.defaultScopeId, '2025-2026-2')
+  assert.deepEqual(
+    fallback.companionOptions.map((o) => [o.label, o.id]),
+    [['本学期', CURRENT_SEMESTER_PLACEHOLDER_ID], ['上学期', '2025-2026-2'], ['全部', 'ALL']],
+  )
+  const unpublishedSummary = computeGradeSummary(snapshotWithoutCurrent, CURRENT_SEMESTER_PLACEHOLDER_ID)
+  assert.equal(unpublishedSummary.gp, '—')
+  assert.equal(unpublishedSummary.unpublished, true)
+
+  const snapshotWithCurrent = {
+    ...snapshotWithoutCurrent,
+    semesters: [
+      {
+        id: '2026-2027-1',
+        semesterName: '2026-2027学年第一学期',
+        semesterGp: '3.95',
+        semesterCredits: '18.0',
+        courses: [{ id: 'c0', courseName: '计算机原理', credits: '4.0', gp: '4.0', scoreText: '95', passed: true }],
+      },
+      ...snapshotWithoutCurrent.semesters,
+    ],
+  }
+  const activeCurrent = resolveGradeScopes(snapshotWithCurrent, {
+    currentSemesterName: '2026-2027学年第一学期',
+    todayStr: '2026-12-09',
+  })
+  assert.equal(activeCurrent.currentSemester.id, '2026-2027-1')
+  assert.equal(activeCurrent.currentSemester.hasGrades, true)
+  assert.equal(activeCurrent.defaultScopeId, '2026-2027-1')
+  assert.equal(activeCurrent.previousSemester?.id, '2025-2026-2')
 })
 
 test('Apple HIG student hub components compile cleanly and remove expired notice wall', () => {

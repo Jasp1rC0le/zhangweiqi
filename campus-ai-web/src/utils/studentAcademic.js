@@ -87,8 +87,187 @@ export function gradeScoreTone(course) {
   return 'normal'
 }
 
+function parseSemesterMeta(name) {
+  const raw = String(name || '').trim()
+  if (!raw) return null
+  const match = raw.match(/(\d{4})\s*[-—/]\s*(\d{4}).*?(第一|第二|春季|秋季|上|下|1|2)/)
+  if (!match) return null
+  const startYear = Number(match[1])
+  const endYear = Number(match[2])
+  const token = match[3]
+  const term = token === '第一' || token === '秋季' || token === '上' || token === '1' ? 1 : 2
+  return {
+    startYear,
+    endYear,
+    term,
+    order: startYear * 10 + term,
+    key: `${startYear}-${endYear}-${term}`,
+    canonicalName: `${startYear}-${endYear}学年第${term === 1 ? '一' : '二'}学期`,
+  }
+}
+
+export function inferCurrentSemesterName(todayStr, examsSemesterName = '') {
+  const fromExams = String(examsSemesterName || '').trim()
+  if (parseSemesterMeta(fromExams)) return fromExams
+  const parsed = parseIsoDay(todayStr)
+  if (!parsed) return fromExams || '本学期'
+  const { year, month } = parsed
+  if (month >= 8) return `${year}-${year + 1}学年第一学期`
+  if (month === 1) return `${year - 1}-${year}学年第一学期`
+  return `${year - 1}-${year}学年第二学期`
+}
+
+function semesterHasPublishedGrades(sem) {
+  if (!sem) return false
+  const courses = Array.isArray(sem.courses) ? sem.courses : []
+  if (courses.length > 0) return true
+  const gp = parseNumericScore(sem.semesterGp)
+  return gp !== null && gp > 0
+}
+
+export const CURRENT_SEMESTER_PLACEHOLDER_ID = '__CURRENT_SEMESTER__'
+
+export function resolveGradeScopes(gradeSnapshot, { currentSemesterName = '', todayStr = '' } = {}) {
+  const rawSemesters = Array.isArray(gradeSnapshot?.semesters) ? gradeSnapshot.semesters : []
+  const currentName = inferCurrentSemesterName(todayStr, currentSemesterName)
+  const currentMeta = parseSemesterMeta(currentName)
+
+  const normalized = rawSemesters.map((sem) => {
+    const meta = parseSemesterMeta(sem?.semesterName)
+    return {
+      sem,
+      meta,
+      hasGrades: semesterHasPublishedGrades(sem),
+      isCurrent: Boolean(
+        (currentMeta && meta && currentMeta.key === meta.key) ||
+        (!currentMeta && currentName && String(sem?.semesterName || '').trim() === currentName),
+      ),
+    }
+  })
+
+  const matchedCurrent = normalized.find((item) => item.isCurrent) || null
+  const currentScope = matchedCurrent
+    ? {
+        id: matchedCurrent.sem.id,
+        semesterName: matchedCurrent.sem.semesterName || currentName,
+        shortLabel: '本学期',
+        hasGrades: matchedCurrent.hasGrades,
+        isPlaceholder: false,
+        semester: matchedCurrent.sem,
+      }
+    : {
+        id: CURRENT_SEMESTER_PLACEHOLDER_ID,
+        semesterName: currentName,
+        shortLabel: '本学期',
+        hasGrades: false,
+        isPlaceholder: true,
+        semester: null,
+      }
+
+  const others = normalized
+    .filter((item) => !item.isCurrent)
+    .sort((a, b) => (b.meta?.order || 0) - (a.meta?.order || 0))
+  const latestPrevious = others.find((item) => item.hasGrades) || others[0] || null
+  const previousScope = latestPrevious
+    ? {
+        id: latestPrevious.sem.id,
+        semesterName: latestPrevious.sem.semesterName || '上学期',
+        shortLabel: '上学期',
+        hasGrades: latestPrevious.hasGrades,
+        isPlaceholder: false,
+        semester: latestPrevious.sem,
+      }
+    : null
+
+  let defaultScopeId
+  if (currentScope.hasGrades) {
+    defaultScopeId = currentScope.id
+  } else if (previousScope?.hasGrades) {
+    defaultScopeId = previousScope.id
+  } else if (rawSemesters.length > 0) {
+    defaultScopeId = rawSemesters[0].id
+  } else {
+    defaultScopeId = currentScope.id
+  }
+
+  // Options for the full Grades page pill bar: Current -> Previous/History -> All
+  const termPills = [
+    {
+      id: currentScope.id,
+      label: currentScope.hasGrades ? `本学期 · ${shortSemesterLabel(currentScope.semesterName)}` : '本学期',
+      fullName: currentScope.semesterName,
+      isCurrent: true,
+      hasGrades: currentScope.hasGrades,
+    },
+    ...others.map((item, idx) => ({
+      id: item.sem.id,
+      label: idx === 0 ? `上学期 · ${shortSemesterLabel(item.sem.semesterName)}` : item.sem.semesterName,
+      fullName: item.sem.semesterName,
+      isCurrent: false,
+      isPrevious: idx === 0,
+      hasGrades: item.hasGrades,
+    })),
+    {
+      id: 'ALL',
+      label: '全部学期',
+      fullName: '全部学期',
+      isAll: true,
+      hasGrades: normalized.some((item) => item.hasGrades),
+    },
+  ]
+
+  // Compact options for the Exam-page Grade Companion card: Current / Previous (if any) / All
+  const companionOptions = [
+    {
+      id: currentScope.id,
+      label: '本学期',
+      fullName: currentScope.semesterName,
+      hasGrades: currentScope.hasGrades,
+      kind: 'current',
+    },
+  ]
+  if (previousScope) {
+    companionOptions.push({
+      id: previousScope.id,
+      label: '上学期',
+      fullName: previousScope.semesterName,
+      hasGrades: previousScope.hasGrades,
+      kind: 'previous',
+    })
+  }
+  if (rawSemesters.length > 0) {
+    companionOptions.push({
+      id: 'ALL',
+      label: '全部',
+      fullName: '全部学期',
+      hasGrades: normalized.some((item) => item.hasGrades),
+      kind: 'all',
+    })
+  }
+
+  return {
+    currentSemester: currentScope,
+    previousSemester: previousScope,
+    defaultScopeId,
+    termPills,
+    companionOptions,
+  }
+}
+
 export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
   const semesters = Array.isArray(gradeSnapshot?.semesters) ? gradeSnapshot.semesters : []
+  if (selectedSemesterId === CURRENT_SEMESTER_PLACEHOLDER_ID) {
+    return {
+      gp: '—',
+      avgScore: '—',
+      credits: '—',
+      totalCourses: 0,
+      failedCourses: 0,
+      semesters: [],
+      courses: [],
+      unpublished: true,
+    }
+  }
   const activeSemesters =
     selectedSemesterId && selectedSemesterId !== 'ALL'
       ? semesters.filter((sem) => sem.id === selectedSemesterId)
@@ -97,17 +276,24 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
 
   let weightedScoreSum = 0
   let weightedCreditSum = 0
+  let weightedGpSum = 0
+  let weightedGpCreditSum = 0
   let simpleScoreSum = 0
   let simpleScoreCount = 0
   let failedCourses = 0
 
   for (const course of courses) {
     if (course.passed === false) failedCourses++
+    const credit = parseNumericScore(course.credits)
+    const courseGp = parseNumericScore(course.gp)
+    if (credit !== null && credit > 0 && courseGp !== null && courseGp >= 0) {
+      weightedGpSum += courseGp * credit
+      weightedGpCreditSum += credit
+    }
     const numeric = parseNumericScore(course.scoreText)
     if (numeric !== null) {
       simpleScoreSum += numeric
       simpleScoreCount++
-      const credit = parseNumericScore(course.credits)
       if (credit !== null && credit > 0) {
         weightedScoreSum += numeric * credit
         weightedCreditSum += credit
@@ -123,7 +309,8 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
   }
 
   const single = activeSemesters.length === 1 && selectedSemesterId !== 'ALL' ? activeSemesters[0] : null
-  const gp = (single ? single.semesterGp : gradeSnapshot?.totalGp) || '—'
+  const fallbackGp = weightedGpCreditSum > 0 ? (weightedGpSum / weightedGpCreditSum).toFixed(2) : '—'
+  const gp = (single ? single.semesterGp : gradeSnapshot?.totalGp) || fallbackGp
   const credits = (single ? single.semesterCredits : gradeSnapshot?.totalCredits) || '—'
 
   return {
@@ -134,6 +321,7 @@ export function computeGradeSummary(gradeSnapshot, selectedSemesterId = 'ALL') {
     failedCourses,
     semesters: activeSemesters,
     courses,
+    unpublished: courses.length === 0,
   }
 }
 

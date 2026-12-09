@@ -419,6 +419,12 @@ html:root body #app .workspace.workspace.workspace.workspace .apple-leave-switch
   --selection-radius: 999px;
 }
 
+html:root body #app .workspace.workspace.workspace.workspace .apple-companion-scope[data-depth-group] {
+  --selection-surface: #ffffff;
+  --selection-ink: var(--apple-ink);
+  --selection-radius: 7px;
+}
+
 html:root body #app .workspace.workspace.workspace.workspace .apple-term-pills[data-depth-group],
 html:root body #app .workspace.workspace.workspace.workspace .er-buildings[data-depth-group] {
   --selection-surface: #1d1d1f;

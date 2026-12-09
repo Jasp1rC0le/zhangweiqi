@@ -693,22 +693,22 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
 }
 
 /* Segmented controls & sliding indicators in Dark Mode */
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .personal-register .register-tabs, .theme-mode-switch) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .personal-register .register-tabs, .theme-mode-switch) {
   background: #1c1c1e;
   border-color: rgba(255, 255, 255, 0.06);
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] {
   --selection-surface: #2c2c2e;
   --selection-ink: #ffffff;
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] > .motion-selection-indicator {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .timetable-mode-switch, .roll-call-filters, .personal-register .register-tabs, .er-date-switch, .theme-mode-switch)[data-depth-group] > .motion-selection-indicator {
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button,
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button,
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button {
   background: transparent;
   background-image: none;
@@ -720,7 +720,7 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   background: rgba(255, 255, 255, 0.06);
   color: #f5f5f7;
 }
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button[aria-pressed='true'],
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-segmented-control, .apple-leave-switch, .apple-companion-scope, .calendar-view-switch, .roll-call-filters, .theme-mode-switch) button[aria-pressed='true'],
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .student-attendance-actions .apple-segmented-control button[aria-pressed='true'] {
   background: #2c2c2e;
   color: #ffffff;
@@ -771,8 +771,21 @@ html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace 
   background: rgba(255, 255, 255, 0.09);
 }
 
-html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-companion-stats > div, .apple-detail-chip, .apple-tag, .apple-next-meta-tile) {
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-companion-stats > div, .apple-detail-chip, .apple-tag, .apple-next-meta-tile, .apple-companion-empty-note) {
   background: #1c1c1e;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace :is(.apple-scope-hint, .apple-companion-empty-note) {
+  color: #98989d;
+}
+
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-secondary-pill {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-secondary-pill:hover {
+  background: #2c2c2e;
 }
 
 html[data-theme='dark']:root body #app .workspace.workspace.workspace.workspace .apple-next-meta-tile strong {
