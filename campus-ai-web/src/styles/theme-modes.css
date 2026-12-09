@@ -1806,3 +1806,207 @@ html[data-theme='dark'] .el-dropdown-menu__item:focus {
   background: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
 }
+
+/* Crisp Light Admin & Cinema Picker overrides (purge legacy warm/cream tints) */
+html:not([data-theme='dark']) .cinema-picker {
+  --control-ink: #1d1d1f;
+  --control-muted: #6e6e73;
+  --control-accent: #3075c3;
+  --control-line: rgba(0, 0, 0, 0.08);
+  --control-face: #ffffff;
+  --control-glass: rgba(255, 255, 255, 0.96);
+  --control-selected: rgba(48, 117, 195, 0.12);
+  --control-on-selected: #225fa6;
+  background: rgba(255, 255, 255, 0.97) !important;
+  background-image: none !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  color: #1d1d1f !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+html:not([data-theme='dark']) .cinema-picker .control-options > button[aria-selected='true'],
+html:not([data-theme='dark']) .cinema-picker .control-options > button[aria-selected='true'].control-option-active {
+  background: rgba(48, 117, 195, 0.12) !important;
+  color: #225fa6 !important;
+  box-shadow: none !important;
+}
+html:not([data-theme='dark']) .cinema-picker .control-options > button.control-option-active:not(:disabled):not([aria-selected='true']) {
+  background: rgba(0, 0, 0, 0.045) !important;
+  color: #1d1d1f !important;
+  outline: none !important;
+}
+html:not([data-theme='dark']) .admin-page {
+  background: #f5f5f7 !important;
+}
+html:not([data-theme='dark']) .admin-sidebar {
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.07) !important;
+}
+
+/* Dark OLED Admin Console & Cinema Picker full harmony (eliminates yellow-on-white & floating clash) */
+html[data-theme='dark'] .cinema-picker {
+  --control-ink: #f5f5f7;
+  --control-muted: #98989d;
+  --control-accent: #5a9ae6;
+  --control-line: rgba(255, 255, 255, 0.14);
+  --control-face: #1c1c1e;
+  --control-glass: rgba(24, 24, 27, 0.96);
+  --control-selected: rgba(90, 154, 230, 0.22);
+  --control-on-selected: #ffffff;
+  background: rgba(24, 24, 27, 0.96) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-theme='dark'] .cinema-picker .control-picker-heading button {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+html[data-theme='dark'] .cinema-picker .control-options > button {
+  color: #e5e5ea;
+}
+html[data-theme='dark'] .cinema-picker .control-options > button.control-option-active:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  outline: none !important;
+}
+html[data-theme='dark'] .cinema-picker .control-options > button[aria-selected='true'],
+html[data-theme='dark'] .cinema-picker .control-options > button[aria-selected='true'].control-option-active {
+  background: rgba(90, 154, 230, 0.22) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .admin-console-shell {
+  background: #000000 !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-console-bar {
+  background: rgba(10, 10, 12, 0.88) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme='dark'] .admin-console-nav {
+  border-top-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme='dark'] .admin-console-brand {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-console-brand svg {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-console-title strong {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-console-tab {
+  color: #98989d !important;
+}
+html[data-theme='dark'] .admin-console-tab:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-console-tab.active {
+  background: #f5f5f7 !important;
+  color: #000000 !important;
+}
+html[data-theme='dark'] .admin-student-switch {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f7 !important;
+}
+
+/* Dark OLED Operations Admin (/admin) */
+html[data-theme='dark'] .admin-page {
+  --admin-bg: #000000;
+  --admin-surface: #121214;
+  --admin-ink: #f5f5f7;
+  --admin-muted: #98989d;
+  --admin-line: rgba(255, 255, 255, 0.1);
+  background: #000000 !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-sidebar,
+html[data-theme='dark'] .admin-page main :is(.review-card, .overview-card, .cockpit-card, .stat-card, .usage-card, .import-card, .panel-card, .website-statistics, .operations-cockpit) {
+  background: #121214 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark'] .admin-page :is(h1, h2, h3, strong) {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-page :is(p, small, label, .admin-nav-group-label) {
+  color: #98989d;
+}
+html[data-theme='dark'] .admin-page .admin-user,
+html[data-theme='dark'] .admin-page main > header {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme='dark'] .admin-page .admin-exit {
+  color: #98989d !important;
+}
+html[data-theme='dark'] .admin-page .desktop-admin-modules button {
+  color: #98989d !important;
+}
+html[data-theme='dark'] .admin-page .desktop-admin-modules button.active {
+  background: rgba(90, 154, 230, 0.18) !important;
+  color: #7bb2f0 !important;
+}
+html[data-theme='dark'] .admin-page .control-face,
+html[data-theme='dark'] .admin-page :is(input, textarea, select) {
+  --control-face: #1c1c1e;
+  --control-ink: #f5f5f7;
+  --control-line: rgba(255, 255, 255, 0.14);
+  background: #1c1c1e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme='dark'] .admin-page .section-error,
+html[data-theme='dark'] .admin-page [role='alert'] {
+  background: #251415 !important;
+  border-color: rgba(255, 69, 58, 0.34) !important;
+  color: #ff6961 !important;
+}
+html[data-theme='dark'] .admin-workbench {
+  --night-bg: #000000;
+  --night-panel: #121214;
+  --night-field: #1c1c1e;
+  --night-ink: #f5f5f7;
+  --night-muted: #98989d;
+  --night-line: rgba(255, 255, 255, 0.1);
+  --night-accent: #5a9ae6;
+  --assistant-soft: rgba(90, 154, 230, 0.18);
+  color-scheme: dark;
+}
+html[data-theme='dark'] .admin-workbench :is(.academic-overview, .role-navigation, .filters, .audit-records li, .empty-state, .rollcall, .lesson-list button, .catalog-query, .catalog-cards button, .activation-workspace) {
+  background: #121214 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-workbench .academic-overview dl > div,
+html[data-theme='dark'] .admin-workbench .publication-state,
+html[data-theme='dark'] .admin-workbench .audit-records footer,
+html[data-theme='dark'] .admin-workbench .catalog-cards footer {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme='dark'] .admin-workbench .mobile-role-navigation {
+  background: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme='dark'] .admin-workbench .mobile-role-navigation button[aria-pressed='true'] {
+  background: #2c2c2e !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html[data-theme='dark'] .admin-workbench .role-navigation button:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+html[data-theme='dark'] .admin-workbench .catalog-cards h3 {
+  color: #f5f5f7 !important;
+}
+html[data-theme='dark'] .admin-workbench .control-face,
+html[data-theme='dark'] .admin-workbench :is(.date-field, .time-field) {
+  --control-face: #1c1c1e;
+  --control-ink: #f5f5f7;
+  --control-line: rgba(255, 255, 255, 0.14);
+}

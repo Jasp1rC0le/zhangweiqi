@@ -246,19 +246,15 @@ const negativeFeedbackCount = computed(
   () => feedback.value.filter((item) => item.helpful === false && !item.resolutionNote).length,
 )
 const adminModules = computed(() => [
-  { id: 'overview', group: '核心运营', label: '运营总览', icon: DataAnalysis },
-  { id: 'identities', group: '核心运营', label: '身份审核', icon: User },
-  { id: 'usage', group: '核心运营', label: '模型用量', icon: DataAnalysis },
-  { id: 'documents', group: '知识与内容', label: '资料管理', icon: Collection, badge: sectionErrors.documents ? '—' : (documents.value.length || undefined) },
-  { id: 'import', group: '知识与内容', label: '导入资料', icon: Upload },
-  { id: 'knowledge', group: '知识与内容', label: '知识审核', icon: Collection, badge: sectionErrors.submissions ? '—' : (submissions.value.length || undefined) },
-  { id: 'evaluation', group: '知识与内容', label: '检索评测', icon: DataAnalysis, badge: sectionErrors.cases ? '—' : (evaluationCases.value.length || undefined) },
-  { id: 'contact', group: '反馈与拓展', label: '意见收件箱', icon: Message, badge: sectionErrors.contacts ? '—' : (pendingContactCount.value || undefined) },
-  { id: 'feedback', group: '反馈与拓展', label: '回答反馈', icon: ChatDotRound, badge: sectionErrors.feedback ? '—' : (negativeFeedbackCount.value || undefined) },
-  { id: 'career', group: '反馈与拓展', label: '企业与招聘', icon: Collection },
+  { id: 'overview', group: '运营与审核', label: '运营总览', icon: DataAnalysis },
+  { id: 'identities', group: '运营与审核', label: '身份审核', icon: User },
+  { id: 'documents', group: '知识与反馈', label: '资料管理', icon: Collection, badge: sectionErrors.documents ? '—' : (documents.value.length || undefined) },
+  { id: 'knowledge', group: '知识与反馈', label: '知识审核', icon: Collection, badge: sectionErrors.submissions ? '—' : (submissions.value.length || undefined) },
+  { id: 'feedback', group: '知识与反馈', label: '回答反馈', icon: ChatDotRound, badge: sectionErrors.feedback ? '—' : (negativeFeedbackCount.value || undefined) },
+  { id: 'contact', group: '知识与反馈', label: '意见收件箱', icon: Message, badge: sectionErrors.contacts ? '—' : (pendingContactCount.value || undefined) },
 ])
 const adminModuleGroups = computed(() => {
-  const order = ['核心运营', '知识与内容', '反馈与拓展']
+  const order = ['运营与审核', '知识与反馈']
   return order.map(name => ({
     name,
     items: adminModules.value.filter(item => item.group === name),
@@ -268,7 +264,6 @@ const overviewActions = computed(() => overview.value ? [
   { label: '待审核资料', count: overview.value.pendingSubmissions, tab: 'knowledge', hint: '来自学生的资料补充' },
   { label: '待跟进差评', count: overview.value.unresolvedFeedback, tab: 'feedback', hint: '需要核实的回答' },
   { label: '未处理意见', count: overview.value.openContactMessages, tab: 'contact', hint: '本校意见与建议' },
-  { label: '待核验企业', count: overview.value.pendingEmployerCandidates, tab: 'career', hint: '联网发现的企业线索' },
 ] : [])
 
 function resolveErrorMessage(error, fallback) {

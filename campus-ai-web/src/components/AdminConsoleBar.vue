@@ -40,14 +40,6 @@ const auth = useAuthStore()
         >
           运营与内容
         </RouterLink>
-        <RouterLink
-          to="/zhongde-attendance?admin=1"
-          class="admin-console-tab admin-console-tab--subtle"
-          :class="{ active: active === 'settings' }"
-          :aria-current="active === 'settings' ? 'page' : undefined"
-        >
-          审核与设置
-        </RouterLink>
         <a
           v-if="nightRollCallAvailable"
           href="/zhongde-attendance/night-roll-call?view=ADMIN"

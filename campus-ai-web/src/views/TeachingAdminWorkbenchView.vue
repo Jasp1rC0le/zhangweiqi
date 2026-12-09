@@ -25,9 +25,15 @@ const returnTimetable=computed(()=>route.query.return==='timetable'
 const overview=ref(null),records=ref(null),delegatedOnly=ref(false)
 const nightRollCallAvailable = ref(false)
 const sourceConfigurationVisited = ref(false)
-const modes=[{id:'SOURCE',label:'课程关联',icon:'M4 4h16v16H4zM4 9h16M9 9v11'},{id:'TEACHER',label:'教师点名',icon:'M8 4h8v3H8zM6 6H4v15h16V6h-2M8 13l3 3 5-6'},{id:'STUDENT',label:'学生记录',icon:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2'},{id:'STATS',label:'班级统计',icon:'M4 21V11h4v10M10 21V4h4v17M16 21v-7h4v7'},{id:'RECORDS',label:'点名记录',icon:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'},{id:'ACCOUNTS',label:'账号激活',icon:'M9 11V7a3 3 0 0 1 6 0v4M6 11h12v10H6zM12 15v2'}]
+const modes=[
+  {id:'TEACHER',label:'课堂点名',icon:'M8 4h8v3H8zM6 6H4v15h16V6h-2M8 13l3 3 5-6'},
+  {id:'SOURCE',label:'课程关联',icon:'M4 4h16v16H4zM4 9h16M9 9v11'},
+  {id:'STATS',label:'班级统计',icon:'M4 21V11h4v10M10 21V4h4v17M16 21v-7h4v7'},
+  {id:'RECORDS',label:'点名记录',icon:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'},
+]
+const allModeLabels = { TEACHER: '课堂点名', SOURCE: '课程关联', STATS: '班级统计', RECORDS: '点名记录', STUDENT: '学生记录', ACCOUNTS: '账号激活' }
 const mode=ref(entry.mode),options=ref({classes:[],students:[],teachers:[],sourceTeachers:[]}),lessons=ref([]),detail=ref(null),activeLesson=ref(null),error=ref(''),notice=ref(''),busy=ref(false),editor=ref(null)
-const currentMode = computed(() => modes.find(item => item.id === mode.value))
+const currentMode = computed(() => modes.find(item => item.id === mode.value) || { id: mode.value, label: allModeLabels[mode.value] || '业务管理' })
 const instantOptions=[{value:'ON_TIME',label:'按时'},{value:'LATE',label:'迟到'},{value:'ABSENT',label:'旷课'},{value:'EARLY_LEAVE',label:'早退'},{value:'EXCUSED',label:'请假'}]
 const tracelessOptions=[{value:'UNKNOWN',label:'待点名'},...instantOptions]
 const tracelessMode=ref(false)
@@ -241,12 +247,11 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
     </dl>
    </section>
    <div class="workbench-layout">
-    <label class="mobile-role-navigation">
-     <span>切换业务</span>
-     <SelectField :model-value="mode" aria-label="切换业务" :disabled="busy" @update:model-value="chooseMode">
-      <option v-for="item in modes" :key="item.id" :value="item.id">{{ item.label }}</option>
-     </SelectField>
-    </label>
+    <nav class="mobile-role-navigation" aria-label="切换业务">
+     <button v-for="item in modes" :key="item.id" type="button" :aria-pressed="mode===item.id" :disabled="busy" @click="chooseMode(item.id)">
+      {{ item.label }}
+     </button>
+    </nav>
     <div class="desktop-role-navigation">
      <nav class="role-navigation" aria-label="管理员业务视图">
       <button v-for="item in modes" :key="item.id" type="button" :aria-pressed="mode===item.id" :disabled="busy" @click="chooseMode(item.id)">
@@ -843,13 +848,32 @@ onBeforeUnmount(()=>{revision++;controller?.abort();overviewController?.abort();
   .desktop-role-navigation, .statistics-stage-title { display: none; }
   .mobile-role-navigation {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
     margin-bottom: 14px;
+    border-radius: 13px;
+    background: #ebebf0;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+  .mobile-role-navigation button {
+    min-height: 36px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
     color: var(--night-muted);
-    font-size: 13.5px;
-    font-weight: 560;
+    font-size: 13px;
+    font-weight: 540;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  .mobile-role-navigation button[aria-pressed=true] {
+    background: #ffffff;
+    color: var(--night-ink);
+    font-weight: 620;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
   .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 14px; }
   .filters label:nth-child(n+3), .filters > button { grid-column: 1 / -1; }
