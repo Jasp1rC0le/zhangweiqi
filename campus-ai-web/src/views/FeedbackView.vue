@@ -67,12 +67,15 @@ async function submit() {
 
 <template>
   <div class="work-page feedback-page">
-    <header class="work-heading"><h1>意见反馈</h1></header>
+    <header class="feedback-head">
+      <h1>问题反馈</h1>
+      <p>遇到页面异常、数据不准或功能建议，可直接提交给管理员处理。</p>
+    </header>
     <form class="feedback-work" :aria-busy="busy" @submit.prevent="submit" @input="status = ''; error = ''">
       <fieldset class="feedback-fields" :disabled="busy">
-        <legend class="sr-only">意见反馈</legend>
-        <label>具体意见<textarea v-model="form.message" required maxlength="5000" rows="5" placeholder="遇到了什么问题？"></textarea></label>
-        <label>回复方式<input v-model="form.contact" required maxlength="120" placeholder="邮箱或其他联系方式" /></label>
+        <legend class="sr-only">问题反馈</legend>
+        <label>问题描述或建议<textarea v-model="form.message" required maxlength="5000" rows="5" placeholder="请描述遇到的问题、所在页面或改进建议"></textarea></label>
+        <label>联系方式<input v-model="form.contact" required maxlength="120" placeholder="邮箱或微信号，便于回复处理结果" /></label>
         <details class="feedback-options" :open="Boolean(draftPending)">
           <summary>更多选项</summary>
           <label>称呼<input v-model="form.name" maxlength="80" autocomplete="name" /></label>
@@ -81,26 +84,35 @@ async function submit() {
             scope="反馈" :notice="draftNotice" storage-description="保留主题、正文和提交编号，不保存称呼和联系方式；正文内自行填写的个人信息也会暂存"
             @toggle="drafts.toggle" @restore="restoreDraft" @discard="drafts.discard" />
         </details>
-        <small>仅管理员可见 · <a href="mailto:contact@campthinkhub.cn">联系邮箱</a></small>
+        <div class="feedback-foot">
+          <small>仅管理员可见 · <a href="mailto:contact@campthinkhub.cn">contact@campthinkhub.cn</a></small>
+          <button class="work-button primary" :disabled="busy||conflict">{{ busy ? '正在提交…' : '提交反馈' }}</button>
+        </div>
         <p v-if="status" class="work-status" role="status">{{ status }}</p>
         <p v-if="error" class="work-error" role="alert">{{ error }}</p>
         <p v-if="conflict" class="work-status">原反馈已经收到，当前修改没有覆盖它。确需补充时，可<button type="button" class="work-button" @click="startSupplement">把修改作为新反馈</button></p>
-        <div><button class="work-button primary" :disabled="busy||conflict">{{ busy ? '正在提交…' : '提交意见' }}</button></div>
       </fieldset>
     </form>
   </div>
 </template>
 
 <style scoped>
-.feedback-work { max-width: 680px; }
-.feedback-fields { display: grid; gap: 22px; border: 0; padding: 0; margin: 0; min-width: 0; }
-.feedback-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
-.feedback-fields input, .feedback-fields textarea { box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid var(--assistant-line); border-radius: 12px; background: var(--assistant-surface, #fff); color: var(--assistant-ink); font: inherit; font-size: 16px; }
-.feedback-fields textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
-.feedback-fields :is(input,textarea):focus-visible { outline: 2px solid var(--assistant-accent); outline-offset: 2px; }
-.feedback-fields small { color: var(--assistant-muted); font-size: 13px; }
-.feedback-fields a { display: inline-flex; align-items: center; min-height: 44px; color: var(--assistant-accent-hover); text-underline-offset: 3px; }
-.feedback-options summary { min-height: 44px; align-content: center; cursor: pointer; font-size: 14px; }
+.feedback-page { max-width: 660px; margin-inline: auto; padding-bottom: 48px; }
+.feedback-head { margin-bottom: 20px; }
+.feedback-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em; color: #1d1d1f; line-height: 1.2; }
+.feedback-head p { margin: 6px 0 0; font-size: 14px; color: #6e6e73; line-height: 1.5; }
+.feedback-work { padding: 24px; border-radius: 16px; background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.06); }
+.feedback-fields { display: grid; gap: 20px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.feedback-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 500; color: #1d1d1f; }
+.feedback-fields input, .feedback-fields textarea { box-sizing: border-box; width: 100%; padding: 11px 14px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 10px; background: #ffffff; color: #1d1d1f; font: inherit; font-size: 15px; transition: border-color 140ms ease, box-shadow 140ms ease; }
+.feedback-fields textarea { min-height: 148px; resize: vertical; line-height: 1.6; }
+.feedback-fields :is(input,textarea):focus-visible { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14); }
+.feedback-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.06); }
+.feedback-fields small { color: #6e6e73; font-size: 13px; }
+.feedback-fields a { display: inline-flex; align-items: center; color: #0071e3; text-decoration: none; }
+.feedback-fields a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.feedback-options summary { min-height: 40px; align-content: center; cursor: pointer; font-size: 14px; color: #6e6e73; }
 .feedback-options label { margin-block: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) { .feedback-work { padding: 18px; } .feedback-head h1 { font-size: 24px; } }
 </style>

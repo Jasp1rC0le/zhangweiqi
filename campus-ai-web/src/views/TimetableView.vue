@@ -103,7 +103,7 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
         <button v-if="!leadership&&personal.error" type="button" class="work-button timetable-import-entry" :disabled="blocked||personal.loading" @click="personal.load(true)">重新读取课表</button>
         <button v-else-if="firstImport" type="button" class="work-button primary timetable-import-entry" :disabled="blocked" @click="openImport('academic')">连接教务</button>
         <CalendarImportAction v-else-if="!leadership&&personal.schedule" id="class-reminders" ref="calendarAction" :minutes="reminders.state.minutes" :revision="personal.schedule.revision" :active="!!calendarOwner&&personal.loaded" :disabled="blocked" @fallback="openCalendarReminder"/>
-        <ElDropdown trigger="click" placement="bottom-end" :show-arrow="false" popper-class="timetable-action-menu" @command="action"><button type="button" class="timetable-more" :disabled="blocked" aria-label="更多课表操作"><MoreFilled/></button><template #dropdown><ElDropdownMenu><ElDropdownItem v-if="!leadership" command="academic">同步教务</ElDropdownItem><ElDropdownItem v-if="!leadership" command="import">导入</ElDropdownItem><ElDropdownItem v-if="!leadership" command="operations">修改安排</ElDropdownItem><ElDropdownItem command="export" :disabled="!calendarExportContext">导出表格</ElDropdownItem><ElDropdownItem command="settings">提醒设置</ElDropdownItem><ElDropdownItem command="legacy">旧原件</ElDropdownItem></ElDropdownMenu></template></ElDropdown>
+        <ElDropdown trigger="click" placement="bottom-end" :show-arrow="false" popper-class="timetable-action-menu" @command="action"><button type="button" class="timetable-more" :disabled="blocked" aria-label="更多课表操作"><MoreFilled/></button><template #dropdown><ElDropdownMenu><ElDropdownItem v-if="!leadership" command="academic">同步教务课表</ElDropdownItem><ElDropdownItem v-if="!leadership" command="import">图片 / 文件导入</ElDropdownItem><ElDropdownItem v-if="!leadership" command="operations">编辑课程安排</ElDropdownItem><ElDropdownItem command="export" :disabled="!calendarExportContext">导出课表</ElDropdownItem><ElDropdownItem command="settings">课前提醒设置</ElDropdownItem><ElDropdownItem divided command="legacy">历史课表原图</ElDropdownItem></ElDropdownMenu></template></ElDropdown>
       </div>
       <button v-else type="button" class="timetable-return" :disabled="importPanel?.unavailable||teacherLink?.busy" @click="returnToTimetable">返回课表</button>
     </header>
@@ -120,11 +120,11 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
       </div>
     </div>
     <UnifiedWeekCalendar ref="calendarPanel" v-show="!editingSurface" :academic-synced="academicSynced" @available="unifiedAvailable=$event" @scope="scope=$event" @layout="calendarLayoutChanged" @export-context="calendarExportChanged" @associate="associate" @import="openImport" @edit="openOperations" @connect-academic="synchronizeAcademic"/>
-    <div v-if="!editingSurface&&personal.schedule&&!leadership" class="timetable-teacher-action"><button type="button" :disabled="blocked" @click="associate">关联教师</button></div>
+    <div v-if="!editingSurface&&personal.schedule&&!leadership" class="timetable-teacher-action"><button type="button" :disabled="blocked" @click="associate">补充任课教师</button></div>
     <section v-show="importOpen" class="timetable-edit-surface" aria-label="编辑本人课表"><CourseSchedulePanel ref="importPanel" :manage-only="true" :layout-ready="layoutReadiness" @imported="importedImage" @edited="courseEdited"/></section>
     <ScheduleExportPanel v-show="exportOpen&&!editingSurface" ref="scheduleExportPanel" :owner="calendarOwner" :preferred-view="scope" :preset="fileExportPreset" :calendar-context="calendarExportContext"/>
-    <CourseTeacherLink ref="teacherLink" :owner="calendarOwner" :disabled="importPanel?.unavailable" @saved="ElMessage.success('已关联教师')"/>
-    <section v-if="legacyOpen&&!editingSurface" class="timetable-legacy" aria-label="旧原件"><p v-if="legacy.loading" role="status">读取中…</p><p v-else-if="legacy.error" role="alert">{{legacy.error}}</p><a v-else-if="legacy.imageUrl" class="work-button" :href="legacy.imageUrl" download="我的旧课表原件.jpg">下载旧原件</a><p v-else>暂无旧原件</p></section>
+    <CourseTeacherLink ref="teacherLink" :owner="calendarOwner" :disabled="importPanel?.unavailable" @saved="ElMessage.success('已补充任课教师')"/>
+    <section v-if="legacyOpen&&!editingSurface" class="timetable-legacy" aria-label="历史课表原图"><p v-if="legacy.loading" role="status">读取中…</p><p v-else-if="legacy.error" role="alert">{{legacy.error}}</p><a v-else-if="legacy.imageUrl" class="work-button" :href="legacy.imageUrl" download="我的旧课表原件.jpg">下载历史课表原图</a><p v-else>暂无历史课表原图</p></section>
   </main>
 </template>
 <style scoped>
@@ -137,7 +137,7 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
 </style>
 
 <style scoped>
-.timetable-academic-attendance{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin:0 0 14px;padding:10px 0;border-bottom:1px solid #c8bfb1;font-size:13px;line-height:1.7;color:var(--assistant-muted,#58616a)}
+.timetable-academic-attendance{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin:0 0 14px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.08);font-size:13px;line-height:1.7;color:var(--assistant-muted,#6e6e73)}
 .timetable-academic-attendance strong{font-weight:600;color:var(--assistant-ink,#263645)}
 .timetable-academic-attendance a{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-left:auto;color:var(--assistant-accent,#795438);text-underline-offset:4px}
 .timetable-academic-attendance svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

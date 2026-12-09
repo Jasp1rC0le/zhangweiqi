@@ -78,11 +78,30 @@ html:root body #app .workspace.workspace.workspace.workspace {
 
 /* Sidebar: Apple macOS translucent rail with crisp white selected row */
 html:root body #app .workspace.workspace.workspace.workspace .sidebar {
-  background: rgba(248, 248, 250, 0.9);
+  background: rgba(248, 248, 250, 0.92);
   border-color: var(--apple-line);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   box-shadow: none;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .sidebar .compose-button {
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: var(--apple-card);
+  color: var(--apple-ink);
+  font-size: 14px;
+  font-weight: 560;
+  box-shadow: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+html:root body #app .workspace.workspace.workspace.workspace .sidebar .compose-button:hover:not(:disabled) {
+  background: #f2f2f7;
+  border-color: rgba(0, 0, 0, 0.13);
+  box-shadow: none;
+  transform: none;
 }
 
 html:root body #app .workspace.workspace.workspace.workspace :is(.sidebar,.primary-navigation) :is(.nav-item.active,.history-item.active) {

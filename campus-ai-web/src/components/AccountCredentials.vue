@@ -50,14 +50,23 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
 <template>
   <section v-if="owner" class="account-card account-credentials" aria-labelledby="account-credentials-title">
     <h2 id="account-credentials-title" class="sr-only">昵称与密码</h2>
-    <form class="nickname-form" :aria-busy="state.nicknameBusy" @submit.prevent="model.save">
-      <label for="account-nickname">昵称<input id="account-nickname" v-model="state.nickname" type="text" maxlength="50" autocomplete="nickname" required :disabled="blocked || busy" @input="state.nicknameError = ''; state.nicknameStatus = ''" /></label>
-      <button type="submit" :disabled="blocked || busy || state.nickname === state.savedNickname">{{ state.nicknameBusy ? '保存中…' : '保存昵称' }}</button>
-      <p v-if="state.nicknameError" class="form-error credentials-error" role="alert">{{ state.nicknameError }}</p><p v-else-if="state.nicknameStatus" class="credentials-status" role="status">{{ state.nicknameStatus }}</p>
-    </form>
+    <details id="nickname-settings" class="account-setting nickname-setting">
+      <summary>
+        <span class="setting-label">昵称</span>
+        <span class="setting-value">{{ state.savedNickname || '未设置' }}</span>
+        <span class="setting-chevron" aria-hidden="true"></span>
+      </summary>
+      <form class="nickname-form" :aria-busy="state.nicknameBusy" @submit.prevent="model.save">
+        <label for="account-nickname">新昵称<input id="account-nickname" v-model="state.nickname" type="text" maxlength="50" autocomplete="nickname" required :disabled="blocked || busy" @input="state.nicknameError = ''; state.nicknameStatus = ''" /></label>
+        <button type="submit" :disabled="blocked || busy || state.nickname === state.savedNickname">{{ state.nicknameBusy ? '保存中…' : '保存' }}</button>
+        <p v-if="state.nicknameError" class="form-error credentials-error" role="alert">{{ state.nicknameError }}</p>
+        <p v-else-if="state.nicknameStatus" class="credentials-status" role="status">{{ state.nicknameStatus }}</p>
+      </form>
+    </details>
     <details id="password-security" class="account-setting password-setting" @toggle="handlePasswordDisclosure">
       <summary>
-        <span class="setting-label">修改密码</span>
+        <span class="setting-label">登录密码</span>
+        <span class="setting-value">修改</span>
         <span class="setting-chevron" aria-hidden="true"></span>
       </summary>
       <form ref="passwordForm" class="account-form credentials-password" :aria-busy="state.passwordBusy"
@@ -100,107 +109,118 @@ defineExpose({ busy, dirty: computed(() => model.dirty()) })
 
 <style scoped>
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.account-credentials { padding: 22px 0; }
-.nickname-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 14px; }
-.nickname-form label { display: grid; gap: 8px; min-width: 0; color: #29323c; font-size: 14px; }
-.account-credentials input {
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  border: 1px solid #dbe3ec;
-  border-radius: 10px;
-  background: #f7f9fc;
-  color: #29323c;
-  font: inherit;
-  font-size: 16px;
-}
-.nickname-form > p { grid-column: 1 / -1; margin: 0; }
-.password-setting { margin: 0; }
+.account-credentials { padding: 0; }
+.nickname-setting { border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.nickname-setting > summary,
 .password-setting > summary {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 52px;
   list-style: none;
   cursor: pointer;
 }
+.nickname-setting > summary::-webkit-details-marker,
 .password-setting > summary::-webkit-details-marker { display: none; }
-.password-setting .setting-label { font-size: 14px; font-weight: 580; }
-.password-setting .setting-chevron {
-  width: 7px;
-  height: 7px;
+.setting-label { flex: none; font-size: 14.5px; font-weight: 500; color: #1d1d1f; }
+.setting-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: #6e6e73; font-size: 13.5px; }
+.setting-chevron {
+  width: 6px;
+  height: 6px;
   flex: none;
-  margin: 0 4px 0 auto;
-  border-top: 1.5px solid #61748b;
-  border-right: 1.5px solid #61748b;
+  margin-right: 2px;
+  border-top: 1.5px solid #c7c7cc;
+  border-right: 1.5px solid #c7c7cc;
   transform: rotate(45deg);
-  transition: transform 180ms ease;
+  transition: transform 160ms ease;
 }
+.nickname-setting[open] .setting-chevron,
 .password-setting[open] .setting-chevron { transform: rotate(135deg); }
-.credentials-password { display: grid; gap: 14px; max-width: 416px; padding: 6px 0 16px; }
+.nickname-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; max-width: 440px; padding: 4px 0 16px; }
+.nickname-form label { display: grid; gap: 6px; min-width: 0; color: #6e6e73; font-size: 13px; }
+.nickname-form button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #0071e3;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 580;
+  cursor: pointer;
+}
+.nickname-form button:hover:not(:disabled) { background: #0064c9; }
+.nickname-form button:disabled { opacity: 0.45; cursor: not-allowed; }
+.account-credentials input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.11);
+  border-radius: 10px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 15px;
+}
+.account-credentials input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+}
+.nickname-form > p { grid-column: 1 / -1; margin: 0; }
+.credentials-password { display: grid; gap: 14px; max-width: 420px; padding: 4px 0 16px; }
 .password-field { display: grid; gap: 6px; min-width: 0; }
 .password-field-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
-.password-field-label label { color: #29323c; font-size: 14px; font-weight: 550; }
+.password-field-label label { color: #3a3a3c; font-size: 13px; font-weight: 550; }
 .password-control { position: relative; }
-.password-control input { padding-inline-end: 64px; }
-:global(html:root body #app .workspace .account-page--profile .password-control input[aria-invalid="true"]) { border-color: #a43434; }
+.password-control input { padding-inline-end: 60px; }
+:global(html:root body #app .workspace .account-page--profile .password-control input[aria-invalid="true"]) { border-color: #d70015; }
 .password-field .password-visibility {
   position: absolute;
   inset-block: 1px;
   inset-inline-end: 1px;
   display: grid;
   place-items: center;
-  min-width: 54px;
-  min-height: 44px;
+  min-width: 52px;
+  min-height: 40px;
   margin: 0;
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #22528d;
+  color: #0071e3;
   box-shadow: none;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
-:global(html:root body .calm-workspace .account-credentials .password-control .password-visibility.secondary) {
-  background: transparent;
-  color: #22528d;
-}
-:global(html:root body .calm-workspace .account-credentials .password-control .password-visibility.secondary:hover:not(:disabled)) {
-  background: #e9f0fa;
-}
 .credentials-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
 .credentials-actions .password-submit {
-  min-height: 44px;
-  padding: 9px 16px;
+  min-height: 42px;
+  padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: #2557a3;
-  color: #fff;
+  background: #0071e3;
+  color: #ffffff;
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 580;
   cursor: pointer;
 }
-.credentials-actions .password-submit:not(:disabled):hover { background: #204a8b; }
-:global(html:root body .calm-workspace .account-credentials .credentials-actions .password-submit) { min-height: 44px; }
+.credentials-actions .password-submit:not(:disabled):hover { background: #0064c9; }
 .credentials-actions .password-submit:disabled, .password-field .password-visibility:disabled {
-  opacity: .55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
-.credentials-error { color: #a43434; font-size: 13px; line-height: 1.55; }
-.credentials-status, .credentials-hint { color: #516278; font-size: 13px; line-height: 1.55; }
+.credentials-error { color: #d70015; font-size: 13px; line-height: 1.5; }
+.credentials-status, .credentials-hint { color: #6e6e73; font-size: 12.5px; line-height: 1.5; }
 .credentials-password .credentials-error, .credentials-password .credentials-hint { margin: 0; }
-.credential-help { display: inline-flex; align-items: center; min-height: 44px; color: #22528d; font-size: 13px; text-underline-offset: 3px; }
-.account-credentials :is(input, button, a, summary):focus-visible { outline: 2px solid #2264c0; outline-offset: 2px; }
-.account-credentials a:hover { text-decoration: underline; }
-@media (prefers-reduced-motion: reduce) { .password-setting .setting-chevron { transition: none; } }
-@media (max-width: 520px) {
-  .nickname-form { gap: 10px; }
-  .nickname-form button { padding: 10px 12px; }
-}
+.credential-help { display: inline-flex; align-items: center; min-height: 42px; color: #0071e3; font-size: 13px; text-decoration: none; }
+.credential-help:hover { text-decoration: underline; text-underline-offset: 3px; }
+.account-credentials :is(input, button, a, summary):focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .setting-chevron { transition: none; } }
 </style>
-

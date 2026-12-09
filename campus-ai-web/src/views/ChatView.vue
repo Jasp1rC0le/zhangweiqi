@@ -36,7 +36,6 @@ import { getModelOptions } from '@/api/model'
 import { useAuthStore } from '@/stores/auth'
 import WorkspaceIcon from '@/components/WorkspaceIcon.vue'
 import NavigationIcon from '@/components/NavigationIcon.vue'
-import WorkspaceToolsMenu from '@/components/WorkspaceToolsMenu.vue'
 import SidebarToggleIcon from '@/components/SidebarToggleIcon.vue'
 import MenuMorphIcon from '@/components/MenuMorphIcon.vue'
 import { createBottomNavigationDrag, primaryNavigation } from '@/utils/workspaceNavigation.js'
@@ -312,7 +311,7 @@ const classReminderTarget = computed(() => isChatRoute.value ? chatReminderTarge
 const classReminderPaused = computed(() => logoutConfirmVisible.value || membershipVisible.value || membershipPresent.value
   || (mobileLayout.value && (mobileSidebarOpen.value || sidebarBlocking.value)))
 const attendanceChildRoute = computed(() => ['zhongde-admin', 'night-roll-call'].includes(route.name))
-const contentTitle = computed(() => ({campus:'校园资料',projects:'我的项目',reviews:'协作审阅',account:'个人信息',admin:'管理后台',instruments:'仪器资料',study:'实验与作业',timetable:'我的课表',teaching:'考勤','night-roll-call':'考勤','zhongde-admin':'考勤管理',feedback:'意见反馈',pro:'Campthink Pro'})[route.name] || '工作区')
+const contentTitle = computed(() => ({campus:'校园资料',projects:'我的项目',reviews:'协作审阅',account:'账号与设置',admin:'管理后台',instruments:'仪器资料',study:'实验与作业',timetable:'我的课表',teaching:'考勤','night-roll-call':'考勤','zhongde-admin':'考勤管理',feedback:'问题反馈',pro:'Campthink Pro'})[route.name] || '工作区')
 watch(() => route.name, async () => {
   const leavingDrawer = mobileLayout.value && mobileSidebarOpen.value
   drawerSwipe?.cancel()
@@ -2221,7 +2220,7 @@ onBeforeUnmount(() => {
         <div class="brand">
           <CampMark />
           <span class="brand-copy">
-            <strong>Campthink.</strong>
+            <strong>Campthink</strong>
             <small>{{ currentSchoolName }}</small>
           </span>
         </div>
@@ -2262,8 +2261,8 @@ onBeforeUnmount(() => {
           <kbd v-if="!historyQuery" aria-hidden="true">{{ historyShortcut }}</kbd>
         </label>
         <div class="conversation-list">
-          <div v-if="!activeConversationId && !loadingMessages" class="fresh-conversation" aria-current="true">
-            <WorkspaceIcon :mode="selectedModelKey" /><span>{{ activeWorkspace.label }} · 新对话</span><small>未发送</small>
+          <div v-if="isChatRoute && !activeConversationId && !loadingMessages && Boolean(draft.trim())" class="fresh-conversation" aria-current="true">
+            <WorkspaceIcon :mode="selectedModelKey" /><span>{{ activeWorkspace.label }} · 新对话</span><small>草稿</small>
           </div>
           <span v-if="loadingConversations" class="sidebar-status" role="status">正在加载对话…</span>
           <div v-if="conversationListError" class="history-load-error" role="alert">
@@ -2330,13 +2329,13 @@ onBeforeUnmount(() => {
             </div>
             <button type="button" class="profile-entry" :aria-current="route.name === 'account' ? 'page' : undefined" @click="navigateAccount('/account')">
               <el-icon><User /></el-icon>
-              <span>个人信息</span>
+              <span>账号与设置</span>
             </button>
             <button v-if="isAdmin" type="button" class="profile-entry" :aria-current="route.name === 'admin' ? 'page' : undefined" @click="openAdminConsole">
               <NavigationIcon name="admin" /><span>进入管理后台</span>
             </button>
             <button type="button" class="profile-entry" :aria-current="route.name === 'feedback' ? 'page' : undefined" @click="openContact">
-              <NavigationIcon name="feedback" /><span>提交意见</span>
+              <NavigationIcon name="feedback" /><span>问题反馈</span>
             </button>
             <button type="button" class="logout-entry" @click="requestLogout">
               <el-icon><SwitchButton /></el-icon>
@@ -2356,7 +2355,7 @@ onBeforeUnmount(() => {
           <span class="avatar">{{ displayName.slice(0, 1) }}</span>
           <span class="profile-copy">
             <strong>{{ displayName }}</strong>
-            <small>{{ isAdmin ? '账户与管理' : '账户与设置' }}</small>
+            <small>{{ isAdmin ? '管理员' : '账号与设置' }}</small>
           </span>
           <el-icon class="profile-chevron" aria-hidden="true"><ArrowUp /></el-icon>
         </button>
@@ -2387,10 +2386,9 @@ onBeforeUnmount(() => {
         </button>
         <div class="assistant-identity">
           <AssistantAvatar />
-          <div><strong>Campthink</strong><span>{{ selectedModelKey === 'standard' ? '考勤助手' : '历史对话' }}</span></div>
+          <div><strong>Campthink</strong><span>{{ selectedModelKey === 'standard' ? '校园助手' : '历史对话' }}</span></div>
         </div>
         <div class="workspace-header-actions">
-          <WorkspaceToolsMenu v-if="isChatRoute" />
           <button v-if="mobileLayout || chatSidebarCollapsed" class="chat-new-button" type="button" aria-label="开始新对话" :disabled="sending || loadingMessages || switchingWorkspace" @click="startNewConversation"><el-icon><EditPen /></el-icon><span>新对话</span></button>
         </div>
       </header>
@@ -2692,7 +2690,7 @@ onBeforeUnmount(() => {
             <section class="chat-tools-panel" aria-label="聊天工具">
               <header><strong>聊天工具</strong><button type="button" @click="closeChatTools">收起</button></header>
               <button class="composer-upload" type="button" aria-describedby="chat-upload-hint" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @click="closeChatTools(); chatAttachment.open()"><el-icon><DocumentCopy /></el-icon><span>上传资料<small>最大 10MB</small></span></button>
-              <button class="composer-upload" type="button" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @click="closeChatTools(); chatAttachment.openLibrary()"><el-icon><Clock /></el-icon><span>我的原件</span></button>
+              <button class="composer-upload" type="button" :disabled="sending || switchingWorkspace || loadingMessages || Boolean(activeChatAction)" @click="closeChatTools(); chatAttachment.openLibrary()"><el-icon><Clock /></el-icon><span>我的原件<small>已上传文件</small></span></button>
               <span id="chat-upload-hint" class="composer-upload-hint">图片、视频文字、文档 · 核对后使用</span>
               <template v-if="selectedModelKey==='standard'"><p>常用操作</p><div class="chat-mode-options"><button v-for="prompt in ['查课表','查考勤','我要请假']" :key="prompt" type="button" :disabled="sending || loadingMessages || switchingWorkspace || chatActionBusy || !!activeChatAction" @click="actionPrompt(prompt)">{{ prompt }}</button></div></template>
               <p v-if="selectedModelKey !== 'standard' && activeConversationId">历史对话模式</p>
@@ -2746,7 +2744,6 @@ onBeforeUnmount(() => {
       <header class="workspace-toolbar">
         <button ref="menuTrigger" class="workspace-menu-button" type="button" :aria-label="mobileLayout ? '打开菜单' : expandedWorkspace ? '展开侧栏' : '收起侧栏'" :aria-expanded="mobileLayout ? mobileSidebarOpen : !expandedWorkspace" aria-controls="campus-sidebar" @click="mobileLayout ? mobileSidebarOpen=true : expandedWorkspace=!expandedWorkspace"><MenuMorphIcon v-if="mobileLayout" :open="mobileSidebarOpen" /><SidebarToggleIcon v-else /></button>
         <span class="workspace-location">{{ contentTitle }}</span>
-        <div class="workspace-header-actions"><WorkspaceToolsMenu /></div>
       </header>
       <div ref="workspaceContent" class="workspace-content" tabindex="-1">
         <div ref="workspaceReminderTarget" class="workspace-reminder-target"></div>

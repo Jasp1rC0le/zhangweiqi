@@ -126,11 +126,11 @@ defineExpose({ busy, dirty })
 /* Same row as the other account settings (the parent's scoped summary rules do not reach this component). */
 .username-setting > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; list-style: none; cursor: pointer; }
 .username-setting > summary::-webkit-details-marker { display: none; }
-.username-setting > summary:hover .setting-label { color: var(--page-accent, #22528d); }
-.username-setting > summary:focus-visible { outline: 2px solid var(--page-accent, #2264c0); outline-offset: 2px; }
-.setting-label { flex: none; font-size: 14px; font-weight: 580; }
-.setting-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: #52647a; font-size: 13px; }
-.setting-chevron { flex: none; width: 7px; height: 7px; margin-right: 3px; border-top: 1.5px solid #61748b; border-right: 1.5px solid #61748b; transform: rotate(45deg); transition: transform 180ms ease; }
+.username-setting > summary:hover .setting-label { color: #1d1d1f; }
+.username-setting > summary:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.setting-label { flex: none; font-size: 14.5px; font-weight: 500; color: #1d1d1f; }
+.setting-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: #6e6e73; font-size: 13.5px; }
+.setting-chevron { flex: none; width: 6px; height: 6px; margin-right: 2px; border-top: 1.5px solid #c7c7cc; border-right: 1.5px solid #c7c7cc; transform: rotate(45deg); transition: transform 160ms ease; }
 .username-setting[open] > summary .setting-chevron { transform: rotate(135deg); }
 @media (prefers-reduced-motion: reduce) { .setting-chevron { transition: none; } }
 </style>

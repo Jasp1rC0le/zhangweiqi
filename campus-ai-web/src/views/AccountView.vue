@@ -263,13 +263,12 @@ onMounted(() => {
   <main ref="accountRoot" class="account-page account-page--profile">
     <div class="account-content">
       <header class="account-intro">
-        <h1>个人信息</h1>
-        <RouterLink to="/privacy" class="privacy-link">隐私说明</RouterLink>
+        <h1>账号与设置</h1>
       </header>
 
       <AccountIdentityPanel ref="accountIdentityPanel" :blocked="accountBusy" />
       <section class="account-settings" aria-labelledby="account-settings-title">
-        <h2 id="account-settings-title">账户与安全</h2>
+        <h2 id="account-settings-title">账号与安全</h2>
         <div class="account-group">
           <AccountCredentials ref="credentialsPanel" :owner="owner" :nickname="auth.user?.nickname || ''" :blocked="externalAccountBusy"
             :other-dirty="Boolean(emailDirty || deletion.password)"
@@ -296,7 +295,7 @@ onMounted(() => {
         </details>
 
         <details id="sessions" class="account-card account-setting" aria-labelledby="sessions-title">
-          <summary id="sessions-title"><span class="setting-label">登录会话</span><span class="setting-value">{{ sessionsError ? '待核对' : sessionsLoading ? '读取中' : sessions.length ? `${sessions.length} 个会话` : '暂无记录' }}</span><span class="setting-chevron" aria-hidden="true"></span></summary>
+          <summary id="sessions-title"><span class="setting-label">登录设备</span><span class="setting-value">{{ sessionsError ? '待核对' : sessionsLoading ? '读取中' : sessions.length ? `${sessions.length} 台设备` : '暂无记录' }}</span><span class="setting-chevron" aria-hidden="true"></span></summary>
           <div class="setting-body">
             <p v-if="sessionsStatus" role="status">{{ sessionsStatus }}</p>
             <p v-if="sessionsError" class="form-error" role="alert">{{ sessionsError }}</p>
@@ -304,7 +303,7 @@ onMounted(() => {
             <ul class="session-list"><li v-for="(session, index) in sessions" :key="index"><strong>{{ session.current ? '当前会话' : '其他会话' }}</strong><span>登录于 {{ sessionDate(session.createdAt) }}</span><small>到期 {{ sessionDate(session.expiresAt) }}</small></li></ul>
             <div class="session-actions">
               <button class="secondary" :disabled="sessionsBusy" @click="loadSessions">刷新记录</button>
-              <button :disabled="sessionsBusy || Boolean(sessionsError) || !sessions.some(s => !s.current)" @click="revokeOthers">{{ revokeBusy ? '退出中…' : '退出其他会话' }}</button>
+              <button :disabled="sessionsBusy || Boolean(sessionsError) || !sessions.some(s => !s.current)" @click="revokeOthers">{{ revokeBusy ? '退出中…' : '退出其他设备' }}</button>
               <a v-if="checkInReturn" class="session-return" :href="checkInReturn.href"
                 :aria-disabled="accountBusy || undefined" @click="accountBusy && $event.preventDefault()">{{ checkInReturn.label }}</a>
             </div>
@@ -315,38 +314,42 @@ onMounted(() => {
       </section>
 
       <section class="account-settings" aria-labelledby="campus-settings-title">
-        <h2 id="campus-settings-title">校园与课表</h2>
+        <h2 id="campus-settings-title">校园身份与提醒</h2>
         <div class="account-group">
           <details id="student-identity" class="account-card account-setting">
-            <summary><span class="setting-label">学籍关联</span><span v-if="studentIdentityPanel?.bound" class="setting-value setting-confirmed">已关联</span><span class="setting-chevron" aria-hidden="true"></span></summary>
+            <summary><span class="setting-label">学籍关联</span><span class="setting-value" :class="{ 'setting-confirmed': studentIdentityPanel?.bound }">{{ studentIdentityPanel?.bound ? '已关联' : '去关联' }}</span><span class="setting-chevron" aria-hidden="true"></span></summary>
             <div class="setting-body"><TeachingSelectionPanel ref="studentIdentityPanel" :disabled="Boolean(busy||deleteBusy||revokeBusy||exportBusy||confirming||accountIdentityPanel?.busy||credentialsPanel?.busy)" /></div>
           </details>
-          <details class="account-card account-setting">
-            <summary><span class="setting-label">教学身份</span><span class="setting-chevron" aria-hidden="true"></span></summary>
+          <details id="teaching-identity" class="account-card account-setting">
+            <summary><span class="setting-label">教师 / 辅导员认证</span><span class="setting-value">申请与状态</span><span class="setting-chevron" aria-hidden="true"></span></summary>
             <div class="setting-body"><TeachingIdentityPanel tabindex="-1" /></div>
           </details>
-          <details class="account-card account-setting">
-            <summary><span class="setting-label">上课提醒</span><span class="setting-chevron" aria-hidden="true"></span></summary>
+          <details id="class-reminder-preferences" class="account-card account-setting">
+            <summary><span class="setting-label">课前提醒</span><span class="setting-value">通知设置</span><span class="setting-chevron" aria-hidden="true"></span></summary>
             <div class="setting-body"><ClassReminderPanel :owner="owner" :disabled="accountBusy" /></div>
           </details>
         </div>
       </section>
 
       <section class="account-settings" aria-labelledby="account-data-title">
-        <h2 id="account-data-title">隐私与数据</h2>
+        <h2 id="account-data-title">数据与隐私</h2>
         <div class="account-group">
           <div id="my-data" class="account-card account-data-row" tabindex="-1">
-            <span class="setting-label">个人数据</span>
-            <button class="secondary" type="button" :disabled="exportBusy || accountBusy" @click="exportData">{{ exportBusy ? '准备中…' : '下载数据' }}</button>
+            <span class="setting-label">导出个人数据</span>
+            <button class="secondary" type="button" :disabled="exportBusy || accountBusy" @click="exportData">{{ exportBusy ? '准备中…' : '下载 JSON' }}</button>
           </div>
+          <RouterLink to="/privacy" class="account-card account-link-row">
+            <span class="setting-label">隐私说明</span>
+            <span class="setting-chevron" aria-hidden="true"></span>
+          </RouterLink>
         <details id="close-account" class="account-card account-setting danger-card">
-          <summary><span class="setting-label">删除账户</span><span class="setting-chevron" aria-hidden="true"></span></summary>
+          <summary><span class="setting-label">注销账户</span><span class="setting-chevron" aria-hidden="true"></span></summary>
           <div class="setting-body">
-            <p>永久删除无法撤销。已发布的公共校园资料可能仍保留，详见隐私说明。</p>
+            <p>永久注销无法撤销。已发布的公共校园资料可能仍保留，详见隐私说明。</p>
             <form class="account-form" :aria-busy="deleteBusy" @submit.prevent="deleteAccount" @input="deletionError = ''">
               <label for="account-delete-password">当前密码<input id="account-delete-password" v-model="deletion.password" :disabled="accountBusy" type="password" autocomplete="current-password" required /></label>
               <p v-if="deletionError" class="form-error" role="alert">{{ deletionError }}</p>
-              <button class="danger" type="submit" :disabled="accountBusy">{{ deleteBusy ? '处理中…' : '永久删除账户' }}</button>
+              <button class="danger" type="submit" :disabled="accountBusy">{{ deleteBusy ? '处理中…' : '确认永久注销' }}</button>
             </form>
           </div>
         </details>
@@ -357,68 +360,170 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.account-page { --cinema-line:#dce5f1; --assistant-line:#dce5f1; color:var(--assistant-ink,#293746); }
-:global(html:root body .workspace-page .account-page--profile .account-content) { display:block; box-sizing:border-box; width:100%; max-width:720px; margin:auto; padding:32px 28px 64px; }
-:global(html:root body .workspace-page .account-page--profile .account-intro) { position:static; inset:auto; height:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; padding:0; border:0; background:none; }
-:global(html:root body .workspace-page .account-page--profile .account-intro h1) { margin:0; font-size:30px; line-height:1.25; font-weight:670; letter-spacing:-.025em; }
-.privacy-link { display:inline-flex; align-items:center; min-height:44px; color:#435a76; font-size:13px; text-decoration:none; }
-.privacy-link:hover { text-decoration:underline; text-underline-offset:4px; }
-:global(html:root body .workspace-page .account-page--profile .identity-panel) { margin:0; padding:19px; border:1px solid #d9e4f0; border-radius:16px; box-shadow:none; background:linear-gradient(115deg,#edf4ff,#fbfcff 78%); }
-:global(html:root body .workspace-page .account-page--profile .identity-actions) { margin-left:auto; flex-basis:auto; padding:0; }
-:global(html:root body .workspace-page .account-page--profile .identity-copy h2) { font-size:22px; font-weight:660; letter-spacing:-.02em; }
-:global(html:root body .workspace-page .account-page--profile .identity-actions button),
-:global(html:root body .workspace-page .account-page--profile .identity-admin-link) { min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:#e7effb; color:#22528d; font-size:13px; }
-.account-settings { margin-top:24px; }
-:global(html:root body .workspace-page .account-page--profile .account-settings > h2) { margin:0 0 9px; font-size:15px; line-height:1.4; font-weight:650; color:#3e5065; }
-.account-group { border:1px solid #dce4ef; border-radius:16px; padding:0 16px; background:#fff; min-width:0; }
-:global(html:root body .workspace-page .account-page--profile .account-group .account-card) { min-width:0; padding:0; margin:0; border:0; border-radius:0; box-shadow:none; background:transparent; }
-:global(html:root body .workspace-page .account-page--profile .account-group > .account-card + .account-card) { border-top:1px solid #e8edf4; }
-:global(html:root body .workspace-page .account-page--profile .account-group .account-credentials .nickname-form) { padding:15px 0; margin:0; border:0; border-bottom:1px solid #e8edf4; }
-:global(html:root body .workspace-page .account-page--profile .account-group .account-credentials .nickname-form > p) { margin:0; }
-:global(html:root body .workspace-page .account-page--profile .account-group .account-credentials .password-setting) { border:0; }
-.account-setting > summary, .account-data-row { display:flex; align-items:center; gap:10px; min-height:52px; }
-.account-setting > summary { list-style:none; cursor:pointer; }
-.account-setting > summary::-webkit-details-marker { display:none; }
-.account-setting > summary:hover .setting-label { color:#22528d; }
-.setting-label { flex:none; font-size:14px; font-weight:580; }
-.setting-value { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:auto; color:#52647a; font-size:13px; }
-.setting-warning { color:#815519; }
-.setting-confirmed { color:#25664f; }
-.setting-chevron { flex:none; width:7px; height:7px; margin-left:auto; margin-right:3px; border-top:1.5px solid #61748b; border-right:1.5px solid #61748b; transform:rotate(45deg); transition:transform 180ms ease; }
-.setting-value + .setting-chevron { margin-left:0; }
-.account-setting[open] > summary .setting-chevron { transform:rotate(135deg); }
-.setting-body { padding:0 0 16px; }
-.setting-body :deep(.teaching-identity) { padding:0; }
-.setting-body :deep(.account-reminder-preferences) { margin:0; padding:0; border:0; }
-.setting-body :deep(.account-reminder-preferences h2) { display:none; }
-.account-form { display:grid; gap:13px; max-width:440px; }
-.email-status, .email-current { overflow-wrap:anywhere; }
-.email-status:empty { margin:0; }
-.email-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.email-actions button { min-block-size:48px; }
-label { display:block; min-width:0; color:#40536a; font-size:13px; line-height:1.5; }
-input { box-sizing:border-box; display:block; width:100%; min-width:0; min-height:44px; margin-top:6px; padding:9px 11px; border:1px solid #d6e1ed; border-radius:10px; background:#f8fafd; color:inherit; font:inherit; font-size:16px; }
-.account-card p { margin:0 0 12px; overflow-wrap:anywhere; color:#52647a; font-size:13px; line-height:1.55; }
-.account-card .form-error,.danger-card > summary { color:#a43434; }
-.account-card button { min-height:44px; width:fit-content; border:0; border-radius:10px; padding:9px 13px; background:#2557a3; color:#fff; font:inherit; font-size:14px; cursor:pointer; }
-.account-card button.secondary { background:#eaf1fb; color:#22528d; }
-.account-card button.danger { background:#a43434; }
-button:disabled { opacity:.55; cursor:not-allowed; }
-button:focus-visible,input:focus-visible,.privacy-link:focus-visible,.account-setting > summary:focus-visible { outline:2px solid #2264c0; outline-offset:2px; }
-.session-list { list-style:none; margin:0 0 12px; padding:0; }
-.session-list li { display:grid; gap:4px; padding:10px 0; border-bottom:1px solid #e8edf4; font-size:13px; }
-.session-list span,.session-list small { color:#52647a; font-size:12px; }
-.session-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.session-return { display:inline-flex; align-items:center; min-block-size:44px; padding-inline:10px; color:#22528d; font-size:14px; font-weight:600; }
-.session-return[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
-.session-return:focus-visible { outline:2px solid #2264c0; outline-offset:2px; border-radius:8px; }
-.account-data-row { justify-content:space-between; }
-@media(max-width:600px) {
-  :global(html:root body .workspace-page .account-page--profile .account-content) { padding:22px 16px 48px; }
-  :global(html:root body .workspace-page .account-page--profile .account-intro h1) { font-size:26px; }
-  :global(html:root body .workspace-page .account-page--profile .identity-panel) { padding:14px; }
-  .account-group { padding-inline:12px; }
-  .account-settings { margin-top:20px; }
+.account-page {
+  --cinema-line: rgba(0, 0, 0, 0.06);
+  --assistant-line: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
 }
-@media(prefers-reduced-motion:reduce) { .setting-chevron { transition:none; } }
+:global(html:root body .workspace-page .account-page--profile .account-content) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  padding: 28px 24px 64px;
+}
+:global(html:root body .workspace-page .account-page--profile .account-intro) {
+  position: static;
+  inset: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:global(html:root body .workspace-page .account-page--profile .account-intro h1) {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: #1d1d1f;
+}
+.account-settings { margin-top: 26px; }
+:global(html:root body .workspace-page .account-page--profile .account-settings > h2) {
+  margin: 0 0 8px;
+  padding-left: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 560;
+  color: #6e6e73;
+}
+.account-group {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  padding: 0 18px;
+  background: #ffffff;
+  min-width: 0;
+}
+:global(html:root body .workspace-page .account-page--profile .account-group .account-card) {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+:global(html:root body .workspace-page .account-page--profile .account-group > .account-card + .account-card) {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.account-setting > summary,
+.account-data-row,
+.account-link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  text-decoration: none;
+  color: inherit;
+}
+.account-setting > summary { list-style: none; cursor: pointer; }
+.account-setting > summary::-webkit-details-marker { display: none; }
+.setting-label { flex: none; font-size: 14.5px; font-weight: 500; color: #1d1d1f; }
+.setting-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: #6e6e73; font-size: 13.5px; }
+.setting-warning { color: #b25000; }
+.setting-confirmed { color: #248a3d; }
+.setting-chevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  margin-right: 2px;
+  border-top: 1.5px solid #c7c7cc;
+  border-right: 1.5px solid #c7c7cc;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.setting-value + .setting-chevron { margin-left: 0; }
+.account-setting[open] > summary .setting-chevron { transform: rotate(135deg); }
+.setting-body { padding: 4px 0 16px; }
+.setting-body :deep(.teaching-identity) { padding: 0; }
+.setting-body :deep(.account-reminder-preferences) { margin: 0; padding: 0; border: 0; }
+.setting-body :deep(.account-reminder-preferences h2) { display: none; }
+.account-form { display: grid; gap: 13px; max-width: 440px; }
+.email-status, .email-current { overflow-wrap: anywhere; }
+.email-status:empty { margin: 0; }
+.email-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.email-actions button { min-block-size: 42px; }
+label { display: block; min-width: 0; color: #6e6e73; font-size: 13px; line-height: 1.5; }
+input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.11);
+  border-radius: 10px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 15px;
+}
+input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+}
+.account-card p { margin: 0 0 12px; overflow-wrap: anywhere; color: #6e6e73; font-size: 13px; line-height: 1.55; }
+.account-card .form-error, .danger-card > summary .setting-label { color: #d70015; }
+.account-card button {
+  min-height: 38px;
+  width: fit-content;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: #0071e3;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.account-card button:hover:not(:disabled) { background: #0064c9; }
+.account-card button.secondary {
+  background: #f2f2f7;
+  color: #1d1d1f;
+}
+.account-card button.secondary:hover:not(:disabled) { background: #e5e5ea; }
+.account-card button.danger { background: #d70015; color: #ffffff; }
+.account-card button.danger:hover:not(:disabled) { background: #b80012; }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, .account-link-row:focus-visible, .account-setting > summary:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 2px;
+}
+.session-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.session-list li { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 13px; }
+.session-list li:last-child { border-bottom: 0; }
+.session-list span, .session-list small { color: #6e6e73; font-size: 12px; font-variant-numeric: tabular-nums; }
+.session-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.session-return { display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 10px; color: #0071e3; font-size: 13.5px; font-weight: 580; text-decoration: none; }
+.session-return[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.account-data-row { justify-content: space-between; }
+@media (max-width: 600px) {
+  :global(html:root body .workspace-page .account-page--profile .account-content) { padding: 20px 14px 48px; }
+  :global(html:root body .workspace-page .account-page--profile .account-intro h1) { font-size: 24px; }
+  .account-group { padding-inline: 14px; }
+  .account-settings { margin-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .setting-chevron { transition: none; } }
 </style>
