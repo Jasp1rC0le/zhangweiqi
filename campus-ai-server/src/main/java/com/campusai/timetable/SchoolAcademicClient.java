@@ -56,14 +56,39 @@ public class SchoolAcademicClient {
     private static final Set<String> ALLOWED_PATHS = Set.of(
             "/login",
             "/common/get-semester",
+            "/common/base/info/campus/search",
+            "/room/borrow/campus/building/search",
+            "/room/borrow/room/search",
+            "/room/borrow/occupancy/search",
             "/student/course/schedule/get-course-tables",
+            "/student/course/schedule/get-unscheduled-lessons",
             "/student/user/detail",
+            "/student/user/get-base-info",
             "/student/exam/schedule/lesson/get-exam-tasks",
-            "/student/exam/grade/get-grades"
+            "/student/exam/grade/get-grades",
+            "/student/other/exam/grade",
+            "/student/other/exam/signed-up",
+            "/student/early-warning/get-std-early-warning",
+            "/student/textbook/order/search",
+            "/student/course/plan/my-plan"
     );
     private static final Set<String> EMPTY_ARRAY_PATHS = Set.of(
+            "/common/base/info/campus/search",
+            "/room/borrow/campus/building/search",
+            "/room/borrow/room/search",
+            "/room/borrow/occupancy/search",
             "/student/course/schedule/get-course-tables",
-            "/student/exam/schedule/lesson/get-exam-tasks"
+            "/student/course/schedule/get-unscheduled-lessons",
+            "/student/exam/schedule/lesson/get-exam-tasks",
+            "/student/other/exam/grade",
+            "/student/other/exam/signed-up",
+            "/student/early-warning/get-std-early-warning",
+            "/student/textbook/order/search"
+    );
+    private static final Set<String> EMPTY_OBJECT_PATHS = Set.of(
+            "/student/exam/grade/get-grades",
+            "/student/user/get-base-info",
+            "/student/course/plan/my-plan"
     );
 
     JsonNode call(String path,Map<String,String> params,String secret,String token) {
@@ -91,7 +116,7 @@ public class SchoolAcademicClient {
             var business=envelope.get("business_data");
             if(business==null||business.isNull()||business.isTextual()&&business.asText().isBlank()){
                 if(EMPTY_ARRAY_PATHS.contains(path))return json.createArrayNode();
-                if("/student/exam/grade/get-grades".equals(path))return json.createObjectNode();
+                if(EMPTY_OBJECT_PATHS.contains(path))return json.createObjectNode();
                 throw invalid("教务回执缺少数据，请稍后重试");
             }
             if(!business.isTextual())throw invalid("教务响应格式已变化，请反馈管理员");
@@ -100,7 +125,7 @@ public class SchoolAcademicClient {
             var result=json.readTree(decoded);
             if(result==null||result.isNull()){
                 if(EMPTY_ARRAY_PATHS.contains(path))return json.createArrayNode();
-                if("/student/exam/grade/get-grades".equals(path))return json.createObjectNode();
+                if(EMPTY_OBJECT_PATHS.contains(path))return json.createObjectNode();
                 throw invalid("教务返回空数据，请稍后重试");
             }
             return result;

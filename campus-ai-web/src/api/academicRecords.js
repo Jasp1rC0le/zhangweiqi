@@ -9,3 +9,9 @@ export const syncStudentAcademicRecords = (username, password, signal) =>
     { username, password },
     { signal, timeout: 60000 },
   )
+
+export const queryEmptyClassrooms = (params = {}, signal) =>
+  http.get('/api/timetable/empty-rooms', { params, signal })
+
+export const syncEmptyClassrooms = (payload, signal) =>
+  http.post('/api/timetable/empty-rooms/sync', payload, { signal, timeout: 60000 })

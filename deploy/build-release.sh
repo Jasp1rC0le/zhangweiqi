@@ -65,7 +65,8 @@ for migration in V20261004__ai_spend.sql V20261009__contact_submission_keys.sql 
   2026-11-28-bulk-attendance-write-provenance.sql 2026-11-28-check-in-review-browser-locks.sql \
   2026-11-28-device-review-receipts.sql 2026-11-28-night-roll-call-responsibilities.sql \
   2026-11-28-night-roll-call-settlement.sql 2026-11-29-unique-check-in-device-owner.sql \
-  2026-12-09-night-roll-call-excused-snapshot.sql 2026-12-09-student-academic-exams-grades.sql; do
+  2026-12-09-night-roll-call-excused-snapshot.sql 2026-12-09-student-academic-exams-grades.sql \
+  2026-12-09-academic-extras-and-empty-rooms.sql; do
   cp "$repo_root/deploy/migrations/$migration" "$release_dir/deploy/migrations/"
 done
 cp "$repo_root/campus-ai-server/src/main/resources/schema.sql" "$release_dir/schema-new-database-only.sql"

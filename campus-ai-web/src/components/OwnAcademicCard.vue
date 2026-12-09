@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import http from '@/api/http'
+import { readStudentAcademicRecords } from '@/api/academicRecords'
 import { listPrivateMaterials, readPrivateMaterialText } from '@/api/privateMaterials'
 import { parseAcademicRecords, academicSummary, ACADEMIC_TEMPLATE } from '@/utils/academicRecords'
 import { academicGradeTerm, academicPeriodKey, academicPeriodLabel, academicPeriodRows, findAcademicCourseGrades, usesCurrentAcademicTerm } from '@/utils/academicGradeLookup'
@@ -163,6 +164,45 @@ async function readFile(id, op) {
   }
   focus.dispose()
 }
+async function readSyncedGrades(op) {
+  try {
+    const { data } = await readStudentAcademicRecords(op.signal)
+    if (!op.valid()) return false
+    const semesters = data?.grades?.semesters
+    if (!Array.isArray(semesters) || !semesters.length) return false
+    const parsed = []
+    for (const sem of semesters) {
+      const semName = sem.semesterName || '已同步学期'
+      for (const course of sem.courses || []) {
+        const credits = Number(course.credits)
+        const gp = course.gp !== null && course.gp !== '' && course.gp !== undefined ? Number(course.gp) : null
+        parsed.push({
+          semester: semName,
+          code: course.id || course.courseName,
+          name: course.courseName,
+          credits: Number.isFinite(credits) ? credits : 0,
+          grade: course.scoreText || '—',
+          points: gp !== null && Number.isFinite(gp) ? gp : null,
+          included: true,
+        })
+      }
+    }
+    if (!parsed.length) return false
+    const periods = await requestedSemesters(parsed, op)
+    if (!op.valid()) return false
+    records.value = parsed
+    source.value = 'academic-sync'
+    showFiles.value = false
+    semester.value = periods[0].selection
+    semesterNotice.value = periods[0].notice
+    comparison.value = periods.length > 1 ? periods : []
+    showGpaDetails.value = false
+    filter.value = courseQuery.value ? props.intent?.course || '' : ''
+    return true
+  } catch {
+    return false
+  }
+}
 async function choose() {
   await run((op) => readFile(selected.value, op))
 }
@@ -204,6 +244,11 @@ onMounted(async () => {
       if (op.valid()) identity.value = response.data
     })
   else {
+    let loaded = false
+    await run(async (op) => {
+      loaded = await readSyncedGrades(op)
+    })
+    if (loaded || disposed) return
     let id
     try {
       id = localStorage.getItem(storageKey())

@@ -11,10 +11,14 @@ import {
 const props = defineProps({
   exams: { type: Object, default: null },
   grades: { type: Object, default: null },
+  extras: { type: Object, default: null },
   loading: Boolean,
   error: { type: String, default: '' },
 })
 const emit = defineEmits(['sync', 'retry', 'open-grades'])
+const otherExamGrades = computed(() => props.extras?.otherExamGrades || [])
+const otherExamSignups = computed(() => props.extras?.otherExamSignups || [])
+const unscheduledCourses = computed(() => props.extras?.unscheduledCourses || [])
 
 const today = computed(() => chinaDate())
 const partitioned = computed(() => partitionExams(props.exams?.items || [], today.value))
@@ -113,6 +117,45 @@ const hasGrades = computed(() => Boolean(props.grades?.syncedAt) && gradeOvervie
                 </p>
               </div>
               <span class="apple-countdown" data-tone="past">已结束</span>
+            </li>
+          </ul>
+        </details>
+
+        <div v-if="otherExamGrades.length || otherExamSignups.length" class="apple-group-block">
+          <h3 class="apple-group-label">校外考试（四六级 / 等级考）</h3>
+          <ul class="apple-inset-list">
+            <li v-for="(item, idx) in otherExamSignups" :key="`signup-${idx}`" class="apple-exam-row">
+              <div class="apple-exam-main">
+                <strong>{{ item.examName }}</strong>
+                <p><span v-if="item.batchName">{{ item.batchName }}</span></p>
+              </div>
+              <span class="apple-countdown" data-tone="upcoming">{{ item.status || '已报名' }}</span>
+            </li>
+            <li v-for="(item, idx) in otherExamGrades" :key="`other-${idx}`" class="apple-exam-row">
+              <div class="apple-exam-main">
+                <strong>{{ item.examName }}</strong>
+                <p>
+                  <span v-if="item.batchName">{{ item.batchName }}</span>
+                  <span v-if="item.examDate">{{ item.examDate }}</span>
+                </p>
+              </div>
+              <span class="apple-countdown" :data-tone="item.passed ? 'upcoming' : 'urgent'">{{ item.scoreText || '—' }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <details v-if="unscheduledCourses.length" class="apple-finished-disclosure">
+          <summary>本学期未排时间课程（{{ unscheduledCourses.length }}）</summary>
+          <ul class="apple-inset-list">
+            <li v-for="(item, idx) in unscheduledCourses" :key="`unsched-${idx}`" class="apple-exam-row">
+              <div class="apple-exam-main">
+                <strong>{{ item.courseName }}</strong>
+                <p>
+                  <span v-if="item.teacher">{{ item.teacher }}</span>
+                  <span v-if="item.credits">{{ item.credits }} 学分</span>
+                  <span v-if="item.remark">{{ item.remark }}</span>
+                </p>
+              </div>
             </li>
           </ul>
         </details>

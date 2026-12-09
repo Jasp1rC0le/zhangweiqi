@@ -1,6 +1,7 @@
 <script setup>
 import CourseSchedulePanel from '@/components/CourseSchedulePanel.vue'
 import CourseTeacherLink from '@/components/CourseTeacherLink.vue'
+import EmptyClassroomPanel from '@/components/EmptyClassroomPanel.vue'
 import { useTimetableStore } from '@/stores/timetable'
 import { useCourseScheduleStore } from '@/stores/courseSchedule'
 import { useClassReminderStore } from '@/stores/classReminders'
@@ -26,6 +27,8 @@ const academicAttendance=computed(()=>academicSynced.value?academicReceipt.value
 const academicIssue=computed(()=>academicAttendanceIssueText(academicAttendance.value))
 const importOpen=ref(false),importAction=ref(false),operationsOpen=ref(false),exportOpen=ref(false),legacyOpen=ref(false)
 const route=useRoute(),router=useRouter(),unifiedAvailable=ref(false),scope=ref('')
+const emptyRoomsMode = ref(route.query.view === 'empty-rooms')
+watch(() => route.query.view, val => { emptyRoomsMode.value = val === 'empty-rooms' })
 const leadership=computed(()=>['COUNSELOR','SECRETARY'].includes(scope.value))
 const firstImport=computed(()=>scope.value==='STUDENT'&&personal.loaded&&!personal.error&&!personal.schedule)
 const calendarOwner=computed(()=>personal.principal?`${personal.principal}:${userSessionGeneration.value}`:'')
@@ -98,15 +101,23 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
 <template>
   <main ref="pageSurface" class="work-page timetable-page timetable-direct">
     <header class="timetable-heading">
-      <h1 ref="pageHeading" tabindex="-1">{{title}}</h1>
-      <div v-if="!editingSurface" class="timetable-heading-actions">
+      <div class="timetable-title-group">
+        <h1 ref="pageHeading" tabindex="-1">{{ emptyRoomsMode && !editingSurface ? '空教室' : title }}</h1>
+        <div v-if="!editingSurface" class="timetable-mode-switch" role="group" aria-label="课表与空教室切换">
+          <button type="button" :aria-pressed="!emptyRoomsMode" @click="emptyRoomsMode = false">课表</button>
+          <button type="button" :aria-pressed="emptyRoomsMode" @click="emptyRoomsMode = true">空教室</button>
+        </div>
+      </div>
+      <div v-if="!editingSurface && !emptyRoomsMode" class="timetable-heading-actions">
         <button v-if="!leadership&&personal.error" type="button" class="work-button timetable-import-entry" :disabled="blocked||personal.loading" @click="personal.load(true)">重新读取课表</button>
         <button v-else-if="firstImport" type="button" class="work-button primary timetable-import-entry" :disabled="blocked" @click="openImport('academic')">连接教务</button>
         <CalendarImportAction v-else-if="!leadership&&personal.schedule" id="class-reminders" ref="calendarAction" :minutes="reminders.state.minutes" :revision="personal.schedule.revision" :active="!!calendarOwner&&personal.loaded" :disabled="blocked" @fallback="openCalendarReminder"/>
         <ElDropdown trigger="click" placement="bottom-end" :show-arrow="false" popper-class="timetable-action-menu" @command="action"><button type="button" class="timetable-more" :disabled="blocked" aria-label="更多课表操作"><MoreFilled/></button><template #dropdown><ElDropdownMenu><ElDropdownItem v-if="!leadership" command="academic">同步教务课表</ElDropdownItem><ElDropdownItem v-if="!leadership" command="import">图片 / 文件导入</ElDropdownItem><ElDropdownItem v-if="!leadership" command="operations">编辑课程安排</ElDropdownItem><ElDropdownItem command="export" :disabled="!calendarExportContext">导出课表</ElDropdownItem><ElDropdownItem command="settings">课前提醒设置</ElDropdownItem><ElDropdownItem divided command="legacy">历史课表原图</ElDropdownItem></ElDropdownMenu></template></ElDropdown>
       </div>
-      <button v-else type="button" class="timetable-return" :disabled="importPanel?.unavailable||teacherLink?.busy" @click="returnToTimetable">返回课表</button>
+      <button v-else-if="editingSurface" type="button" class="timetable-return" :disabled="importPanel?.unavailable||teacherLink?.busy" @click="returnToTimetable">返回课表</button>
     </header>
+    <EmptyClassroomPanel v-if="emptyRoomsMode && !editingSurface" />
+    <template v-else>
     <p v-if="academicProfile&&!editingSurface" class="timetable-academic-profile"><span>教务课表已同步</span>{{[academicProfile.name,academicProfile.studentNumber,academicProfile.college,academicProfile.className].filter(Boolean).join(' · ')}}</p>
     <div role="status" aria-atomic="true">
       <div v-if="academicAttendance&&!editingSurface" class="timetable-academic-attendance">
@@ -125,11 +136,12 @@ onBeforeUnmount(()=>{disposed=true;routeGeneration++;stopContentMotion(pageSurfa
     <ScheduleExportPanel v-show="exportOpen&&!editingSurface" ref="scheduleExportPanel" :owner="calendarOwner" :preferred-view="scope" :preset="fileExportPreset" :calendar-context="calendarExportContext"/>
     <CourseTeacherLink ref="teacherLink" :owner="calendarOwner" :disabled="importPanel?.unavailable" @saved="ElMessage.success('已补充任课教师')"/>
     <section v-if="legacyOpen&&!editingSurface" class="timetable-legacy" aria-label="历史课表原图"><p v-if="legacy.loading" role="status">读取中…</p><p v-else-if="legacy.error" role="alert">{{legacy.error}}</p><a v-else-if="legacy.imageUrl" class="work-button" :href="legacy.imageUrl" download="我的旧课表原件.jpg">下载历史课表原图</a><p v-else>暂无历史课表原图</p></section>
+    </template>
   </main>
 </template>
 <style scoped>
 .timetable-academic-profile{font-size:13px;line-height:1.6;color:var(--assistant-muted);margin:0 0 12px;overflow-wrap:anywhere}.timetable-academic-profile span{display:inline-block;margin-right:10px;font-weight:600;color:var(--assistant-accent)}
-.timetable-direct{max-width:1120px;margin-inline:auto}.timetable-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 16px}.timetable-heading h1{font-size:26px;font-weight:600;letter-spacing:-.025em;line-height:1.25;margin:6px 0 0}.timetable-heading-actions{display:flex;align-items:flex-start;gap:6px;min-width:0}.timetable-more,.timetable-return{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--assistant-ink,#29323c);font:inherit;cursor:pointer}.timetable-more svg{width:20px;height:20px}.timetable-return{font-size:14px;color:var(--assistant-accent)}.timetable-teacher-action{display:flex;justify-content:flex-end;margin-top:12px}.timetable-teacher-action button{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--assistant-accent,#087f7b);font:inherit;font-size:14px;cursor:pointer}.timetable-direct button:focus-visible{outline:2px solid var(--assistant-accent,#087f7b);outline-offset:3px}.timetable-direct button:disabled{opacity:.55;cursor:default}.timetable-edit-surface{min-width:0}.timetable-legacy{margin-top:18px;font-size:14px}.timetable-heading h1:focus{outline:none}.timetable-heading h1{flex-shrink:0;white-space:nowrap}
+.timetable-direct{max-width:1120px;margin-inline:auto}.timetable-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 16px}.timetable-title-group{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.timetable-mode-switch{display:inline-flex;padding:3px;border-radius:10px;background:rgba(0,0,0,.055);gap:2px}.timetable-mode-switch button{min-height:32px;padding:4px 14px;border:0;border-radius:8px;background:transparent;color:#6e6e73;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}.timetable-mode-switch button[aria-pressed='true']{background:#fff;color:#1d1d1f;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}.timetable-heading h1{font-size:26px;font-weight:600;letter-spacing:-.025em;line-height:1.25;margin:6px 0 0}.timetable-heading-actions{display:flex;align-items:flex-start;gap:6px;min-width:0}.timetable-more,.timetable-return{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--assistant-ink,#29323c);font:inherit;cursor:pointer}.timetable-more svg{width:20px;height:20px}.timetable-return{font-size:14px;color:var(--assistant-accent)}.timetable-teacher-action{display:flex;justify-content:flex-end;margin-top:12px}.timetable-teacher-action button{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--assistant-accent,#087f7b);font:inherit;font-size:14px;cursor:pointer}.timetable-direct button:focus-visible{outline:2px solid var(--assistant-accent,#087f7b);outline-offset:3px}.timetable-direct button:disabled{opacity:.55;cursor:default}.timetable-edit-surface{min-width:0}.timetable-legacy{margin-top:18px;font-size:14px}.timetable-heading h1:focus{outline:none}.timetable-heading h1{flex-shrink:0;white-space:nowrap}
 .timetable-import-entry{min-height:44px;padding:8px 14px;border-radius:12px;white-space:nowrap}
 .timetable-heading-actions :deep(.calendar-import-compact){flex-basis:auto;padding:0}
 .timetable-heading-actions :deep(.calendar-import-primary){white-space:normal;overflow-wrap:anywhere}

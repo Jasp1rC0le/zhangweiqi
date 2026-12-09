@@ -2,6 +2,7 @@ package com.campusai.service.impl;
 
 import com.campusai.ai.AccountPasswordHelp;
 import com.campusai.ai.ClassCheckInHelp;
+import com.campusai.ai.StudentAiContextService;
 import com.campusai.ai.client.AiModelClient;
 import com.campusai.ai.model.AiChatMessage;
 import com.campusai.ai.model.AiModelResult;
@@ -291,6 +292,8 @@ public class AiMessageServiceImpl
     private final KnowledgeConversationSearch conversationSearch;
     private final AiChatRequestReceipts receipts;
     private final AdminFeedbackMail feedbackMail;
+    @Autowired(required = false)
+    private StudentAiContextService studentAiContext;
 
     public AiMessageServiceImpl(
             AiConversationMapper conversationMapper,
@@ -604,11 +607,15 @@ public class AiMessageServiceImpl
         boolean reportsLookup = !web.isEmpty() || pinned == null && (explicitlyNeedsWeb(question) || evidence.required());
         String webStatus = reportsLookup ? WebLookupAnswer.status(webLookup) : "";
         var userMessage = createUserMessage(conversationId, question);
+        String liveStudentContext = studentAiContext == null || provided != null ? ""
+                : studentAiContext.buildContext(userId, user.getSchoolId(), evidenceQuestion, ZonedDateTime.now(CAMPUS_ZONE));
         CampusSourcesReply sourcesReply = readyReply;
-        if (provided == null && sourcesReply == null && pinned == null) sourcesReply = admissionReply(question, evidence, web);
-        AiModelResult result = sourcesReply == null
-                ? directAnswer(evidenceQuestion, clockQuestion, webCapabilityQuestion, evidence, webLookup)
-                : sourcesReply.result();
+        if (provided == null && sourcesReply == null && pinned == null && liveStudentContext.isEmpty()) sourcesReply = admissionReply(question, evidence, web);
+        AiModelResult result = sourcesReply != null
+                ? sourcesReply.result()
+                : !liveStudentContext.isEmpty() && !clockQuestion && !webCapabilityQuestion
+                    ? null
+                    : directAnswer(evidenceQuestion, clockQuestion, webCapabilityQuestion, evidence, webLookup);
         List<AiChatMessage> prompts = List.of();
         Reservation reservation = null;
         if (result == null) {
@@ -622,7 +629,7 @@ public class AiMessageServiceImpl
             var promptHistory = provided == null && pinned == null && cetContinuation == null && graduateFollowUp == null
                     ? historyWithCurrentMessage(history, userMessage, modelProfile.getHistoryLimit()) : List.of(userMessage);
             prompts = createModelMessages(promptHistory, local, answerLookup, modelProfile, personalization,
-                    followUp, reportsLookup, evidence.previousSource(), provided);
+                    liveStudentContext, followUp, reportsLookup, evidence.previousSource(), provided);
             try {
                 reservation = admission.reserveTokens(userId, estimatedTokenReservation(prompts, modelProfile));
             } catch (AiQuotaExceededException failure) {
@@ -1649,6 +1656,7 @@ public class AiMessageServiceImpl
             WebSearchOutcome webLookup,
             AiModelProfile modelProfile,
             String personalization,
+            String liveStudentContext,
             String followUpContext,
             boolean reportsLookup,
             PreviousSourceQuestion previousSource,
@@ -1682,7 +1690,7 @@ public class AiMessageServiceImpl
                                 webLookup.sources(),
                                 modelProfile,
                                 personalization
-                        ) + sourceScope + timeEvidence + lookupContext + (reportsLookup && webLookup.state() == WebSearchOutcome.State.UNREPORTED
+                        ) + (liveStudentContext == null ? "" : liveStudentContext) + sourceScope + timeEvidence + lookupContext + (reportsLookup && webLookup.state() == WebSearchOutcome.State.UNREPORTED
                                 && webLookup.sources().isEmpty() ? """
 
                                 本轮没有取得可用的网页证据。若需说明时效，先给有依据的结论，再用「这次没查到能核实的官网原文」说明范围。

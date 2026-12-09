@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
       <header class="apple-sync-head">
         <div>
           <h2 :id="titleId">同步教务数据</h2>
-          <p>直连中德教务系统，一次性更新考试安排与全部学期成绩</p>
+          <p>直连中德教务，同步考试、成绩、四六级、预警、教材、培养方案与空教室</p>
         </div>
         <button
           type="button"

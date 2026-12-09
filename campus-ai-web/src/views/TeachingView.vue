@@ -1685,6 +1685,7 @@ onBeforeUnmount(() => {
         v-if="studentWorkspace && studentSection === 'exams'"
         :exams="academic.data?.exams"
         :grades="academic.data?.grades"
+        :extras="academic.data?.extras"
         :loading="academic.loading"
         :error="academic.error"
         @sync="academicSyncOpen = true"
@@ -1694,6 +1695,7 @@ onBeforeUnmount(() => {
       <StudentGradesPanel
         v-if="studentWorkspace && studentSection === 'grades'"
         :grades="academic.data?.grades"
+        :extras="academic.data?.extras"
         :loading="academic.loading"
         :error="academic.error"
         @sync="academicSyncOpen = true"

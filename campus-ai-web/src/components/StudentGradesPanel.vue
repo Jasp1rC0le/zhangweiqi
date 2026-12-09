@@ -8,10 +8,15 @@ import {
 
 const props = defineProps({
   grades: { type: Object, default: null },
+  extras: { type: Object, default: null },
   loading: Boolean,
   error: { type: String, default: '' },
 })
 const emit = defineEmits(['sync', 'retry'])
+const earlyWarnings = computed(() => props.extras?.earlyWarnings || [])
+const studyPlan = computed(() => props.extras?.studyPlan || null)
+const textbooks = computed(() => props.extras?.textbooks || [])
+const hasExtrasSynced = computed(() => Boolean(props.extras?.syncedAt))
 
 const selectedSemester = ref('ALL')
 const expandedCourseKey = ref('')
@@ -169,6 +174,49 @@ function toggleCourse(key, hasDetails) {
           </li>
         </ul>
       </div>
+
+      <section v-if="hasExtrasSynced" class="apple-extras-block" aria-label="学业预警与培养方案">
+        <div class="apple-card apple-warning-bar" :data-has-warning="earlyWarnings.length > 0">
+          <strong>学业预警</strong>
+          <span v-if="!earlyWarnings.length">当前无学业预警</span>
+          <span v-else>{{ earlyWarnings.length }} 条记录</span>
+        </div>
+        <ul v-if="earlyWarnings.length" class="apple-inset-list">
+          <li v-for="(item, idx) in earlyWarnings" :key="`warn-${idx}`" class="apple-extra-row">
+            <div>
+              <strong>{{ item.type }}<template v-if="item.level"> · {{ item.level }}</template></strong>
+              <small v-if="item.reason">{{ item.reason }}</small>
+            </div>
+            <span class="apple-extra-meta">{{ item.semesterName || item.date }}</span>
+          </li>
+        </ul>
+
+        <details v-if="studyPlan && (studyPlan.totalRequiredCredits || studyPlan.modules?.length)" class="apple-extra-disclosure">
+          <summary>
+            培养方案学分进度
+            <span v-if="studyPlan.totalRequiredCredits">（已修 {{ studyPlan.totalEarnedCredits || '—' }} / 应修 {{ studyPlan.totalRequiredCredits }}）</span>
+          </summary>
+          <ul v-if="studyPlan.modules?.length" class="apple-inset-list">
+            <li v-for="(mod, idx) in studyPlan.modules" :key="`plan-${idx}`" class="apple-extra-row">
+              <strong>{{ mod.name }}</strong>
+              <span class="apple-extra-meta">已修 {{ mod.earnedCredits || '—' }} / {{ mod.requiredCredits || '—' }}</span>
+            </li>
+          </ul>
+        </details>
+
+        <details v-if="textbooks.length" class="apple-extra-disclosure">
+          <summary>本学期教材清单（{{ textbooks.length }}）</summary>
+          <ul class="apple-inset-list">
+            <li v-for="(book, idx) in textbooks" :key="`book-${idx}`" class="apple-extra-row">
+              <div>
+                <strong>{{ book.title }}</strong>
+                <small>{{ [book.courseName, book.author, book.publisher].filter(Boolean).join(' · ') }}</small>
+              </div>
+              <span v-if="book.isbn" class="apple-extra-meta">{{ book.isbn }}</span>
+            </li>
+          </ul>
+        </details>
+      </section>
     </template>
   </section>
 </template>
@@ -178,6 +226,51 @@ function toggleCourse(key, hasDetails) {
   display: grid;
   gap: 16px;
 }
+.apple-extras-block {
+  display: grid;
+  gap: 10px;
+}
+.apple-warning-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  font-size: 14px;
+}
+.apple-warning-bar strong { color: #1d1d1f; font-weight: 600; }
+.apple-warning-bar span { color: #1d7a36; font-weight: 500; }
+.apple-warning-bar[data-has-warning='true'] span { color: #c9342a; }
+.apple-extra-disclosure {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.apple-extra-disclosure summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d1d1f;
+}
+.apple-extra-disclosure summary span {
+  font-weight: 400;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+.apple-extra-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 14px;
+}
+.apple-extra-row:first-child { border-top: 0; }
+.apple-extra-row div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.apple-extra-row strong { color: #1d1d1f; font-weight: 560; }
+.apple-extra-row small { color: #6e6e73; font-size: 12.5px; }
+.apple-extra-meta { color: #6e6e73; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .apple-card {
   background: #ffffff;
   border-radius: 18px;
